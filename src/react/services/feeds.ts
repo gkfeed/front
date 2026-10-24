@@ -1,12 +1,15 @@
-import type { SessionUser, Feed, FeedInput, FeedLazyInput } from '../types';
+import type { SessionUser, Feed, FeedCreationInput, FeedCreationResult, FeedInput } from '../types';
+import { getObjectProperty } from '../unknownObject';
+import { isAbortError } from '../platform/requestTimeout';
 import {
   endpoint,
-  postJson,
+  ApiError,
+  v2Endpoint,
   request,
   requestJson,
   requireSessionUser,
 } from './apiClient';
-import { parseFeeds } from './feedSchemas';
+import { parseFeedCreationResults, parseFeeds } from './feedSchemas';
 
 export { getFeedItems } from './feedItems';
 
@@ -40,10 +43,49 @@ export async function deleteFeedById(id: number, user: SessionUser | null): Prom
   });
 }
 
-export async function createFeed(feed: FeedInput, user: SessionUser | null): Promise<void> {
-  await postJson('add', feed, user);
+export class FeedCreationError extends ApiError {
+  constructor(message: string, status: number, readonly code?: string) {
+    super(message, status);
+    this.name = 'FeedCreationError';
+  }
 }
 
-export async function createFeedFromUrl(feed: FeedLazyInput, user: SessionUser | null): Promise<void> {
-  await postJson('add_lazy', feed, user);
+export async function createFeed(
+  feed: FeedCreationInput,
+  user: SessionUser | null,
+): Promise<FeedCreationResult[]> {
+  requireSessionUser(user);
+  const response = await requestJson(v2Endpoint('feeds'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(feed),
+  }, {
+    // The API allows 15 seconds for detection and metadata resolution.
+    timeoutMs: 20_000,
+    createHttpError: async (status, response) => {
+      const body: unknown = await response.json().catch((error: unknown) => {
+        if (isAbortError(error)) throw error;
+        return null;
+      });
+      const error = getObjectProperty(body, 'error');
+      const code = getObjectProperty(error, 'code');
+      const message = getObjectProperty(error, 'message');
+      return new FeedCreationError(
+        typeof message === 'string' ? message : `Request failed with ${status}`,
+        status,
+        typeof code === 'string' ? code : undefined,
+      );
+    },
+  });
+  return parseFeedCreationResults(response);
+}
+
+export async function createLegacyFeed(feed: FeedInput, user: SessionUser | null): Promise<FeedCreationResult[]> {
+  requireSessionUser(user);
+  const result = await requestJson(endpoint('add'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(feed),
+  });
+  return parseFeedCreationResults({ results: [result] });
 }

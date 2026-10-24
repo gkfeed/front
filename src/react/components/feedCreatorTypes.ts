@@ -1,7 +1,4 @@
-import type {
-  FeedCreatorFieldConfig,
-  FeedTypeDetectionStatus,
-} from '../domain/feedCreator';
+import type { FeedCreatorFieldConfig } from '../domain/feedCreator';
 import type { FeedInput } from '../types';
 
 export type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
@@ -12,7 +9,7 @@ export type FeedCreatorModel = {
   fields: readonly FeedCreatorFieldConfig[];
   submitted: boolean;
   saveStatus: FeedCreatorSaveStatus;
-  detectionStatus: FeedTypeDetectionStatus;
+  saveErrorCode?: string;
   isSaving: boolean;
   isAlreadyAdded: boolean;
   isFeedFieldValid: (field: keyof FeedInput) => boolean;

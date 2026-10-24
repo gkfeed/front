@@ -27,7 +27,7 @@ export function FeedCreator({ drafts, presets }: {
     fields,
     submitted,
     saveStatus,
-    detectionStatus,
+    saveErrorCode,
     isSaving,
     isAlreadyAdded,
     isFeedFieldValid,
@@ -108,7 +108,6 @@ export function FeedCreator({ drafts, presets }: {
             feed={feed}
             submitted={submitted}
             isSaving={isSaving}
-            detectionStatus={detectionStatus}
             isFeedFieldValid={isFeedFieldValid}
             updateFeed={updateFeed}
           />
@@ -116,6 +115,7 @@ export function FeedCreator({ drafts, presets }: {
         {(showFields || saveStatus === 'success') && (
           <FeedCreatorActions
             saveStatus={saveStatus}
+            saveErrorCode={saveErrorCode}
             isSaving={isSaving}
             isAlreadyAdded={isAlreadyAdded}
             showSubmit={showFields}

@@ -12,7 +12,9 @@ const steamUrls = [
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v1/add', (route) => route.fulfill({ status: 201 }));
+  await page.route('**/api/v1/add', (route) => route.fulfill({
+    json: { created: true, item: { ...route.request().postDataJSON(), id: 2, userid: 1 } },
+  }));
   await page.route('**/bff/feed-type?**', (route) => route.fulfill({ json: { type: 'web', confidence: 1 } }));
   await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 502 }));
   await mockSession(page);
@@ -32,7 +34,7 @@ for (const url of steamUrls) {
     await page.getByLabel('Title').fill(title);
     await urlField.fill(url);
     if (url.startsWith('https://steamcommunity.com/')) {
-      await page.getByRole('button', { name: 'Type Web' }).click();
+      await page.getByRole('button', { name: 'Type Automatic' }).click();
       await page.getByRole('radiogroup', { name: 'Type' }).getByText('Steam Wishlist', { exact: true }).click();
     }
     await expect(urlField).toHaveAccessibleDescription(sharingHint);
@@ -90,7 +92,7 @@ test('adds a personal Steam Wishlist from the ready-to-add feeds', async ({ page
   await shortcut.click();
 
   const url = page.getByLabel('URL', { exact: true });
-  const title = page.getByLabel('Title', { exact: true });
+  const title = page.getByLabel('Title (optional)');
   const submit = page.getByRole('button', { name: 'Add feed' });
   await expect(url).toBeEmpty();
   await expect(title).toHaveValue('Steam Wishlist');

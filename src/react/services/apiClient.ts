@@ -36,6 +36,7 @@ const apiRequestOptions: HttpRequestOptions = {
 
 export type ApiRequestOptions = {
   timeoutMs?: number | null;
+  createHttpError?: HttpRequestOptions['createHttpError'];
 };
 
 export async function request(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -50,18 +51,5 @@ export async function requestJson(
   return requestJsonTransport(input, { ...init, credentials: 'same-origin', redirect: 'error' }, {
     ...apiRequestOptions,
     ...options,
-  });
-}
-
-export async function postJson(
-  path: string,
-  body: unknown,
-  user: SessionUser | null,
-): Promise<void> {
-  requireSessionUser(user);
-  await request(endpoint(path), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
   });
 }

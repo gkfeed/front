@@ -152,21 +152,6 @@
   border-top: 1px solid var(--color-control-border);
 }
 
-.creator__detection {
-  margin: 7px 0 0;
-  color: color-mix(in oklch, var(--color-ink-inverse) 72%, var(--color-page));
-  font-size: 0.82rem;
-}
-
-.creator__detection--success {
-  color: color-mix(in oklch, var(--color-accent) 46%, var(--color-focus-light));
-}
-
-.creator__detection--error,
-.creator__detection--uncertain {
-  color: color-mix(in oklch, var(--color-danger) 58%, var(--color-focus-light));
-}
-
 .creator .field__control {
   display: block;
   border-color: var(--color-input-border);
