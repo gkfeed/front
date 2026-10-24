@@ -4,8 +4,17 @@ export interface FeedInput {
   url: string;
 }
 
-export interface FeedLazyInput {
+export type FeedCreationInput = {
   url: string;
+  title?: string;
+} & (
+  | { type?: string; types?: never }
+  | { type?: never; types: string[] }
+);
+
+export interface FeedCreationResult {
+  created: boolean;
+  item: Feed & { userid: number };
 }
 
 export interface Feed extends FeedInput {

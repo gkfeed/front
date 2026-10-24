@@ -2,13 +2,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { TelegramPost, isTelegramPost } from './TelegramPost';
-import { inferFeedSourceFromLazyUrl } from '../domain/feedCreator';
 
 afterEach(cleanup);
-it('creates a public channel source without mistaking posts or lookalike hosts for channels', () => {
-  expect(inferFeedSourceFromLazyUrl('https://t.me/mudotalida')).toEqual({ type: 'telegram', url: 'https://t.me/mudotalida' });
-  expect(inferFeedSourceFromLazyUrl('https://t.me/mudotalida/9136')).toBeNull();
-  expect(inferFeedSourceFromLazyUrl('https://t.me.evil.test/mudotalida')).toBeNull();
+it('recognizes Telegram posts and excludes channel roots and lookalike hosts', () => {
+  expect(isTelegramPost('https://t.me/mudotalida')).toBe(false);
   expect(isTelegramPost('https://t.me/mudotalida/9136')).toBe(true);
   expect(isTelegramPost('https://t.me.evil.test/mudotalida/9136')).toBe(false);
 });

@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import '../../styles/type-picker.css';
 import { getFeedTypeIcon } from './feedIcons';
-import { FEED_TYPE_OPTIONS, type FeedTypeOption } from '../domain/feedTypes';
+import { FEED_CREATION_TYPE_OPTIONS, INSTAGRAM_BOTH, type FeedTypeOption } from '../domain/feedTypes';
+
+type PickerOption = Pick<FeedTypeOption, 'value' | 'label' | 'display'>;
 
 interface FeedTypePickerProps {
   value: string;
@@ -13,8 +16,15 @@ interface FeedTypePickerProps {
 }
 
 export function FeedTypePicker({ value, invalid, disabled, errorId, onChange }: FeedTypePickerProps) {
+  const { t } = useTranslation();
+  const automatic: PickerOption = { value: '', label: t('creator.automaticType'), display: 'initials' };
+  const options = [
+    automatic,
+    ...FEED_CREATION_TYPE_OPTIONS,
+    { value: INSTAGRAM_BOTH, label: t('creator.instagramBoth'), display: 'icon' } satisfies PickerOption,
+  ];
   const [isOpen, setIsOpen] = useState(false);
-  const selectedOption = FEED_TYPE_OPTIONS.find((option) => option.value === value) ?? FEED_TYPE_OPTIONS[0];
+  const selectedOption = options.find((option) => option.value === value) ?? automatic;
 
   function selectType(nextValue: string) {
     onChange(nextValue);
@@ -46,7 +56,7 @@ export function FeedTypePicker({ value, invalid, disabled, errorId, onChange }: 
           aria-describedby={invalid ? errorId : undefined}
           aria-invalid={invalid ? 'true' : undefined}
         >
-          {FEED_TYPE_OPTIONS.map((option) => (
+          {options.map((option) => (
             <label key={option.value} className="type-picker__option" htmlFor={typeOptionId(option.value)}>
               <input
                 id={typeOptionId(option.value)}
@@ -56,7 +66,6 @@ export function FeedTypePicker({ value, invalid, disabled, errorId, onChange }: 
                 value={option.value}
                 checked={value === option.value}
                 disabled={disabled}
-                required
                 onChange={(event) => selectType(event.target.value)}
               />
               <FeedTypeMark option={option} />
@@ -69,14 +78,14 @@ export function FeedTypePicker({ value, invalid, disabled, errorId, onChange }: 
   );
 }
 
-function FeedTypeMark({ option, selected = false }: { option: FeedTypeOption; selected?: boolean }) {
+function FeedTypeMark({ option, selected = false }: { option: PickerOption; selected?: boolean }) {
   const className = `type-picker__mark${selected ? ' type-picker__mark--selected' : ''}`;
 
   return (
     <span className={className} aria-hidden="true">
       {option.display === 'icon' ? (
         <svg viewBox="0 0 48 48" focusable="false">
-          <path d={getFeedTypeIcon(option.value).path} fill="currentColor" />
+          <path d={getFeedTypeIcon(option.value === INSTAGRAM_BOTH ? 'inst' : option.value).path} fill="currentColor" />
         </svg>
       ) : (
         <span className="type-picker__initials">{getTypeInitials(option.label)}</span>

@@ -3,7 +3,6 @@ import type { AuthApplicationPort, LiveUseCases } from '../features/featurePorts
 import { createPreviewUseCases } from '../features/preview/previewUseCases';
 import {
   createFeed as createFeedRequest,
-  createFeedFromUrl as createFeedFromUrlRequest,
   deleteFeedById,
   deleteFeedItemById,
   getAllFeeds,
@@ -14,8 +13,6 @@ import { getFeedItemChanges } from '../services/feedItems';
 import * as auth from '../services/auth';
 import { loadRemotePreview as loadRemotePreviewRequest, reprioritizeRemotePreview, getCachedRemotePreview } from '../services/remotePreview';
 import { getOpenGraphPreview } from '../services/openGraph';
-import { getFeedTypeSuggestion } from '../services/feedTypeSuggestion';
-import { resolveYoutubeChannel } from '../services/youtubeChannel';
 import { getArticle, getArticleSummary } from '../services/article';
 import { fetchTikTokComments } from '../services/tiktokComments';
 import { fetchYoutubeComments } from '../services/youtubeComments';
@@ -47,11 +44,9 @@ export function createFeatureComposition() {
       },
       commandPort: {
         createFeed: createFeedRequest,
-        createFeedFromUrl: createFeedFromUrlRequest,
         deleteFeedById,
         deleteFeedItemById,
       },
-      metadataPort: { getOpenGraphPreview, getFeedTypeSuggestion, resolveYoutubeChannel },
       cachePort: {
         read: readFeedItemsCache,
         write: writeFeedItemsCache,
