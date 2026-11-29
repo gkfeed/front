@@ -1,4 +1,4 @@
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { readerDiagnostic } from '../services/readerDiagnostics';
 import { parseLiveballMatch } from '../domain/liveballMatch';
 import { isTelegramPost } from './TelegramPost';
@@ -22,6 +22,22 @@ export const FeedItemCard = memo(function FeedItemCard({
   const [areTikTokCommentsExpanded] = useTikTokCommentsPreference();
   const articleReader = useArticleReader(item.link);
   const { cardRef, isPreviewPending, shouldBlurNsfw, shouldHideNsfw } = model;
+  const isTelegram = isTelegramPost(item.link);
+  const [isScrollable, setIsScrollable] = useState(false);
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!isTelegram || shouldHideNsfw || !card || typeof ResizeObserver === 'undefined') return;
+
+    const update = () => {
+      setIsScrollable(card.scrollHeight > card.clientHeight && getComputedStyle(card).overflowY === 'auto');
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(card);
+    card.querySelectorAll(':scope > .reader-card__vk-carousel, :scope > .telegram-post').forEach((child) => {
+      observer.observe(child);
+    });
+    return () => observer.disconnect();
+  }, [cardRef, isTelegram, shouldHideNsfw, item.text]);
   useEffect(() => {
     readerDiagnostic('item-visible-status', item.id, `${model.provider}:${model.previewStatus}`);
   }, [item.id, model.provider, model.previewStatus]);
@@ -33,7 +49,7 @@ export const FeedItemCard = memo(function FeedItemCard({
       ref={cardRef}
       className={[
         'reader-card',
-        isTelegramPost(item.link) ? 'reader-card--telegram' : '',
+        isTelegram ? 'reader-card--telegram' : '',
         isPreviewPending && !isLiveballMatch ? 'reader-card--preview-pending' : '',
         isLiveballMatch ? 'reader-card--liveball' : '',
         ...getFeedItemCardClassNames(model),
@@ -42,6 +58,8 @@ export const FeedItemCard = memo(function FeedItemCard({
       data-comments-expanded={model.provider === 'tiktok'
         ? areTikTokCommentsExpanded
         : undefined}
+      tabIndex={isTelegram && isScrollable ? 0 : undefined}
+      aria-label={isTelegram && isScrollable ? t('reader.telegramPost') : undefined}
       inert={shouldBlurNsfw}
       onLoadCapture={import.meta.env.DEV ? (event) => {
         if (event.target instanceof HTMLImageElement) readerDiagnostic('item-visible-image-ready', item.id, model.provider);
