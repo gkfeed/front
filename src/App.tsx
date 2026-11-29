@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Profiler, Suspense, useEffect } from 'react';
+import { readerDiagnostic } from './react/services/readerDiagnostics';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +14,7 @@ import { useAuth } from './react/state/useAuth';
 import { usePluginCatalogPolicy } from './react/hooks/usePluginCatalogPolicy';
 
 const FeedListPage = lazy(() => import('./react/pages/FeedListPage').then(({ FeedListPage: page }) => ({ default: page })));
+const FeedScoresPage = lazy(() => import('./react/pages/FeedScoresPage').then(({ FeedScoresPage: page }) => ({ default: page })));
 const CreateFeedPage = lazy(() => import('./react/pages/CreateFeedPage').then(({ CreateFeedPage: page }) => ({ default: page })));
 const FeedPage = lazy(() => import('./react/pages/FeedPage').then(({ FeedPage: page }) => ({ default: page })));
 const LoginPage = lazy(() => import('./react/pages/LoginPage').then(({ LoginPage: page }) => ({ default: page })));
@@ -46,6 +48,21 @@ export function App({ basename }: { basename?: string } = {}) {
   const { i18n, t } = useTranslation();
 
   useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    const supportsLongTask = typeof PerformanceObserver !== 'undefined'
+      && !!PerformanceObserver.supportedEntryTypes?.includes('longtask');
+    readerDiagnostic('browser-diagnostics', 'unknown', `longtask=${supportsLongTask}:firefox=${/Firefox\//.test(navigator.userAgent)}`);
+    if (!supportsLongTask) return undefined;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        readerDiagnostic('browser-long-task', 'unknown', `duration=${Math.round(entry.duration)}:start=${Math.round(performance.timeOrigin + entry.startTime)}`);
+      }
+    });
+    observer.observe({ entryTypes: ['longtask'] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     document.documentElement.lang = i18n.language;
   }, [i18n, i18n.language]);
 
@@ -63,8 +80,13 @@ export function App({ basename }: { basename?: string } = {}) {
                 <Suspense fallback={<p className="ui-status" role="status">{t('app.loading')}</p>}>
                   <Routes>
                     <Route path="/" element={<RequireAuth><FeedListPage /></RequireAuth>} />
+                    <Route path="/scores" element={<RequireAuth><FeedScoresPage /></RequireAuth>} />
                     <Route path="/create" element={<RequireAuth><CreateFeedPage /></RequireAuth>} />
-                    <Route path="/reader" element={<RequireAuth><ReaderPage /></RequireAuth>} />
+                    <Route path="/reader" element={<RequireAuth>{import.meta.env.DEV ? (
+                      <Profiler id="reader" onRender={(_id, phase, actualDuration, baseDuration) => {
+                        readerDiagnostic('reader-render', 'unknown', `${phase}:actual=${Math.round(actualDuration)}:base=${Math.round(baseDuration)}`);
+                      }}><ReaderPage /></Profiler>
+                    ) : <ReaderPage />}</RequireAuth>} />
                     <Route path="/live" element={<RequireAuth><LivePage /></RequireAuth>} />
                     <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
                     <Route path="/login" element={<LoginPage />} />

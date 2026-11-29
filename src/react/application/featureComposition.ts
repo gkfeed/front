@@ -14,11 +14,11 @@ import {
 import { getFeedItemChanges } from '../services/feedItems';
 import { validateCredentials } from '../services/auth';
 import { isAuthenticationError } from '../domain/requestError';
-import { loadRemotePreview as loadRemotePreviewRequest } from '../services/remotePreview';
+import { loadRemotePreview as loadRemotePreviewRequest, reprioritizeRemotePreview, getCachedRemotePreview } from '../services/remotePreview';
 import { getOpenGraphPreview } from '../services/openGraph';
 import { getFeedTypeSuggestion } from '../services/feedTypeSuggestion';
 import { resolveYoutubeChannel } from '../services/youtubeChannel';
-import { getArticle } from '../services/article';
+import { getArticle, getArticleSummary } from '../services/article';
 import { fetchTikTokComments } from '../services/tiktokComments';
 import { fetchYoutubeComments } from '../services/youtubeComments';
 import { fetchYoutubeTimecodes } from '../services/youtubeTimecodes';
@@ -26,6 +26,9 @@ import { getLiveTwitchItems } from '../services/twitch';
 import {
   deleteFeedItemsCache,
   readFeedItemsCache,
+  removeCachedFeedItem,
+  updateCachedFeedCursor,
+  applyCachedFeedChanges,
   writeFeedItemsCache,
 } from '../services/feedItemsCache';
 
@@ -59,6 +62,9 @@ export function createFeatureComposition() {
       cachePort: {
         read: readFeedItemsCache,
         write: writeFeedItemsCache,
+        removeItem: removeCachedFeedItem,
+        updateCursor: updateCachedFeedCursor,
+        applyChanges: applyCachedFeedChanges,
         delete: deleteFeedItemsCache,
       },
     }),
@@ -67,11 +73,14 @@ export function createFeatureComposition() {
     } satisfies LiveUseCases,
     preview: createPreviewUseCases({
       getArticle,
+      getArticleSummary,
       fetchTikTokComments,
       fetchYoutubeComments,
       fetchYoutubeTimecodes,
       getOpenGraphPreview,
       loadRemotePreview: loadRemotePreviewRequest,
+      reprioritizeRemotePreview,
+      getCachedRemotePreview,
     }),
   } as const;
 }

@@ -1,8 +1,10 @@
+import { isRezkaProviderData, REZKA_DETAIL_LABELS } from '../../../../../shared/providerData/rezka';
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FeedItemCardModel } from '../../useFeedItemCardModel';
 import type { LocalizedFeedItemPreview } from '../../previewLocalization';
+import { RezkaFeedAction } from '../../RezkaFeedAction';
 import { ArticleReaderLink } from '../../ArticleReader';
 import { FeedItemMedia } from '../../previews/FeedItemMedia';
 import {
@@ -23,6 +25,7 @@ export type FeedPluginCardContent = { preview: ReactNode; supplementary?: ReactN
 export function FeedPluginCardSlots({ facts, previewPlaceholder, preview, supplementary, copy }: FeedItemCardProviderRendererProps & FeedPluginCardContent) {
   const hideCopy = facts.provider !== 'vk'
     && facts.provider !== 'reddit'
+    && facts.provider !== 'rezka'
     && (facts.imagePreview.type !== 'none' || facts.provider === 'instagram' || facts.provider === 'tiktok');
   return (
     <Fragment>
@@ -79,10 +82,23 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
   const { item, description } = facts;
   const title = getCardTitle(facts, displayHostname);
 
+  if (facts.provider === 'rezka') {
+    return (
+      <div className="reader-card__copy reader-card__rezka-copy">
+        <div className="reader-card__rezka-panel" tabIndex={isRezkaProviderData(facts.openGraphPreview?.providerData) ? 0 : undefined}>
+          <h2 className="reader-card__title">{title}</h2>
+          <RezkaReleaseDate facts={facts} />
+          {description ? <p className="reader-card__description">{description}</p> : null}
+          <RezkaDetails facts={facts} />
+        </div>
+        <RezkaFeedAction item={item} />
+      </div>
+    );
+  }
+
   if ((facts.provider === 'generic'
     || facts.provider === 'onefootball'
     || facts.provider === 'reddit'
-    || facts.provider === 'rezka'
     || facts.provider === 'spotify') && facts.simpleImage) {
     return (
       <div className="reader-card__copy">
@@ -104,6 +120,60 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
         enabled={facts.canReadArticle}
         onOpen={onOpenArticle ?? (() => {})}
       />
+    </div>
+  );
+}
+
+function RezkaReleaseDate({ facts }: { facts: FeedItemCardModel }) {
+  const data = facts.openGraphPreview?.providerData;
+  if (!isRezkaProviderData(data)) return null;
+  const date = data.details.find(({ label }) => label === 'Дата выхода')?.value;
+  return date ? <p className="reader-card__rezka-date">{date}</p> : null;
+}
+
+function RezkaRatingBadges({ value }: { value: string }) {
+  const ratings = value.replace(/\s*\(\s*\d[\d\s.,]*\)/g, '').trim();
+  const scores = [...ratings.matchAll(/(imdb|кинопоиск)\s*:\s*(\d+(?:[.,]\d+)?)/giu)];
+  if (!scores.length) {
+    return ratings ? <span className="reader-card__rezka-badge" role="listitem">{ratings}</span> : null;
+  }
+
+  return scores.map(([, source, score], index) => {
+    const imdb = source?.toLowerCase() === 'imdb';
+    const modifier = imdb ? 'imdb' : 'kinopoisk';
+    const name = imdb ? 'IMDb' : 'Кинопоиск';
+    return (
+      <span className={`reader-card__rezka-badge reader-card__rezka-badge--${modifier}`} role="listitem" key={index}>
+        <strong>{name}</strong> {score}
+      </span>
+    );
+  });
+}
+
+function RezkaDetails({ facts }: { facts: FeedItemCardModel }) {
+  const data = facts.openGraphPreview?.providerData;
+  if (!isRezkaProviderData(data)) return null;
+  const details = data.details.filter(({ label }) => label !== 'Дата выхода' && REZKA_DETAIL_LABELS.has(label));
+  if (!details.length) return null;
+  return (
+    <div className="reader-card__rezka-details">
+      {details.map(({ label, value }, index) => (
+        <div className="reader-card__rezka-badges" role="list" aria-label={label} key={`${label}-${index}`}>
+          {label === 'Рейтинги' ? <RezkaRatingBadges value={value} /> : value.split(',').map((badge, badgeIndex) => {
+            const text = badge.trim();
+            const brand = label === 'Из серии' ? /^сериалы\s+(тнт|netflix)$/iu.exec(text)?.[1]?.toUpperCase() : undefined;
+            if (!brand) {
+              return <span className="reader-card__rezka-badge" role="listitem" key={badgeIndex}>{text}</span>;
+            }
+            const modifier = brand === 'ТНТ' ? 'tnt' : 'netflix';
+            return (
+              <span className={`reader-card__rezka-badge reader-card__rezka-badge--${modifier}`} role="listitem" key={badgeIndex}>
+                Сериалы <strong>{brand}</strong>
+              </span>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }

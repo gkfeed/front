@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
+import { readerDiagnostic } from '../../services/readerDiagnostics';
 import { useNsfwPreferences } from '../../state/useNsfwPreferences';
 import { useTikTokPreferences } from '../../state/useTikTokPreferences';
 import { usePluginPreferences } from '../../state/usePluginPreferences';
@@ -10,16 +11,23 @@ import { useReviewSession } from '../../hooks/useReviewSession';
 import { useReviewPreviewPrefetch } from '../../hooks/useReviewPreviewPrefetch';
 import { useAsyncLoad } from '../../hooks/useAsyncLoad';
 import { useFeedPriority } from '../../state/useFeedPriority';
+import { useReviewObservation } from '../../telemetry/useReviewObservation';
 import { useFeedDecisions } from '../../state/useFeedDecisions';
 import { getEffectiveFeedPriorities } from '../../state/feedPriority';
 import { useFeatureUseCases } from '../../state/useFeatureUseCases';
+import { getPriorityReaderItemIds } from '../../features/reader/readerItemPriority';
+import type { Feed } from '../../types';
+
+const EMPTY_SOURCES: Feed[] = [];
 
 /** Connects the Reader transaction model to loading, deletion, and cache I/O. */
 export function useFeedReader({
   prefetchNextPreviews = false,
+  observeReview = false,
   itemOrder = 'desc',
 }: {
   prefetchNextPreviews?: boolean;
+  observeReview?: boolean;
   itemOrder?: ReaderItemOrder;
 } = {}) {
   const { credentials } = useAuth();
@@ -33,7 +41,7 @@ export function useFeedReader({
     (signal: AbortSignal) => feeds.loadFeeds(credentials, signal),
     [credentials, feeds],
   );
-  const { result: sources = [], error: sourceError, isLoading: isSourcesLoading, retry: retrySources } = useAsyncLoad(loadSources);
+  const { result: sources = EMPTY_SOURCES, error: sourceError, isLoading: isSourcesLoading, retry: retrySources } = useAsyncLoad(loadSources);
   const groupedFeedIds = useMemo(
     () => new Set(sources.filter(({ type }) => type.trim().toLowerCase() === 'rezka').map(({ id }) => id)),
     [sources],
@@ -55,6 +63,10 @@ export function useFeedReader({
     ),
     [decisions, isAutomaticEnabled, isManualEnabled, priorities],
   );
+  const priorityItemIds = useMemo(
+    () => getPriorityReaderItemIds(loadedItems ?? [], sources),
+    [loadedItems, sources],
+  );
   const {
     items: reviewItems,
     currentItem: reviewCurrentItem,
@@ -69,7 +81,7 @@ export function useFeedReader({
     deletions,
     reset,
   } = useReviewSession({
-    loadedItems,
+    loadedItems: isSourcesLoading || sourceError ? undefined : loadedItems,
     username: credentials?.username ?? null,
     isSyncComplete,
     isSnapshotComplete,
@@ -79,9 +91,11 @@ export function useFeedReader({
     hideTikTokItems: hideTikTokItems && !disabledPlugins.has('tiktok'),
     feedPriorities,
     interleaveFeeds: isAutomaticEnabled,
+    priorityItemIds,
   });
   const items = sourceError ? undefined : reviewItems;
   const currentItem = isSourcesLoading || sourceError ? undefined : reviewCurrentItem;
+  const observeDecision = useReviewObservation(observeReview ? currentItem : undefined);
   const attemptedDeletions = useRef(new Set<string>());
   const deleteRemoteItem = useCallback(
     (itemId: number) => feeds.deleteFeedItem(itemId, credentials),
@@ -115,17 +129,26 @@ export function useFeedReader({
   const keepItem = useCallback(() => {
     if (!currentItem) return;
 
-    recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: true, decidedAt: Date.now() });
+    const observation = observeDecision('keep');
+    recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: true, decidedAt: Date.now(),
+      activeMs: observation?.activeMs });
     if (groupedFeedIds.has(currentItem.feedId)) keepFeed(currentItem.id, currentItem.feedId);
     else keep(currentItem.id);
-  }, [currentItem, groupedFeedIds, keep, keepFeed, recordDecision]);
+  }, [currentItem, groupedFeedIds, keep, keepFeed, observeDecision, recordDecision]);
 
   const deleteCurrentItem = useCallback(() => {
     if (!currentItem) return;
 
-    recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: false, decidedAt: Date.now() });
+    const started = import.meta.env.DEV ? performance.now() : 0;
+    const observation = observeDecision('delete');
+    const observed = import.meta.env.DEV ? performance.now() : 0;
+    recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: false, decidedAt: Date.now(),
+      activeMs: observation?.activeMs });
+    const recorded = import.meta.env.DEV ? performance.now() : 0;
     startDeletion(currentItem.id, getItemTitle(currentItem));
-  }, [currentItem, recordDecision, startDeletion]);
+    if (import.meta.env.DEV) readerDiagnostic('decision-work', currentItem.id,
+      `observe=${Math.round(observed - started)} record=${Math.round(recorded - observed)} dispatch=${Math.round(performance.now() - recorded)}`);
+  }, [currentItem, observeDecision, recordDecision, startDeletion]);
 
   const recoverFailedDeletion = useCallback((itemId: number) => {
     recoverDeletion(itemId);
@@ -142,6 +165,7 @@ export function useFeedReader({
 
   return {
     items: items ?? [],
+    sources,
     currentItem,
     isLoading,
     isSyncComplete,
@@ -151,6 +175,7 @@ export function useFeedReader({
     loadFailed: status === 'error' || sourceError !== null,
     loadError: sourceError ?? loadError,
     failedDeletions: deletions.filter((deletion) => deletion.status === 'failed'),
+    activeReviewIds,
     remainingCount: activeReviewIds.length,
     hasKeptItems,
     keepItem,

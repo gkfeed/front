@@ -18,6 +18,7 @@ export type ReviewPresentation = {
   hideTikTokItems: boolean;
   feedPriorities: FeedPriorities;
   interleaveFeeds?: boolean;
+  priorityItemIds?: ReadonlySet<number>;
 };
 
 export type FeedItemDeletion = {
@@ -43,6 +44,7 @@ export type ReviewSessionState = {
   hasProgress: boolean;
   progressToPersist: ReviewProgress | null;
   reorderRestoredProgress: boolean;
+  restoredSession: boolean;
 };
 
 export type ReviewSessionEvent =
@@ -76,6 +78,7 @@ export function createReviewSessionState(presentation: ReviewPresentation): Revi
     hasProgress: false,
     progressToPersist: null,
     reorderRestoredProgress: false,
+    restoredSession: false,
   };
 }
 
@@ -83,8 +86,10 @@ export function reviewSessionReducer(
   state: ReviewSessionState,
   event: ReviewSessionEvent,
 ): ReviewSessionState {
-  const next = reduceReviewSession(state, event);
+  let next = reduceReviewSession(state, event);
   if (next === state) return state;
+
+  next = continueUrgentFeed(state, next, event);
 
   // Background data and priority updates may change the queue, but the card
   // already on screen remains the target of Keep and Delete until user action.
@@ -97,6 +102,29 @@ export function reviewSessionReducer(
       ? state.currentItem
       : next.items?.find(({ id }) => id === nextId);
   return { ...next, currentItem };
+}
+
+// Priority scores can change after each decision. Finish the current live
+// source before switching to a source whose score has just overtaken it.
+function continueUrgentFeed(
+  previous: ReviewSessionState,
+  next: ReviewSessionState,
+  event: ReviewSessionEvent,
+): ReviewSessionState {
+  const current = previous.currentItem;
+  if (!current || !next.presentation.priorityItemIds?.has(current.id)
+    || event.type === 'sessionChanged' || event.type === 'reset' || event.type === 'recoverDeletion'
+    || (event.type === 'presentationChanged' && event.presentation.itemOrder !== previous.presentation.itemOrder)) {
+    return next;
+  }
+  const queueKey = previous.progress.pendingIds.includes(current.id) ? 'pendingIds' : 'revisitIds';
+  const queue = next.progress[queueKey];
+  const sameFeedIds = new Set(next.items?.filter((item) => item.feedId === current.feedId
+    && next.presentation.priorityItemIds?.has(item.id)).map(({ id }) => id));
+  const grouped = [...queue.filter((id) => sameFeedIds.has(id)), ...queue.filter((id) => !sameFeedIds.has(id))];
+  if (grouped.every((id, index) => id === queue[index])) return next;
+  const progress = { ...next.progress, [queueKey]: grouped };
+  return { ...next, progress, progressToPersist: next.hasProgress ? progress : null };
 }
 
 function preservesCurrentItem(state: ReviewSessionState, event: ReviewSessionEvent): boolean {
@@ -142,6 +170,7 @@ function reduceReviewSession(
         progress,
         deletions: [],
         hasProgress: event.restoredProgress !== null,
+        restoredSession: event.restoredProgress !== null,
         progressToPersist: null,
         reorderRestoredProgress: event.restoredItemOrder != null
           && event.restoredItemOrder !== state.presentation.itemOrder,
@@ -257,15 +286,23 @@ function reduceSnapshotChanged(
   }
 
   if (state.hasProgress) {
+    // Restored sessions cannot distinguish unseen old cards from new cards
+    // until the snapshot completes. Fresh sessions can safely append IDs first
+    // seen on a later page without resurrecting already reviewed cards.
+    const previousIds = new Set(state.snapshot?.map(({ id }) => id));
+    const queuedIds = new Set([...groupedProgress.pendingIds, ...groupedProgress.revisitIds, ...groupedProgress.keptItemIds]);
+    const addedIds = state.restoredSession ? [] : projection.reviewableIds.filter((id) => (
+      !previousIds.has(id) && !queuedIds.has(id)
+    ));
+    const progress = addedIds.length ? { ...groupedProgress, pendingIds: [...groupedProgress.pendingIds, ...addedIds] } : groupedProgress;
     return {
       ...state, snapshot, isSyncComplete: false, deletions, ...projection,
-      progress: groupedProgress,
-      progressToPersist: groupedProgress === state.progress ? state.progressToPersist : groupedProgress,
+      progress,
+      progressToPersist: progress === state.progress ? state.progressToPersist : progress,
     };
   }
 
-  // The first partial page starts the initial session. Later partial pages are
-  // data updates only and cannot insert cards into the active review queue.
+  // The first partial page starts the initial session.
   const progress = createProgress(projection.reviewableIds);
   return {
     ...state,
@@ -284,6 +321,7 @@ function reducePresentationChanged(
 ): ReviewSessionState {
   const orderChanged = presentation.itemOrder !== state.presentation.itemOrder
     || presentation.interleaveFeeds !== state.presentation.interleaveFeeds
+    || !setsEqual(presentation.priorityItemIds, state.presentation.priorityItemIds)
     || !prioritiesEqual(presentation.feedPriorities, state.presentation.feedPriorities);
   const projection = projectSnapshot(state.snapshot, presentation, state.deletions);
   if (!orderChanged) return { ...state, presentation, ...projection };
@@ -307,6 +345,7 @@ function projectSnapshot(
 
   const orderedItems = orderFeedItems(
     snapshot, presentation.itemOrder, presentation.feedPriorities, presentation.interleaveFeeds,
+    presentation.priorityItemIds,
   );
   const deletedItemIds = new Set(deletions.map(({ itemId }) => itemId));
   const availableItems = orderedItems.filter((item) => !deletedItemIds.has(item.id));
@@ -533,6 +572,11 @@ function mergePartialSnapshot(
   if (!currentItems) return [...incomingItems];
   const incomingIds = new Set(incomingItems.map((item) => item.id));
   return [...incomingItems, ...currentItems.filter((item) => !incomingIds.has(item.id))];
+}
+
+function setsEqual(left?: ReadonlySet<number>, right?: ReadonlySet<number>): boolean {
+  return (left?.size ?? 0) === (right?.size ?? 0)
+    && [...left ?? []].every((id) => right?.has(id));
 }
 
 function prioritiesEqual(left: FeedPriorities, right: FeedPriorities): boolean {

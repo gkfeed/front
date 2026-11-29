@@ -67,8 +67,12 @@ export function orderFeedItems(
   itemOrder: 'asc' | 'desc',
   priorities: FeedPriorities,
   interleaveFeeds = false,
+  priorityItemIds: ReadonlySet<number> = new Set(),
 ): FeedItem[] {
   const ordered = [...items].sort((left, right) => {
+    // Time-sensitive items precede ordinary items regardless of source weights.
+    const urgencyDifference = Number(priorityItemIds.has(right.id)) - Number(priorityItemIds.has(left.id));
+    if (urgencyDifference !== 0) return urgencyDifference;
     const leftPriority = getFeedPriority(priorities, left.feedId);
     const rightPriority = getFeedPriority(priorities, right.feedId);
     const manualDifference = Math.round(rightPriority) - Math.round(leftPriority);
@@ -81,13 +85,27 @@ export function orderFeedItems(
       ? (left.id < right.id ? -1 : 1)
       : (left.id > right.id ? -1 : 1);
   });
-  if (!interleaveFeeds) return ordered;
+  // Review a source's time-sensitive items together, even with automatic
+  // prioritization disabled. Ordinary posts from that source stay in their queue.
+  const urgentFeeds = new Map<number, FeedItem[]>();
+  const ordinary: FeedItem[] = [];
+  for (const item of ordered) {
+    if (!priorityItemIds.has(item.id)) {
+      ordinary.push(item);
+      continue;
+    }
+    const queue = urgentFeeds.get(item.feedId) ?? [];
+    queue.push(item);
+    urgentFeeds.set(item.feedId, queue);
+  }
+  const urgent = [...urgentFeeds.values()].flat();
+  if (!interleaveFeeds) return [...urgent, ...ordinary];
 
   // The automatic adjustment is strictly between -0.5 and 0.5, so rounding
-  // recovers the manual tier. Never interleave across those tiers.
-  const tiers = new Map<number, Map<number, FeedItem[]>>();
-  for (const item of ordered) {
-    const tier = Math.round(getFeedPriority(priorities, item.feedId));
+  // recovers the manual tier. Only ordinary items alternate between sources.
+  const tiers = new Map<string, Map<number, FeedItem[]>>();
+  for (const item of ordinary) {
+    const tier = `${Math.round(getFeedPriority(priorities, item.feedId))}`;
     const feeds = tiers.get(tier) ?? new Map<number, FeedItem[]>();
     const queue = feeds.get(item.feedId) ?? [];
     queue.push(item);
@@ -95,7 +113,7 @@ export function orderFeedItems(
     tiers.set(tier, feeds);
   }
 
-  const result: FeedItem[] = [];
+  const result: FeedItem[] = [...urgent];
   for (const feeds of tiers.values()) {
     let queues = [...feeds.values()];
     let round = 0;
