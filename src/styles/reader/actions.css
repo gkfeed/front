@@ -1,3 +1,7 @@
+.reader__footer {
+  display: contents;
+}
+
 .reader__feed-priority {
   display: inline-flex;
   align-items: center;

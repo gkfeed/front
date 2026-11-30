@@ -3,7 +3,7 @@ main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
   line-height: 1.08;
 }
 
-/* Media cards share the available height with the progress row. */
+/* Media cards fill the space above the fixed footer. */
 @media (min-width: 641px) {
   .reader__item--fullscreen.reader__item--card-flow {
     width: min(100%, 1200px);
@@ -14,7 +14,7 @@ main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
     );
     min-width: 0;
     min-height: 0;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
     justify-self: center;
   }
 
@@ -27,7 +27,7 @@ main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
   /* Match summaries have no media to fill the flexible card row. */
   .reader__item--fullscreen.reader__item--card-flow:has(> .reader-card--liveball) {
     height: fit-content;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto;
   }
 
   .reader__item--fullscreen .liveball-match__teams {
@@ -49,12 +49,6 @@ main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
   > .reader-card:has(> .reader-card__copy):not(:has(> .reader-card__preview)) {
     height: fit-content;
     align-self: center;
-  }
-
-  .reader__item--fullscreen.reader__item--card-flow
-  > .reader__count-row {
-    width: 100%;
-    min-width: 0;
   }
 
   .reader__item--fullscreen.reader__item--card-flow .reader-card__copy {

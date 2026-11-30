@@ -95,13 +95,18 @@ test('scrolls the entire Telegram card while keeping fullscreen actions fixed', 
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
 
     const card = page.getByRole('article', { name: 'Telegram post' });
+    const footer = page.locator('.reader__footer');
     const actions = page.locator('.reader__actions');
+    const status = page.locator('.reader__count-row');
     const keep = actions.getByRole('button', { name: 'Keep', exact: true });
     const remove = actions.getByRole('button', { name: 'Delete', exact: true });
     await expect(card).toHaveAttribute('tabindex', '0');
+    const originalFooter = await footer.boundingBox();
     const originalActions = await actions.boundingBox();
+    const originalStatus = await status.boundingBox();
     const originalPhoto = await photo.boundingBox();
-    expect(originalActions).toEqual({ x: 339, y: 704, width: 688, height: 52 });
+    expect(originalActions).toEqual({ x: 339, y: 636, width: 688, height: 52 });
+    expect(originalStatus).toEqual({ x: 339, y: 702, width: 688, height: 38 });
     const keepBox = await keep.boundingBox();
     const deleteBox = await remove.boundingBox();
     expect(keepBox?.width).toBe(deleteBox?.width);
@@ -117,11 +122,16 @@ test('scrolls the entire Telegram card while keeping fullscreen actions fixed', 
     await expect.poll(() => card.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThan(1);
     await expect(page.locator('.telegram-post__channel')).toBeInViewport();
     expect(await page.locator('.reader').evaluate((element) => element.scrollTop)).toBe(0);
+    expect(await footer.boundingBox()).toEqual(originalFooter);
     expect(await actions.boundingBox()).toEqual(originalActions);
+    expect(await status.boundingBox()).toEqual(originalStatus);
     await page.keyboard.press('Home');
     await expect.poll(() => card.evaluate((element) => element.scrollTop)).toBe(0);
     await page.keyboard.press('Tab');
     await expect(page.locator('.reader-card__vk-carousel-link')).toBeFocused();
+    await keep.click();
+    await expect(page.getByRole('button', { name: 'Reset kept items' })).toBeVisible();
+    expect(await footer.boundingBox()).toEqual(originalFooter);
     await page.locator('main').getByRole('button', { name: 'Exit Reader fullscreen' }).click();
     await expect(card).toHaveCount(0);
     await expect(actions).toHaveCSS('position', 'static');

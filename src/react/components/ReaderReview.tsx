@@ -99,19 +99,21 @@ export function ReaderReview({
           copyLink={isTikTok ? item.link : undefined}
         />
       ) : null}
-      <ReaderReviewActions {...reviewActions} />
-      <div className="reader__count-row">
-        <Link className="reader__feed-score" to="/scores" aria-label={t('feedScores.openScore', { title: feedTitle })}>
-          <FeedScoreBar score={feedScore} title={feedTitle} />
-        </Link>
-        <FeedPriorityControls feedId={item.feedId} />
-        <div className="reader__remaining">
-          {hasKeptItems ? (
-            <button type="button" className="reader__reset" aria-label={t('reader.resetKeptItems')} onClick={onReset}>
-              {t('reader.reset')}
-            </button>
-          ) : null}
-          <span className="reader__count">{t('reader.remaining', { count: remainingCount })}</span>
+      <div className="reader__footer">
+        <ReaderReviewActions {...reviewActions} />
+        <div className="reader__count-row">
+          <Link className="reader__feed-score" to="/scores" aria-label={t('feedScores.openScore', { title: feedTitle })}>
+            <FeedScoreBar score={feedScore} title={feedTitle} />
+          </Link>
+          <FeedPriorityControls feedId={item.feedId} />
+          <div className="reader__remaining">
+            {hasKeptItems ? (
+              <button type="button" className="reader__reset" aria-label={t('reader.resetKeptItems')} onClick={onReset}>
+                {t('reader.reset')}
+              </button>
+            ) : null}
+            <span className="reader__count">{t('reader.remaining', { count: remainingCount })}</span>
+          </div>
         </div>
       </div>
     </div>

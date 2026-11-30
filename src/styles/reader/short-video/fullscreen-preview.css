@@ -10,7 +10,7 @@
     );
     min-width: 0;
     min-height: 0;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
     justify-self: center;
   }
 
@@ -21,14 +21,8 @@
     max-height: 100%;
   }
 
-  .reader__item--fullscreen:has(> .reader-card--instagram-photo)
-  > .reader__count-row {
-    width: 100%;
-    min-width: 0;
-  }
-
   main[data-reader-fullscreen="true"] .reader__item .reader-card__preview--short-video {
-    width: calc(max(0px, var(--reader-fullscreen-content-height) - 96px) * 9 / 16);
+    width: calc(max(0px, var(--reader-fullscreen-content-height) - 40px) * 9 / 16);
   }
 
   /* Instagram photo posts share the short-video markup, but their aspect ratio

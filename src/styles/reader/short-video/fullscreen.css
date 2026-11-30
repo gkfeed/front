@@ -26,7 +26,7 @@
 @media (min-width: 641px) {
   main[data-reader-fullscreen="true"] .reader__item--tiktok .reader-card--tiktok[data-comments-expanded="true"] {
     --reader-tiktok-fullscreen-height: min(
-      calc(var(--reader-fullscreen-content-height) - 96px),
+      calc(var(--reader-fullscreen-content-height) - 40px),
       calc((100cqw - clamp(420px, 35vw, 620px) - clamp(18px, 3vw, 30px)) * 16 / 9)
     );
     height: var(--reader-tiktok-fullscreen-height);
@@ -55,6 +55,6 @@
   }
 
   main[data-reader-fullscreen="true"] .reader__item--tiktok .reader-card--tiktok[data-comments-expanded="true"] .tiktok-comments {
-    bottom: calc(var(--reader-fullscreen-actions-space) + 8px);
+    bottom: calc(var(--reader-fullscreen-footer-space) + 8px);
   }
 }

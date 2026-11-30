@@ -1,14 +1,17 @@
 main[data-reader-fullscreen="true"] {
   --reader-fullscreen-action-height: 52px;
-  --reader-fullscreen-action-bottom: max(12px, env(safe-area-inset-bottom));
+  --reader-fullscreen-status-height: 38px;
+  --reader-fullscreen-footer-gap: 14px;
+  --reader-fullscreen-footer-bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
   --reader-fullscreen-content-bottom: 12px;
-  --reader-fullscreen-actions-space: calc(
-    var(--reader-fullscreen-action-height) + var(--reader-fullscreen-action-bottom) + 12px
+  --reader-fullscreen-footer-space: calc(
+    var(--reader-fullscreen-action-height) + var(--reader-fullscreen-footer-gap)
+    + var(--reader-fullscreen-status-height) + var(--reader-fullscreen-footer-bottom)
   );
-  --reader-fullscreen-content-height: calc(100dvh - var(--reader-fullscreen-actions-space));
+  --reader-fullscreen-content-height: calc(100dvh - var(--reader-fullscreen-footer-space));
 }
 
-/* Keep the scrollport above the buttons so the last line stays reachable. */
+/* Keep the whole footer outside the scrollport so the last line stays reachable. */
 main[data-reader-fullscreen="true"] .reader:has(> .reader__item--fullscreen) {
   height: var(--reader-fullscreen-content-height);
   min-height: 0;
@@ -18,29 +21,65 @@ main[data-reader-fullscreen="true"] .reader:has(> .reader__item--fullscreen) {
   padding-bottom: var(--reader-fullscreen-content-bottom);
 }
 
-main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__actions {
+main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer {
   position: fixed;
   z-index: 20;
-  inset: auto max(12px, env(safe-area-inset-right)) var(--reader-fullscreen-action-bottom) max(12px, env(safe-area-inset-left));
+  inset: auto max(12px, env(safe-area-inset-right)) var(--reader-fullscreen-footer-bottom) max(12px, env(safe-area-inset-left));
   display: grid;
-  width: auto;
+  justify-self: stretch;
+  gap: var(--reader-fullscreen-footer-gap);
+  grid-template-rows: var(--reader-fullscreen-action-height) var(--reader-fullscreen-status-height);
   max-width: 688px;
   margin-inline: auto;
-  justify-self: stretch;
+}
+
+main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer > .reader__actions {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__actions button {
+main[data-reader-fullscreen="true"] .reader__item--fullscreen .reader__actions button {
   height: var(--reader-fullscreen-action-height);
   min-height: var(--reader-fullscreen-action-height);
+}
+
+main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer > .reader__count-row {
+  display: flex;
+  flex-wrap: nowrap;
+  margin: 0;
 }
 
 @media (max-width: 640px) {
   main[data-reader-fullscreen="true"] {
     --reader-fullscreen-action-height: 48px;
+    --reader-fullscreen-footer-gap: 10px;
+    --reader-fullscreen-footer-bottom: max(12px, env(safe-area-inset-bottom));
   }
 
   main[data-reader-fullscreen="true"] .reader__mobile-decisions :is(.reader__mobile-keep, .reader__mobile-delete) {
     display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  main[data-reader-fullscreen="true"] {
+    --reader-fullscreen-status-height: 84px;
+  }
+
+  /* Reserve the same space when Reset appears beside the remaining count. */
+  main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer > .reader__count-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 38px 34px;
+    justify-content: stretch;
+  }
+
+  main[data-reader-fullscreen="true"] .reader__footer .reader__feed-score {
+    max-width: 100%;
+  }
+
+  main[data-reader-fullscreen="true"] .reader__footer .reader__remaining {
+    grid-column: 2;
+    justify-self: end;
   }
 }

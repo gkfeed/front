@@ -417,13 +417,14 @@ test.describe('Fullscreen text card flow', () => {
       const card = document.querySelector<HTMLElement>('.reader-card')!.getBoundingClientRect();
       const actions = document.querySelector<HTMLElement>('.reader__actions')!.getBoundingClientRect();
       const reader = document.querySelector<HTMLElement>('.reader')!.getBoundingClientRect();
+      const footer = document.querySelector<HTMLElement>('.reader__footer')!.getBoundingClientRect();
       return {
         itemHeight: item.height,
         itemCenter: item.top + item.height / 2,
         cardHeight: card.height,
         cardActionsGap: actions.top - card.bottom,
         readerCenter: reader.top + reader.height / 2,
-        actionsBottom: actions.bottom,
+        footerBottom: footer.bottom,
         viewportHeight: window.innerHeight,
       };
     });
@@ -432,7 +433,7 @@ test.describe('Fullscreen text card flow', () => {
     expect(bounds.itemHeight).toBeLessThan(bounds.viewportHeight * 0.6);
     expect(Math.abs(bounds.itemCenter - bounds.readerCenter)).toBeLessThanOrEqual(10);
     expect(bounds.cardActionsGap).toBeGreaterThanOrEqual(0);
-    expect(bounds.actionsBottom).toBe(bounds.viewportHeight - 12);
+    expect(bounds.footerBottom).toBe(bounds.viewportHeight - 28);
   });
 });
 

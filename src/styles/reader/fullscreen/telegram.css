@@ -12,7 +12,7 @@
       var(--reader-fullscreen-content-height) - var(--reader-fullscreen-padding-top)
       - var(--reader-fullscreen-content-bottom)
     );
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
   }
 
   main[data-reader-fullscreen="true"]
