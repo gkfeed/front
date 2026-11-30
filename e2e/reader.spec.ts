@@ -1269,7 +1269,7 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(bounds.documentWidth).toBeLessThanOrEqual(bounds.viewportWidth);
     expect(bounds.itemRight).toBeLessThanOrEqual(bounds.viewportWidth);
     expect(bounds.actionsRight).toBeLessThanOrEqual(bounds.viewportWidth);
-    expect(bounds.actionsWidth).toBe(688);
+    expect(bounds.actionsWidth).toBe(108);
     expect(bounds.actionsLeft + bounds.actionsWidth / 2).toBe(bounds.viewportWidth / 2);
     expect(Math.abs(bounds.itemWidth - bounds.cardWidth)).toBeLessThan(1);
     expect(bounds.imageWidth).toBeLessThanOrEqual(bounds.previewWidth);

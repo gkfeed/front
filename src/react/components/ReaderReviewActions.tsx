@@ -6,19 +6,20 @@ export type ReviewActionProps = {
   onDelete: () => void;
 };
 
+type ReviewDecisionProps = ReviewActionProps & { compact?: boolean };
+
 export function ReaderReviewActions({
-  isDeleting,
-  onKeep,
-  onDelete,
-}: ReviewActionProps) {
+  compact = false,
+  ...actions
+}: ReviewDecisionProps) {
   const { t } = useTranslation();
 
   return (
     <div
-      className="reader__actions"
+      className={compact ? 'reader__actions reader__actions--compact' : 'reader__actions'}
       aria-label={t('reader.itemActions')}
     >
-      <ReviewDecisionButtons isDeleting={isDeleting} onKeep={onKeep} onDelete={onDelete} />
+      <ReviewDecisionButtons compact={compact} {...actions} />
     </div>
   );
 }
@@ -28,7 +29,7 @@ export function ReviewDecisionButtons({
   isDeleting,
   onKeep,
   onDelete,
-}: ReviewActionProps & { compact?: boolean }) {
+}: ReviewDecisionProps) {
   const { t } = useTranslation();
 
   return (

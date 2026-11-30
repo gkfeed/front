@@ -100,7 +100,7 @@ export function ReaderReview({
         />
       ) : null}
       <div className="reader__footer">
-        <ReaderReviewActions {...reviewActions} />
+        <ReaderReviewActions compact={isFullscreen} {...reviewActions} />
         <div className="reader__count-row">
           <Link className="reader__feed-score" to="/scores" aria-label={t('feedScores.openScore', { title: feedTitle })}>
             <FeedScoreBar score={feedScore} title={feedTitle} />
