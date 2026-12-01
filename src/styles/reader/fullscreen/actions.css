@@ -1,11 +1,11 @@
 main[data-reader-fullscreen="true"] {
-  --reader-compact-action-size: 48px;
+  --reader-fullscreen-action-height: 52px;
   --reader-fullscreen-status-height: 38px;
   --reader-fullscreen-footer-gap: 14px;
   --reader-fullscreen-footer-bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
   --reader-fullscreen-content-bottom: 12px;
   --reader-fullscreen-footer-space: calc(
-    var(--reader-compact-action-size) + var(--reader-fullscreen-footer-gap)
+    var(--reader-fullscreen-action-height) + var(--reader-fullscreen-footer-gap)
     + var(--reader-fullscreen-status-height) + var(--reader-fullscreen-footer-bottom)
   );
   --reader-fullscreen-content-height: calc(100dvh - var(--reader-fullscreen-footer-space));
@@ -28,16 +28,19 @@ main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer 
   display: grid;
   justify-self: stretch;
   gap: var(--reader-fullscreen-footer-gap);
-  grid-template-rows: var(--reader-compact-action-size) var(--reader-fullscreen-status-height);
+  grid-template-rows: var(--reader-fullscreen-action-height) var(--reader-fullscreen-status-height);
   max-width: 688px;
   margin-inline: auto;
 }
 
 main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer > .reader__actions {
   display: grid;
-  width: max-content;
-  justify-self: center;
-  grid-template-columns: repeat(2, auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+main[data-reader-fullscreen="true"] .reader__item--fullscreen .reader__actions button {
+  height: var(--reader-fullscreen-action-height);
+  min-height: var(--reader-fullscreen-action-height);
 }
 
 main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer > .reader__count-row {
@@ -48,6 +51,7 @@ main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer 
 
 @media (max-width: 640px) {
   main[data-reader-fullscreen="true"] {
+    --reader-fullscreen-action-height: 48px;
     --reader-fullscreen-footer-gap: 10px;
     --reader-fullscreen-footer-bottom: max(12px, env(safe-area-inset-bottom));
   }

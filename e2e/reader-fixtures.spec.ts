@@ -98,19 +98,19 @@ test('scrolls the entire Telegram card while keeping fullscreen actions fixed', 
     const footer = page.locator('.reader__footer');
     const actions = page.locator('.reader__actions');
     const status = page.locator('.reader__count-row');
-    const keep = actions.getByRole('button', { name: 'Keep item', exact: true });
-    const remove = actions.getByRole('button', { name: 'Delete item', exact: true });
+    const keep = actions.getByRole('button', { name: 'Keep', exact: true });
+    const remove = actions.getByRole('button', { name: 'Delete', exact: true });
     await expect(card).toHaveAttribute('tabindex', '0');
     const originalFooter = await footer.boundingBox();
     const originalActions = await actions.boundingBox();
     const originalStatus = await status.boundingBox();
     const originalPhoto = await photo.boundingBox();
-    expect(originalActions).toEqual({ x: 629, y: 640, width: 108, height: 48 });
+    expect(originalActions).toEqual({ x: 339, y: 636, width: 688, height: 52 });
     expect(originalStatus).toEqual({ x: 339, y: 702, width: 688, height: 38 });
     const keepBox = await keep.boundingBox();
     const deleteBox = await remove.boundingBox();
-    expect(keepBox).toMatchObject({ width: 48, height: 48 });
-    expect(deleteBox).toMatchObject({ width: 48, height: 48 });
+    expect(keepBox?.width).toBe(deleteBox?.width);
+    expect(keepBox?.height).toBe(deleteBox?.height);
 
     await page.locator('.reader-card__vk-carousel-link').hover();
     await page.mouse.wheel(0, 180);
