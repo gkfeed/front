@@ -2,6 +2,19 @@
   .reader__item--fullscreen.reader__item--card-flow:has(> .reader-card--telegram) {
     height: fit-content;
   }
+
+  .reader__item--fullscreen.reader__item--card-flow
+  > .reader-card--telegram:has(> .reader-card__vk-carousel + .telegram-post) {
+    display: grid;
+    align-content: safe center;
+    gap: 8px;
+
+    > .reader-card__vk-carousel {
+      height: auto;
+      aspect-ratio: auto;
+      justify-self: start;
+    }
+  }
 }
 
 @media (min-height: 420px) {

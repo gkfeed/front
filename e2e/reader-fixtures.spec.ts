@@ -50,6 +50,41 @@ test('renders a custom raw API item from a JSON file', async ({ page }) => {
   }
 });
 
+test('keeps a Telegram caption aligned with its photo in review and fullscreen', async ({ page }) => {
+  const name = `telegram-caption-${test.info().workerIndex}.local`;
+  const path = `dev/reader-fixtures/${name}.json`;
+  await writeFile(path, JSON.stringify({
+    id: 90211, feed_id: 42, link: 'https://t.me/example/90211',
+    title: 'Telegram photo',
+    text: '<img src="{{origin}}/__fixtures/assets/square-1.svg"><p>A short caption.</p>',
+  }));
+  try {
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.goto(`/__verify/${name}/reader?view=review`);
+    const photo = page.getByRole('img', { name: 'Telegram photo (1/1)' });
+    await expect(photo).toBeVisible();
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    const caption = page.getByText('A short caption.', { exact: true });
+
+    const expectAlignedCaption = async () => {
+      await expect(caption).toBeVisible();
+      const photoBounds = (await photo.boundingBox())!;
+      const captionBounds = (await caption.boundingBox())!;
+      const gap = captionBounds.y - (photoBounds.y + photoBounds.height);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(12);
+      expect(Math.abs(captionBounds.x - photoBounds.x)).toBeLessThanOrEqual(1);
+    };
+
+    await expectAlignedCaption();
+    await page.locator('nav').getByRole('button', { name: 'Open Reader fullscreen' }).click();
+    await expect(page.locator('main')).toHaveAttribute('data-reader-fullscreen', 'true');
+    await expectAlignedCaption();
+  } finally {
+    await unlink(path);
+  }
+});
+
 test('fails visibly for a missing fixture instead of loading real data', async ({ page }) => {
   await page.goto('/__verify/does-not-exist/reader');
   await expect(page.getByRole('alert')).toHaveText('Reader fixture "does-not-exist" was not found.');
