@@ -20,7 +20,7 @@ const output = resolve('.verification', `reader-benchmark-${new Date().toISOStri
 const buildDir = resolve(output, 'build');
 await mkdir(output, { recursive: true });
 const build = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', buildDir], {
-  stdio: 'inherit', env: { ...process.env, VITE_API_ROOT: '/api/v1' },
+  stdio: 'inherit',
 });
 if (build.status !== 0) throw new Error('Production build failed');
 const items = Array.from({ length: itemCount }, (_, index) => ({

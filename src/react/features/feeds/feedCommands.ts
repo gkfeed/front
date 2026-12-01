@@ -1,4 +1,4 @@
-import type { Credentials, FeedInput } from '../../types';
+import type { SessionUser, FeedInput } from '../../types';
 import {
   inferFeedSourceFromLazyUrl,
   inferFeedTitleFromUrl,
@@ -29,18 +29,18 @@ export function createFeedCommandUseCases(
       return inferFeedTitleFromUrl(url);
     }
   }
-  function deleteFeedItem(id: number, credentials: Credentials | null): Promise<void> {
-    return port.deleteFeedItemById(id, credentials);
+  function deleteFeedItem(id: number, user: SessionUser | null): Promise<void> {
+    return port.deleteFeedItemById(id, user);
   }
 
-  function deleteFeed(id: number, credentials: Credentials | null): Promise<void> {
-    return port.deleteFeedById(id, credentials);
+  function deleteFeed(id: number, user: SessionUser | null): Promise<void> {
+    return port.deleteFeedById(id, user);
   }
 
   async function saveFeed(
     feed: FeedInput,
     mode: FeedCreatorMode,
-    credentials: Credentials | null,
+    user: SessionUser | null,
   ): Promise<void> {
     const normalizedFeed = trimFeed(feed);
     const youtubeChannel = parseYoutubeChannelUrl(normalizedFeed.url);
@@ -54,7 +54,7 @@ export function createFeedCommandUseCases(
         ? inferInstagramFeedTitleFromUrl(normalizedFeed.url)
         : null;
       if (!instagramUsername) {
-        await port.createFeed(normalizedFeed, credentials);
+        await port.createFeed(normalizedFeed, user);
         return;
       }
 
@@ -62,39 +62,39 @@ export function createFeedCommandUseCases(
         ...normalizedFeed,
         url: normalizeInstagramFeedUrl(normalizedFeed.url),
       };
-      const existingFeeds = await queryPort.getAllFeeds(credentials);
+      const existingFeeds = await queryPort.getAllFeeds(user);
       const exists = (type: string) => existingFeeds.some((existing) => (
         existing.type === type
         && inferInstagramFeedTitleFromUrl(existing.url)?.toLowerCase() === instagramUsername.toLowerCase()
       ));
-      if (!exists('inst')) await port.createFeed(instagramFeed, credentials);
+      if (!exists('inst')) await port.createFeed(instagramFeed, user);
       if (!exists('stories')) {
-        await port.createFeed({ ...instagramFeed, type: 'stories' }, credentials);
+        await port.createFeed({ ...instagramFeed, type: 'stories' }, user);
       }
       return;
     }
 
     const inferredSource = inferFeedSourceFromLazyUrl(normalizedFeed.url);
     if (!inferredSource) {
-      await port.createFeedFromUrl({ url: normalizeLazyFeedUrl(normalizedFeed.url) }, credentials);
+      await port.createFeedFromUrl({ url: normalizeLazyFeedUrl(normalizedFeed.url) }, user);
       return;
     }
 
     if (inferredSource.type === 'liveball') {
-      await port.createFeed({ ...inferredSource, title: 'Liveball' }, credentials);
+      await port.createFeed({ ...inferredSource, title: 'Liveball' }, user);
       return;
     }
 
     if (inferredSource.type === 'telegram') {
       const title = await suggestFeedTitle(inferredSource.url);
-      await port.createFeed({ ...inferredSource, title: title || 'Telegram' }, credentials);
+      await port.createFeed({ ...inferredSource, title: title || 'Telegram' }, user);
       return;
     }
 
     const metadata = await metadataPort.getOpenGraphPreview(inferredSource.url);
     const title = metadata.title?.trim();
     if (!title) throw new Error('YouTube channel title is unavailable');
-    await port.createFeed({ ...inferredSource, title }, credentials);
+    await port.createFeed({ ...inferredSource, title }, user);
   }
 
   return { deleteFeed, deleteFeedItem, saveFeed, suggestFeedTitle, suggestFeedType };

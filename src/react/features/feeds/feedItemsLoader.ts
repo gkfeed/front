@@ -1,4 +1,4 @@
-import type { Credentials, FeedItem } from '../../types';
+import type { SessionUser, FeedItem } from '../../types';
 import type { FeedItemsPort, FeedItemsCachePort } from '../featurePorts';
 import type { ItemSnapshot } from '../../domain/itemSync';
 
@@ -37,10 +37,10 @@ export function createFeedItemsLoader(
   }
 
   async function load(
-    credentials: Credentials | null,
+    user: SessionUser | null,
     { bypassCache = false, signal, onCached, onProgress }: LoadFeedItemsOptions = {},
   ): Promise<FeedItem[]> {
-    const username = credentials?.username;
+    const username = user?.name;
     const revision = username ? getCacheRevision(username) : 0;
     let current = username ? snapshots.get(username) : undefined;
 
@@ -69,7 +69,7 @@ export function createFeedItemsLoader(
     return fullSync(true);
 
     async function fullSync(retryInvalidCursor: boolean): Promise<FeedItem[]> {
-      const initial = await feedPort.syncFeedItems(credentials, signal, onProgress, INITIAL_PAGE_SIZE);
+      const initial = await feedPort.syncFeedItems(user, signal, onProgress, INITIAL_PAGE_SIZE);
       signal?.throwIfAborted();
       if (!initial.cursor) return initial.items;
       await commitSnapshot(initial);
@@ -93,7 +93,7 @@ export function createFeedItemsLoader(
       let snapshot = start;
       const seenCursors = new Set<string>();
       while (true) {
-        const page = await feedPort.getFeedItemChanges(credentials, snapshot.cursor, signal);
+        const page = await feedPort.getFeedItemChanges(user, snapshot.cursor, signal);
         if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         // An unchanged cursor with no changes needs no IndexedDB rewrite.
         // In particular, rewriting a snapshot clones every embedded image.
@@ -130,20 +130,20 @@ export function createFeedItemsLoader(
     }
   }
 
-  function invalidate(credentials: Credentials | null): void {
-    const username = credentials?.username;
+  function invalidate(user: SessionUser | null): void {
+    const username = user?.name;
     if (!username) return;
     cacheRevisions.set(username, getCacheRevision(username) + 1);
     snapshots.delete(username);
     void queueCacheOperation(username, () => cachePort.delete(username));
   }
 
-  function remove(credentials: Credentials | null, id: number): void {
-    const username = credentials?.username;
+  function remove(user: SessionUser | null, id: number): void {
+    const username = user?.name;
     if (!username) return;
     const current = snapshots.get(username);
     if (!current) {
-      invalidate(credentials);
+      invalidate(user);
       return;
     }
     cacheRevisions.set(username, getCacheRevision(username) + 1);

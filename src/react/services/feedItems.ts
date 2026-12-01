@@ -1,6 +1,6 @@
-import type { Credentials, FeedItem } from '../types';
+import type { SessionUser, FeedItem } from '../types';
 import type { ItemSnapshot } from '../domain/itemSync';
-import { authorization, itemsEndpoint, requestJson, requireCredentials } from './apiClient';
+import { itemsEndpoint, requestJson, requireSessionUser } from './apiClient';
 import { parseItemChangesPage, parseItemsSyncPage } from './feedSchemas';
 
 const ITEMS_PAGE_SIZE = 100;
@@ -10,7 +10,7 @@ export type FeedItemsProgress = (items: FeedItem[]) => boolean | void;
 export type FeedItemsResult = FeedItem[] & { syncCursor?: string };
 
 export async function syncFeedItems(
-  credentials: Credentials | null,
+  user: SessionUser | null,
   signal?: AbortSignal,
   onProgress?: FeedItemsProgress,
   initialPageSize = ITEMS_PAGE_SIZE,
@@ -19,7 +19,7 @@ export async function syncFeedItems(
   if (!Number.isSafeInteger(initialPageSize) || initialPageSize <= 0 || initialPageSize > 500) {
     throw new Error('Invalid initialPageSize');
   }
-  const headers = authorization(requireCredentials(credentials));
+  requireSessionUser(user);
   const items: FeedItem[] = [];
   const seenCursors = new Set<string>();
   let pageCursor: string | undefined;
@@ -33,7 +33,6 @@ export async function syncFeedItems(
     const query = new URLSearchParams({ limit: String(pageLimit) });
     if (pageCursor) query.set('cursor', pageCursor);
     const response = await requestJson(itemsEndpoint(`sync?${query}`), {
-      headers,
       ...(signal ? { signal } : {}),
     }, { timeoutMs: ITEMS_REQUEST_TIMEOUT_MS });
     signal?.throwIfAborted();
@@ -54,13 +53,13 @@ export async function syncFeedItems(
 }
 
 export async function getFeedItemChanges(
-  credentials: Credentials | null,
+  user: SessionUser | null,
   cursor: string,
   signal?: AbortSignal,
 ) {
+  requireSessionUser(user);
   const query = new URLSearchParams({ cursor, limit: String(ITEMS_PAGE_SIZE) });
   const response = await requestJson(itemsEndpoint(`changes?${query}`), {
-    headers: authorization(requireCredentials(credentials)),
     ...(signal ? { signal } : {}),
   }, { timeoutMs: ITEMS_REQUEST_TIMEOUT_MS });
   return parseItemChangesPage(response);
@@ -68,14 +67,14 @@ export async function getFeedItemChanges(
 
 // Live views still request a bounded snapshot. The Reader uses the cursor as well.
 export async function getFeedItems(
-  credentials: Credentials | null,
+  user: SessionUser | null,
   limit?: number,
   signal?: AbortSignal,
   onProgress?: FeedItemsProgress,
   initialPageSize = ITEMS_PAGE_SIZE,
 ): Promise<FeedItemsResult> {
   if (limit !== undefined && (!Number.isSafeInteger(limit) || limit <= 0)) return [];
-  const snapshot = await syncFeedItems(credentials, signal, onProgress, initialPageSize, limit);
+  const snapshot = await syncFeedItems(user, signal, onProgress, initialPageSize, limit);
   Object.defineProperty(snapshot.items, 'syncCursor', { value: snapshot.cursor });
   return snapshot.items;
 }

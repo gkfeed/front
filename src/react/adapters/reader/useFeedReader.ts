@@ -30,16 +30,16 @@ export function useFeedReader({
   observeReview?: boolean;
   itemOrder?: ReaderItemOrder;
 } = {}) {
-  const { credentials } = useAuth();
+  const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const { nsfwMode } = useNsfwPreferences();
   const { hideTikTokItems } = useTikTokPreferences();
   const { disabledPlugins } = usePluginPreferences();
   const { isManualEnabled, isAutomaticEnabled, priorities } = useFeedPriority();
-  const { decisions, recordDecision } = useFeedDecisions(credentials?.username ?? null);
+  const { decisions, recordDecision } = useFeedDecisions(user?.name ?? null);
   const loadSources = useCallback(
-    (signal: AbortSignal) => feeds.loadFeeds(credentials, signal),
-    [credentials, feeds],
+    (signal: AbortSignal) => feeds.loadFeeds(user, signal),
+    [user, feeds],
   );
   const { result: sources = EMPTY_SOURCES, error: sourceError, isLoading: isSourcesLoading, retry: retrySources } = useAsyncLoad(loadSources);
   const groupedFeedIds = useMemo(
@@ -55,7 +55,7 @@ export function useFeedReader({
     isSnapshotComplete,
     removeCachedItem,
     retry,
-  } = useFeedItems(credentials);
+  } = useFeedItems(user);
   const feedPriorities = useMemo(
     () => getEffectiveFeedPriorities(
       isManualEnabled ? priorities : {},
@@ -82,7 +82,7 @@ export function useFeedReader({
     reset,
   } = useReviewSession({
     loadedItems: isSourcesLoading || sourceError ? undefined : loadedItems,
-    username: credentials?.username ?? null,
+    username: user?.name ?? null,
     isSyncComplete,
     isSnapshotComplete,
     isSyncFailed: status === 'error',
@@ -98,8 +98,8 @@ export function useFeedReader({
   const observeDecision = useReviewObservation(observeReview ? currentItem : undefined);
   const attemptedDeletions = useRef(new Set<string>());
   const deleteRemoteItem = useCallback(
-    (itemId: number) => feeds.deleteFeedItem(itemId, credentials),
-    [credentials, feeds],
+    (itemId: number) => feeds.deleteFeedItem(itemId, user),
+    [user, feeds],
   );
   const isLoading = isFeedLoading || isSourcesLoading
     || (status !== 'error' && !isSyncComplete && items?.length === 0 && !currentItem);

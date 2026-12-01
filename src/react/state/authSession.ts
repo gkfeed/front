@@ -1,93 +1,70 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { AuthUseCases } from '../features/auth/authUseCaseFactory';
-import type { Credentials } from '../types';
+import type { AuthApplicationPort } from '../features/featurePorts';
+import type { Credentials, SessionUser } from '../types';
 import type { AuthContextValue, AuthStatus } from './authContext';
-import {
-  readStoredCredentials,
-  removeStoredCredentials,
-  writeStoredCredentials,
-} from './authStorage';
+import { removeStoredCredentials } from './authStorage';
 
 interface AuthSessionState {
-  credentials: Credentials | null;
+  user: SessionUser | null;
   status: AuthStatus;
 }
 
-export function useAuthSession(authUseCases: AuthUseCases): AuthContextValue {
-  const [storedCredentials] = useState(readStoredCredentials);
-  const restorableCredentials = useRef(storedCredentials);
-  const sessionAttemptId = useRef(0);
-  const isMounted = useRef(false);
-  const [session, setSession] = useState<AuthSessionState>(() => ({
-    credentials: null,
-    status: storedCredentials ? 'checking' : 'anonymous',
-  }));
+export function useAuthSession(auth: AuthApplicationPort): AuthContextValue {
+  const operation = useRef<AbortController | null>(null);
+  const [session, setSession] = useState<AuthSessionState>({ user: null, status: 'checking' });
 
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-      sessionAttemptId.current += 1;
-    };
+  const run = useCallback(async (action: (signal: AbortSignal) => Promise<SessionUser | null>) => {
+    if (operation.current) throw new DOMException('Session request already in progress', 'InvalidStateError');
+    const controller = new AbortController();
+    operation.current = controller;
+    try {
+      const user = await action(controller.signal);
+      controller.signal.throwIfAborted();
+      setSession({ user, status: user ? 'authenticated' : 'anonymous' });
+      return user;
+    } finally {
+      if (operation.current === controller) operation.current = null;
+    }
   }, []);
 
-  const retryRestore = useCallback(async (): Promise<boolean> => {
-    const saved = restorableCredentials.current;
-    if (!saved) return false;
-    const attempt = ++sessionAttemptId.current;
-    setSession({ credentials: null, status: 'checking' });
+  const restore = useCallback(async () => {
     try {
-      const credentials = await authUseCases.restoreAuthentication(saved, () => {
-        if (isMounted.current && sessionAttemptId.current === attempt) removeStoredCredentials();
-      });
-      if (!isMounted.current || sessionAttemptId.current !== attempt) return false;
-      setSession({ credentials, status: 'authenticated' });
-      return true;
+      return Boolean(await run(auth.restoreSession));
     } catch (error) {
-      if (!isMounted.current || sessionAttemptId.current !== attempt) return false;
-      const invalidCredentials = authUseCases.isAuthenticationError(error);
-      if (invalidCredentials) restorableCredentials.current = null;
-      setSession({
-        credentials: null,
-        status: invalidCredentials ? 'anonymous' : 'restore-error',
-      });
+      if (!(error instanceof DOMException && (error.name === 'AbortError' || error.name === 'InvalidStateError'))) {
+        setSession({ user: null, status: 'restore-error' });
+      }
       return false;
     }
-  }, [authUseCases]);
+  }, [auth, run]);
 
   useEffect(() => {
-    if (storedCredentials) void retryRestore();
-  }, [retryRestore, storedCredentials]);
+    removeStoredCredentials();
+    void restore();
+    return () => {
+      operation.current?.abort();
+      operation.current = null;
+    };
+  }, [restore]);
+
+  const retryRestore = useCallback(() => {
+    setSession({ user: null, status: 'checking' });
+    return restore();
+  }, [restore]);
 
   const authenticate = useCallback(async (credentials: Credentials) => {
-    const attempt = ++sessionAttemptId.current;
-    const requireCurrentAttempt = () => {
-      if (!isMounted.current || sessionAttemptId.current !== attempt) {
-        throw new DOMException('Authentication attempt superseded', 'AbortError');
-      }
-    };
-    await authUseCases.authenticateCredentials(credentials, (validatedCredentials) => {
-      requireCurrentAttempt();
-      writeStoredCredentials(validatedCredentials);
+    await run((signal) => auth.loginWithPassword(credentials, signal));
+  }, [auth, run]);
+  const authenticateWithPasskey = useCallback(async () => {
+    await run(auth.loginWithPasskey);
+  }, [auth, run]);
+  const logout = useCallback(async () => {
+    await run(async (signal) => {
+      await auth.logoutSession(signal);
+      return null;
     });
-    requireCurrentAttempt();
-    restorableCredentials.current = null;
-    setSession({ credentials, status: 'authenticated' });
-  }, [authUseCases]);
+  }, [auth, run]);
 
-  const clearCredentials = useCallback(() => {
-    sessionAttemptId.current += 1;
-    restorableCredentials.current = null;
-    removeStoredCredentials();
-    setSession({ credentials: null, status: 'anonymous' });
-  }, []);
-
-  return useMemo(() => ({
-    credentials: session.credentials,
-    status: session.status,
-    authenticate,
-    retryRestore,
-    clearCredentials,
-  }), [authenticate, clearCredentials, retryRestore, session]);
+  return { ...session, authenticate, authenticateWithPasskey, canUsePasskey: auth.canUsePasskey(), retryRestore, logout };
 }

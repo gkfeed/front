@@ -2,7 +2,6 @@ import { isOpenGraphPreview } from '../../shared/previewGuards';
 import { isRecord } from '../../shared/valueGuards';
 import { parseFeeds, parseItemsSyncPage } from '../react/services/feedSchemas';
 import { deleteFeedItemsCache } from '../react/services/feedItemsCache';
-import { AUTH_STORAGE_KEY } from '../react/state/authStorage';
 
 function memoryStorage(initial: Record<string, string> = {}): Storage {
   const values = new Map(Object.entries(initial));
@@ -46,10 +45,8 @@ export async function installReaderFixture(): Promise<string> {
     throw new Error('Invalid fixture previews or responses.');
   }
   const username = `__verification__:${name}`;
-  // Preferences and credentials are tab-local. Real browser storage is untouched.
-  Object.defineProperty(window, 'localStorage', { configurable: true, value: memoryStorage({
-    [AUTH_STORAGE_KEY]: JSON.stringify({ username, password: 'fixture' }),
-  }) });
+  // The fixture uses tab-local preferences and a mocked session.
+  Object.defineProperty(window, 'localStorage', { configurable: true, value: memoryStorage() });
   Object.defineProperty(window, 'sessionStorage', { configurable: true, value: memoryStorage() });
   await deleteFeedItemsCache(username);
   const diagnostics = { name, itemIds: snapshot.items.map((item) => item.id), requests: [] as string[], blockedRequests: [] as string[] };
@@ -74,6 +71,7 @@ export async function installReaderFixture(): Promise<string> {
     diagnostics.requests.push(route);
     const json = (value: unknown) => Response.json(value);
     if (request.method === 'GET') {
+      if (url.pathname === '/api/v2/me') return json({ id: 1, name: username });
       if (url.pathname === '/api/v1/list') return json(feeds);
       if (url.pathname === '/api/v2/items/sync') {
         return json({ items, next_cursor: '', has_more: false, sync_cursor: 'fixture-sync' });

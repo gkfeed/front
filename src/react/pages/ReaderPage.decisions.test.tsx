@@ -17,7 +17,7 @@ vi.mock('../telemetry/recommendationQueue', () => ({
   enqueueRecommendationEvent: vi.fn(), startRecommendationDelivery: vi.fn(),
 }));
 vi.mock('../state/useAuth', () => {
-  const auth = { credentials: { username: 'reader', password: 'secret' } };
+  const auth = { user: { id: 1, name: 'reader' } };
   return { useAuth: () => auth };
 });
 

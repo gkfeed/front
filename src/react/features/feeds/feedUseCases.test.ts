@@ -12,7 +12,7 @@ import type {
 import { createFeedUseCases } from './feedUseCases';
 import { ApiError } from '../../services/apiClient';
 
-const credentials = { username: 'reader', password: 'secret' };
+const user = { id: 1, name: 'reader' };
 const cachedItem: FeedItem = {
   id: 1,
   feedId: 1,
@@ -38,10 +38,10 @@ describe('feed use cases', () => {
     const onCached = vi.fn();
     const useCases = createFeedUseCases(ports);
 
-    await expect(useCases.loadFeedItems(credentials, { onCached })).resolves.toEqual([currentItem]);
+    await expect(useCases.loadFeedItems(user, { onCached })).resolves.toEqual([currentItem]);
     expect(onCached).toHaveBeenCalledWith([cachedItem]);
     expect(itemsPort.syncFeedItems).not.toHaveBeenCalled();
-    expect(itemsPort.getFeedItemChanges).toHaveBeenCalledWith(credentials, 'saved', undefined);
+    expect(itemsPort.getFeedItemChanges).toHaveBeenCalledWith(user, 'saved', undefined);
     expect(cachePort.write).toHaveBeenCalledWith('reader', { items: [currentItem], cursor: 'next' });
   });
 
@@ -53,11 +53,11 @@ describe('feed use cases', () => {
     const onProgress = vi.fn();
     const useCases = createFeedUseCases(ports);
 
-    await expect(useCases.loadFeedItems(credentials, { onCached, onProgress }))
+    await expect(useCases.loadFeedItems(user, { onCached, onProgress }))
       .resolves.toEqual([currentItem]);
     expect(onCached).toHaveBeenCalledWith([cachedItem]);
-    expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledWith(credentials, undefined, onProgress, 10);
-    expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(credentials, 'sync', undefined);
+    expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledWith(user, undefined, onProgress, 10);
+    expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(user, 'sync', undefined);
   });
 
   it('publishes each committed change snapshot before a later page fails', async () => {
@@ -68,7 +68,7 @@ describe('feed use cases', () => {
       .mockRejectedValueOnce(new Error('Later page failed'));
     const onProgress = vi.fn();
 
-    await expect(createFeedUseCases(ports).loadFeedItems(credentials, { onProgress }))
+    await expect(createFeedUseCases(ports).loadFeedItems(user, { onProgress }))
       .rejects.toThrow('Later page failed');
 
     expect(ports.cachePort.write).toHaveBeenCalledWith('reader', { items: [currentItem], cursor: 'page2' });
@@ -82,8 +82,8 @@ describe('feed use cases', () => {
       upserted: [currentItem], deletedIds: [cachedItem.id], nextCursor: 'latest', hasMore: false,
     });
 
-    await expect(createFeedUseCases(ports).loadFeedItems(credentials)).resolves.toEqual([currentItem]);
-    expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(credentials, 'first-page', undefined);
+    await expect(createFeedUseCases(ports).loadFeedItems(user)).resolves.toEqual([currentItem]);
+    expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(user, 'first-page', undefined);
     expect(ports.cachePort.write).toHaveBeenNthCalledWith(1, 'reader', {
       items: [cachedItem], cursor: 'first-page',
     });
@@ -100,7 +100,7 @@ describe('feed use cases', () => {
       .mockResolvedValue({ upserted: [], deletedIds: [], nextCursor: 'next', hasMore: false });
     vi.mocked(ports.itemsPort.syncFeedItems).mockResolvedValue({ items: [currentItem], cursor: 'fresh' });
 
-    await expect(createFeedUseCases(ports).loadFeedItems(credentials)).resolves.toEqual([currentItem]);
+    await expect(createFeedUseCases(ports).loadFeedItems(user)).resolves.toEqual([currentItem]);
     expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledOnce();
     expect(ports.cachePort.write).toHaveBeenCalledWith('reader', {
       items: [currentItem], cursor: 'next',
@@ -116,7 +116,7 @@ describe('feed use cases', () => {
       .mockRejectedValueOnce(new ApiError('Invalid cursor', 400))
       .mockResolvedValueOnce({ upserted: [], deletedIds: [], nextCursor: 'latest', hasMore: false });
 
-    await expect(createFeedUseCases(ports).loadFeedItems(credentials)).resolves.toEqual([currentItem]);
+    await expect(createFeedUseCases(ports).loadFeedItems(user)).resolves.toEqual([currentItem]);
     expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledTimes(2);
   });
 
@@ -130,7 +130,7 @@ describe('feed use cases', () => {
     vi.mocked(ports.itemsPort.getFeedItemChanges)
       .mockResolvedValueOnce({ upserted: [currentItem], deletedIds: [], nextCursor: 'page2', hasMore: true })
       .mockResolvedValueOnce({ upserted: [], deletedIds: [cachedItem.id], nextCursor: 'final', hasMore: false });
-    const load = createFeedUseCases(ports).loadFeedItems(credentials);
+    const load = createFeedUseCases(ports).loadFeedItems(user);
     await vi.waitFor(() => expect(ports.cachePort.write).toHaveBeenCalledOnce());
     expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledOnce();
     finishWrite();
@@ -147,13 +147,13 @@ describe('feed use cases', () => {
       items: [currentItem, cachedItem], cursor: 'saved',
     });
     const useCases = createFeedUseCases(ports);
-    await useCases.loadFeedItems(credentials);
+    await useCases.loadFeedItems(user);
 
-    useCases.removeFeedItemFromCache(credentials, currentItem.id);
+    useCases.removeFeedItemFromCache(user, currentItem.id);
     await vi.waitFor(() => expect(ports.cachePort.write).toHaveBeenLastCalledWith('reader', {
       items: [cachedItem], cursor: 'next',
     }));
-    await expect(useCases.loadFeedItems(credentials)).resolves.toEqual([cachedItem]);
+    await expect(useCases.loadFeedItems(user)).resolves.toEqual([cachedItem]);
     expect(ports.itemsPort.syncFeedItems).not.toHaveBeenCalled();
     expect(ports.cachePort.delete).not.toHaveBeenCalled();
   });
@@ -164,12 +164,12 @@ describe('feed use cases', () => {
     ports.cachePort.removeItem = removeItem;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [currentItem, cachedItem], cursor: 'saved' });
     const useCases = createFeedUseCases(ports);
-    await useCases.loadFeedItems(credentials);
+    await useCases.loadFeedItems(user);
     vi.mocked(ports.cachePort.write).mockClear();
-    useCases.removeFeedItemFromCache(credentials, currentItem.id);
+    useCases.removeFeedItemFromCache(user, currentItem.id);
     await vi.waitFor(() => expect(removeItem).toHaveBeenCalledWith('reader', currentItem.id));
     expect(ports.cachePort.write).not.toHaveBeenCalled();
-    await expect(useCases.loadFeedItems(credentials)).resolves.toEqual([cachedItem]);
+    await expect(useCases.loadFeedItems(user)).resolves.toEqual([cachedItem]);
   });
 
   it('does not rewrite an unchanged snapshot on refresh', async () => {
@@ -177,8 +177,8 @@ describe('feed use cases', () => {
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'saved' });
     vi.mocked(ports.itemsPort.getFeedItemChanges).mockResolvedValue({ upserted: [], deletedIds: [], nextCursor: 'saved', hasMore: false });
     const useCases = createFeedUseCases(ports);
-    await expect(useCases.loadFeedItems(credentials)).resolves.toEqual([cachedItem]);
-    await expect(useCases.loadFeedItems(credentials)).resolves.toEqual([cachedItem]);
+    await expect(useCases.loadFeedItems(user)).resolves.toEqual([cachedItem]);
+    await expect(useCases.loadFeedItems(user)).resolves.toEqual([cachedItem]);
     expect(ports.cachePort.write).not.toHaveBeenCalled();
     expect(ports.cachePort.read).toHaveBeenCalledOnce();
   });
@@ -190,11 +190,11 @@ describe('feed use cases', () => {
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'saved' });
     vi.mocked(ports.itemsPort.getFeedItemChanges).mockResolvedValue({ upserted: [], deletedIds: [], nextCursor: 'next', hasMore: false });
     const useCases = createFeedUseCases(ports);
-    await expect(useCases.loadFeedItems(credentials)).resolves.toEqual([cachedItem]);
+    await expect(useCases.loadFeedItems(user)).resolves.toEqual([cachedItem]);
     expect(updateCursor).toHaveBeenCalledWith('reader', 'next');
     expect(ports.cachePort.write).not.toHaveBeenCalled();
-    await useCases.loadFeedItems(credentials);
-    expect(ports.itemsPort.getFeedItemChanges).toHaveBeenLastCalledWith(credentials, 'next', undefined);
+    await useCases.loadFeedItems(user);
+    expect(ports.itemsPort.getFeedItemChanges).toHaveBeenLastCalledWith(user, 'next', undefined);
   });
 
   it('persists remote deletions and their cursor without rewriting the snapshot', async () => {
@@ -206,7 +206,7 @@ describe('feed use cases', () => {
       upserted: [], deletedIds: [currentItem.id], nextCursor: 'next', hasMore: false,
     });
     const useCases = createFeedUseCases(ports);
-    await expect(useCases.loadFeedItems(credentials)).resolves.toEqual([cachedItem]);
+    await expect(useCases.loadFeedItems(user)).resolves.toEqual([cachedItem]);
     expect(applyChanges).toHaveBeenCalledWith('reader', [], [currentItem.id], 'next');
     expect(ports.cachePort.write).not.toHaveBeenCalled();
   });
@@ -220,7 +220,7 @@ describe('feed use cases', () => {
       upserted: [currentItem], deletedIds: [], nextCursor: 'next', hasMore: false,
     });
     const useCases = createFeedUseCases(ports);
-    await useCases.loadFeedItems(credentials);
+    await useCases.loadFeedItems(user);
     expect(applyChanges).toHaveBeenCalledWith('reader', [currentItem], [], 'next');
     expect(ports.cachePort.write).not.toHaveBeenCalled();
   });
@@ -232,9 +232,9 @@ describe('feed use cases', () => {
       finishLoad = resolve;
     }));
     const useCases = createFeedUseCases(ports);
-    const load = useCases.loadFeedItems(credentials);
+    const load = useCases.loadFeedItems(user);
     await vi.waitFor(() => expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledOnce());
-    useCases.invalidateFeedItemsCache(credentials);
+    useCases.invalidateFeedItemsCache(user);
     finishLoad({ items: [currentItem], cursor: 'sync' });
     await load;
     expect(ports.cachePort.delete).toHaveBeenCalledWith('reader');
@@ -250,11 +250,11 @@ describe('feed use cases', () => {
       title: '',
       type: 'web',
       url: '  https://example.com/feed.xml  ',
-    }, 'lazy', credentials);
+    }, 'lazy', user);
 
     expect(commandPort.createFeedFromUrl).toHaveBeenCalledWith(
       { url: 'https://example.com/feed.xml' },
-      credentials,
+      user,
     );
     expect(commandPort.createFeed).not.toHaveBeenCalled();
     expect(metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
@@ -271,14 +271,14 @@ describe('feed use cases', () => {
       .mockResolvedValueOnce({ items: [currentItem, cachedItem], cursor: 'complete' });
     const useCases = createFeedUseCases(ports);
 
-    await expect(useCases.loadFeedItems(credentials, { signal: controller.signal }))
+    await expect(useCases.loadFeedItems(user, { signal: controller.signal }))
       .rejects.toMatchObject({ name: 'AbortError' });
     expect(ports.cachePort.write).not.toHaveBeenCalled();
     expect(ports.itemsPort.getFeedItemChanges).not.toHaveBeenCalled();
 
-    await expect(useCases.loadFeedItems(credentials)).resolves.toEqual([currentItem, cachedItem]);
+    await expect(useCases.loadFeedItems(user)).resolves.toEqual([currentItem, cachedItem]);
     expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledTimes(2);
-    expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(credentials, 'complete', undefined);
+    expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(user, 'complete', undefined);
   });
 
   it('resolves canonical YouTube channel metadata before creation', async () => {
@@ -291,7 +291,7 @@ describe('feed use cases', () => {
       title: '',
       type: 'web',
       url: 'https://youtube.com/channel/UCSiRS-W-yfPOg3VK1tthlXQ?si=shared',
-    }, 'lazy', credentials);
+    }, 'lazy', user);
 
     const canonicalUrl = 'https://www.youtube.com/channel/UCSiRS-W-yfPOg3VK1tthlXQ';
     expect(metadataPort.getOpenGraphPreview).toHaveBeenCalledWith(canonicalUrl);
@@ -299,7 +299,7 @@ describe('feed use cases', () => {
       title: 'Fresh Technologies',
       type: 'yt',
       url: canonicalUrl,
-    }, credentials);
+    }, user);
     expect(commandPort.createFeedFromUrl).not.toHaveBeenCalled();
   });
 
@@ -307,11 +307,11 @@ describe('feed use cases', () => {
     const ports = createPorts();
     await createFeedUseCases(ports).saveFeed({
       title: '', type: 'web', url: 'https://www.liveball.sx/?ref=share',
-    }, 'lazy', credentials);
+    }, 'lazy', user);
 
     expect(ports.commandPort.createFeed).toHaveBeenCalledWith({
       title: 'Liveball', type: 'liveball', url: 'https://liveball.sx/',
-    }, credentials);
+    }, user);
     expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
     expect(ports.metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
   });
@@ -325,10 +325,10 @@ describe('feed use cases', () => {
       });
       await createFeedUseCases(ports).saveFeed({
         title: 'Manual title', type: 'yt', url: ` https://www.youtube.com/@sendependa_dio_games${tab}?si=share `,
-      }, mode, credentials);
+      }, mode, user);
       expect(ports.commandPort.createFeed).toHaveBeenCalledWith({
         title: mode === 'lazy' ? 'Channel title' : 'Manual title', type: 'yt', url,
-      }, credentials);
+      }, user);
       expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
     }
   });
@@ -338,7 +338,7 @@ describe('feed use cases', () => {
     vi.mocked(ports.metadataPort.resolveYoutubeChannel).mockRejectedValue(new Error('unresolved'));
     await expect(createFeedUseCases(ports).saveFeed({
       title: 'Channel', type: 'yt', url: 'https://www.youtube.com/@sendependa_dio/videos',
-    }, mode, credentials)).rejects.toThrow('unresolved');
+    }, mode, user)).rejects.toThrow('unresolved');
     expect(ports.commandPort.createFeed).not.toHaveBeenCalled();
     expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
   });
@@ -347,19 +347,19 @@ describe('feed use cases', () => {
     const ports = createPorts();
     const url = 'https://www.youtube.com/channel/UC5TRrMsWLy7flttFTyS-bOA/streams';
     const useCases = createFeedUseCases(ports);
-    await useCases.saveFeed({ title: 'Streams', type: 'yt', url: `${url}/?si=share#top` }, 'extended', credentials);
-    await useCases.saveFeed({ title: 'Streams', type: 'yt', url }, 'extended', credentials);
-    expect(ports.commandPort.createFeed).toHaveBeenNthCalledWith(1, { title: 'Streams', type: 'yt', url }, credentials);
-    expect(ports.commandPort.createFeed).toHaveBeenNthCalledWith(2, { title: 'Streams', type: 'yt', url }, credentials);
+    await useCases.saveFeed({ title: 'Streams', type: 'yt', url: `${url}/?si=share#top` }, 'extended', user);
+    await useCases.saveFeed({ title: 'Streams', type: 'yt', url }, 'extended', user);
+    expect(ports.commandPort.createFeed).toHaveBeenNthCalledWith(1, { title: 'Streams', type: 'yt', url }, user);
+    expect(ports.commandPort.createFeed).toHaveBeenNthCalledWith(2, { title: 'Streams', type: 'yt', url }, user);
     expect(ports.metadataPort.resolveYoutubeChannel).not.toHaveBeenCalled();
     expect(ports.metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
   });
 
   it.each(['https://www.youtube.com/watch?v=video', 'https://www.youtube.com/playlist?list=PLtest'])('does not resolve non-channel YouTube input %s', async (url) => {
     const ports = createPorts();
-    await createFeedUseCases(ports).saveFeed({ title: 'Video or playlist', type: 'yt', url }, 'extended', credentials);
+    await createFeedUseCases(ports).saveFeed({ title: 'Video or playlist', type: 'yt', url }, 'extended', user);
     expect(ports.metadataPort.resolveYoutubeChannel).not.toHaveBeenCalled();
-    expect(ports.commandPort.createFeed).toHaveBeenCalledWith({ title: 'Video or playlist', type: 'yt', url }, credentials);
+    expect(ports.commandPort.createFeed).toHaveBeenCalledWith({ title: 'Video or playlist', type: 'yt', url }, user);
   });
 
   it('trims manual feed input without loading metadata', async () => {
@@ -390,7 +390,7 @@ describe('feed use cases', () => {
       title: '  katya.marfaknchov  ',
       type: '  inst  ',
       url: '  https://www.instagram.com/katya.marfaknchov?stkn=share  ',
-    }, 'extended', credentials);
+    }, 'extended', user);
 
     const profileUrl = 'https://www.instagram.com/katya.marfaknchov';
     expect(commandPort.createFeed).toHaveBeenCalledTimes(2);
@@ -398,12 +398,12 @@ describe('feed use cases', () => {
       title: 'katya.marfaknchov',
       type: 'inst',
       url: profileUrl,
-    }, credentials);
+    }, user);
     expect(commandPort.createFeed).toHaveBeenNthCalledWith(2, {
       title: 'katya.marfaknchov',
       type: 'stories',
       url: profileUrl,
-    }, credentials);
+    }, user);
   });
 
   it('resumes Instagram profile creation after the stories request fails', async () => {
@@ -421,8 +421,8 @@ describe('feed use cases', () => {
     const useCases = createFeedUseCases(ports);
     const input = { title: 'Example', type: 'inst', url: 'https://www.instagram.com/example/' };
 
-    await expect(useCases.saveFeed(input, 'extended', credentials)).rejects.toThrow('Connection lost');
-    await expect(useCases.saveFeed(input, 'extended', credentials)).resolves.toBeUndefined();
+    await expect(useCases.saveFeed(input, 'extended', user)).rejects.toThrow('Connection lost');
+    await expect(useCases.saveFeed(input, 'extended', user)).resolves.toBeUndefined();
 
     expect(created.map(({ type }) => type)).toEqual(['inst', 'stories']);
     expect(vi.mocked(ports.commandPort.createFeed).mock.calls.map(([feed]) => feed.type))

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
@@ -38,12 +39,7 @@ test('VK media and copy use more of the mobile viewport', async ({ page }, testI
     contentType: 'image/svg+xml',
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#07f"/></svg>',
   }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      'gkfeed.credentials',
-      JSON.stringify({ username: 'automation', password: 'secret' }),
-    );
-  });
+  await mockSession(page);
 
   await page.goto('/reader');
   const card = page.locator('.reader-card--vk');
@@ -85,12 +81,7 @@ test('VK media and copy use more of the mobile viewport', async ({ page }, testI
 
 test('authenticated feed shell fits the target viewport', async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      'gkfeed.credentials',
-      JSON.stringify({ username: 'automation', password: 'secret' }),
-    );
-  });
+  await mockSession(page);
 
   await page.goto('/');
 
@@ -127,12 +118,7 @@ test('collapsed TikTok controls stay beside the video in iPad landscape fullscre
       creatorAvatarUrl: null,
     },
   }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      'gkfeed.credentials',
-      JSON.stringify({ username: 'automation', password: 'secret' }),
-    );
-  });
+  await mockSession(page);
   await page.goto('/reader');
 
   const player = page.locator('.reader-card__preview--tiktok');

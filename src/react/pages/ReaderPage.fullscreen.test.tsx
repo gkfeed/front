@@ -10,7 +10,7 @@ import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './Read
 vi.mock('../services/feeds');
 vi.mock('../services/feedItemsCache');
 vi.mock('../state/useAuth', () => {
-  const auth = { credentials: { username: 'reader', password: 'secret' } };
+  const auth = { user: { id: 1, name: 'reader' } };
   return { useAuth: () => auth };
 });
 

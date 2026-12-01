@@ -11,7 +11,7 @@ import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './Read
 vi.mock('../services/feeds');
 vi.mock('../services/feedItemsCache');
 vi.mock('../state/useAuth', () => {
-  const auth = { credentials: { username: 'reader', password: 'secret' } };
+  const auth = { user: { id: 1, name: 'reader' } };
   return { useAuth: () => auth };
 });
 
@@ -28,7 +28,7 @@ describe('ReaderPage deletion', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('Second story')).toBeTruthy();
-    expect(deleteFeedItemById).toHaveBeenCalledWith(11, { username: 'reader', password: 'secret' });
+    expect(deleteFeedItemById).toHaveBeenCalledWith(11, { id: 1, name: 'reader' });
     await waitFor(() => expect(deleteFeedItemsCache).toHaveBeenCalledWith('reader'));
   });
 
@@ -120,7 +120,7 @@ describe('ReaderPage deletion', () => {
     resolveFirstDeletion();
 
     await waitFor(() => expect(deleteFeedItemById).toHaveBeenCalledTimes(2));
-    expect(deleteFeedItemById).toHaveBeenLastCalledWith(10, { username: 'reader', password: 'secret' });
+    expect(deleteFeedItemById).toHaveBeenLastCalledWith(10, { id: 1, name: 'reader' });
   });
 
   it('returns a server-side card after a feed resync clears its final error', async () => {

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 test('shows a LiveBall match preview', async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
@@ -15,8 +16,8 @@ test('shows a LiveBall match preview', async ({ page }) => {
       { name: 'Манчестер Сити', logo: 'https://cdn.lbs.pw/football/teams/50.png' },
     ], score: ['2', '3'], status: 'Матч окончен', normalizedStatus: 'over', startsAt: '2026-11-04T20:00:00.000Z' } },
   } }));
+  await mockSession(page);
   await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
     localStorage.setItem('gkfeed.theme', 'mocha');
   });
   await page.goto('/reader');

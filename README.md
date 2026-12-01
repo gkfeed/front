@@ -16,21 +16,21 @@ HLTV sometimes blocks requests from local development IPs. `npm run dev` falls b
 hosted BFF for HLTV previews when the local fetch fails. Set
 `HLTV_PREVIEW_FALLBACK_ORIGIN` to change that origin, or to an empty value to disable the fallback.
 
-The dev server listens on `0.0.0.0`, so it is also reachable from your local network at `http://<your-lan-ip>:4200/` or, when `gkfeed.local` resolves to this machine, at `http://gkfeed.local:4200/`. Vite allows the `gkfeed.local` host header for this LAN setup. Set `FRONT_HOST` or `FRONT_PORT` when invoking `make dev` to override the frontend bind address or port. In development, API requests use `/api/v1` and are proxied by Vite to `https://feed.gws.freemyip.com` so browsers do not block them with CORS.
+The dev server listens on `0.0.0.0`, so it is also reachable from your local network at `http://<your-lan-ip>:4200/` or, when `gkfeed.local` resolves to this machine, at `http://gkfeed.local:4200/`. Vite allows the `gkfeed.local` host header for this LAN setup. Set `FRONT_HOST` or `FRONT_PORT` when invoking `make dev` to override the frontend bind address or port.
 
-Set `VITE_API_ROOT` at build time to override the API URL. The default is the
-same-origin `/api/v1` proxy in development and the hosted API URL in production.
-Item synchronization uses the corresponding `/api/v2/items` routes. The development
-server proxies both API versions.
+Browser API requests use same-origin `/api/v1` and `/api/v2`. In production, the
+public reverse proxy must route both to the Go API. In development, Vite forwards
+them to `https://feed.gws.freemyip.com`.
 
-The development proxy preserves `Origin`. On local HTTP it removes only `Secure`
-from the upstream `gkfeed.session` cookie, including its logout clearing response.
-It retains `HttpOnly`, `SameSite`, path and expiry, and leaves other cookies and
-HTTPS responses unchanged. The hosted API must explicitly allow each development
-origin. No local Go API, certificates or additional setup are required.
+The dev proxy preserves `Origin` and removes only `Secure` from the
+`gkfeed.session` cookie on local HTTP, including when the API clears it. The API
+must allow the exact origin used for local sign-in. Password sign-in works through
+the proxy without a local Go backend or certificates. Passkey sign-in needs a
+secure context and a compatible WebAuthn RP. The hosted API's production passkeys
+are scoped to its public HTTPS origin.
 
-The cookie auth rollout is currently blocked by the deployed API and database.
-See [deployment evidence and remaining work](docs/browser-session-readiness.md).
+Existing stored passwords are removed when the app starts. Sign in once after the
+update to create a browser session.
 
 ## Build
 

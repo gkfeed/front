@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { enqueueRecommendationEvent } from './recommendationQueue';
 import { useReviewObservation } from './useReviewObservation';
 
-vi.mock('../state/useAuth', () => ({ useAuth: () => ({ credentials: { username: 'reader' } }) }));
+vi.mock('../state/useAuth', () => ({ useAuth: () => ({ user: { id: 1, name: 'reader' } }) }));
 vi.mock('./recommendationQueue', () => ({
   enqueueRecommendationEvent: vi.fn(), startRecommendationDelivery: vi.fn(),
 }));

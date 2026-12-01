@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { mockSession } from './mockSession';
 import { expect, test, type Page, type Request } from '@playwright/test';
 
 async function mockReader(page: Page) {
@@ -12,9 +13,7 @@ async function mockReader(page: Page) {
   await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
     upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false,
   } }));
-  await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'story-prefetch-test', password: 'test' }));
-  });
+  await mockSession(page, 'story-prefetch-test');
 }
 
 test('buffers story candidates from different sources before the first decision', async ({ page }) => {

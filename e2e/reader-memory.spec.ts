@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 test('keeps large feed bodies out of React preloader performance entries while advancing', async ({ page }) => {
   const items = Array.from({ length: 30 }, (_, index) => ({
@@ -15,9 +16,7 @@ test('keeps large feed bodies out of React preloader performance entries while a
   } }));
   await page.route('**/api/v1/items/*', (route) => route.fulfill({ json: {} }));
   await page.route('**/bff/**', (route) => route.fulfill({ status: 422, json: {} }));
-  await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'memory-test', password: 'synthetic' }));
-  });
+  await mockSession(page, 'memory-test');
   await page.goto('/reader');
   await expect(page.getByRole('heading', { name: 'Memory item 30', exact: true })).toBeVisible();
   await page.evaluate(() => performance.clearMeasures());

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 const post = 'https://www.reddit.com/r/omarchy/comments/1wrjlkh/introducing_omaphoto_photo_editor/';
 const title = 'Introducing OmaPhoto | Photo Editor';
@@ -50,9 +51,7 @@ for (const width of [390, 1280]) {
         contentType: 'image/svg+xml',
         body: `<svg xmlns="http://www.w3.org/2000/svg" width="${imageWidth}" height="${imageHeight}"><rect width="100%" height="100%" fill="#202030"/></svg>`,
       }));
-      await page.addInitScript(() => {
-        localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-      });
+      await mockSession(page);
       await page.setViewportSize({ width, height: 844 });
       try {
         const failedCrop = page.waitForResponse(staleImage);
@@ -99,9 +98,7 @@ for (const width of [390, 1280]) {
       json: { url: post, title, description: null, image: null, video: null, siteName: 'Reddit', type: null,
         providerData: { provider: 'reddit', status: 'deleted' } },
     }));
-    await page.addInitScript(() => {
-      localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-    });
+    await mockSession(page);
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/reader');
     await expect(page.getByRole('alert')).toHaveText(`Post deleted${post}`);
@@ -145,9 +142,7 @@ for (const width of [390, 1280]) {
       json: { url: post, title, description: null, image: null, video: stream, siteName: 'Reddit', type: 'video', providerData: null },
     }));
     await page.route(stream, () => new Promise(() => {}));
-    await page.addInitScript(() => {
-      localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-    });
+    await mockSession(page);
     await page.setViewportSize({ width, height: 844 });
     const streamRequest = page.waitForRequest(stream);
     await page.goto('/reader');

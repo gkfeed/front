@@ -7,8 +7,8 @@ import { enqueueRecommendationEvent, startRecommendationDelivery } from './recom
 import { createReviewObservation } from './reviewObservation';
 
 export function useReviewObservation(item: FeedItem | undefined) {
-  const { credentials } = useAuth();
-  const username = credentials?.username;
+  const { user } = useAuth();
+  const username = user?.name;
   const observation = useRef<ReturnType<typeof createReviewObservation> | null>(null);
   const latestItem = useRef(item);
   useEffect(() => { latestItem.current = item; }, [item]);

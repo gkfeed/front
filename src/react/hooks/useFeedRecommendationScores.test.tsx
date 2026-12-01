@@ -8,7 +8,7 @@ import { useFeedRecommendationScores } from './useFeedRecommendationScores';
 
 vi.mock('../services/feedRecommendationScores');
 vi.mock('../telemetry/recommendationSubject', () => ({ getRecommendationSubjectId: () => 'reader' }));
-vi.mock('../state/useAuth', () => ({ useAuth: () => ({ credentials: { username: 'reader' } }) }));
+vi.mock('../state/useAuth', () => ({ useAuth: () => ({ user: { id: 1, name: 'reader' } }) }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 it('refreshes after acknowledged decisions and removes the listener on unmount', async () => {

@@ -1,7 +1,7 @@
 # Перевести авторизацию на серверную сессию
 
-Status: blocked by deployment. Контракт согласован, API и миграция merged;
-рабочие API/БД пока не готовы. См. [проверку deployment](../docs/browser-session-readiness.md).
+Status: API deployed, frontend draft PR open. Реальный вход и выход на
+production ещё предстоит проверить. См. [проверку rollout](../docs/browser-session-readiness.md).
 
 Priority: P2
 

@@ -14,8 +14,8 @@ vi.mock('../services/openGraph');
 vi.mock('../services/feeds');
 vi.mock('../services/liveCandidateCatalog');
 vi.mock('../state/useAuth', () => {
-  const credentials = { username: 'test', password: 'test' };
-  return { useAuth: () => ({ credentials }) };
+  const user = { id: 1, name: 'test' };
+  return { useAuth: () => ({ user }) };
 });
 const item = { id: 1, feedId: 1, title: 'Match', text: '', link: 'https://onefootball.com/en/match/2674760' };
 function preview(normalizedStatus: OneFootballMatchSnapshot['normalizedStatus']) {

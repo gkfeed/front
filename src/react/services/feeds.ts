@@ -1,11 +1,10 @@
-import type { Credentials, Feed, FeedInput, FeedLazyInput } from '../types';
+import type { SessionUser, Feed, FeedInput, FeedLazyInput } from '../types';
 import {
-  authorization,
   endpoint,
   postJson,
   request,
   requestJson,
-  requireCredentials,
+  requireSessionUser,
 } from './apiClient';
 import { parseFeeds } from './feedSchemas';
 
@@ -13,9 +12,9 @@ export { getFeedItems, type FeedItemsProgress } from './feedItems';
 
 export { ApiError } from './apiClient';
 
-export async function getAllFeeds(credentials: Credentials | null, signal?: AbortSignal): Promise<Feed[]> {
+export async function getAllFeeds(user: SessionUser | null, signal?: AbortSignal): Promise<Feed[]> {
+  requireSessionUser(user);
   const response = await requestJson(endpoint('list'), {
-    headers: authorization(requireCredentials(credentials)),
     ...(signal ? { signal } : {}),
   });
   return parseFeeds(response);
@@ -23,30 +22,30 @@ export async function getAllFeeds(credentials: Credentials | null, signal?: Abor
 
 export async function getFeedById(
   id: number,
-  credentials: Credentials | null,
+  user: SessionUser | null,
   signal?: AbortSignal,
 ): Promise<Feed | undefined> {
-  return (await getAllFeeds(credentials, signal)).find((feed) => feed.id === id);
+  return (await getAllFeeds(user, signal)).find((feed) => feed.id === id);
 }
 
-export async function deleteFeedItemById(id: number, credentials: Credentials | null): Promise<void> {
+export async function deleteFeedItemById(id: number, user: SessionUser | null): Promise<void> {
+  requireSessionUser(user);
   await request(endpoint(`items/${id}`), {
     method: 'DELETE',
-    headers: authorization(requireCredentials(credentials)),
   });
 }
 
-export async function deleteFeedById(id: number, credentials: Credentials | null): Promise<void> {
+export async function deleteFeedById(id: number, user: SessionUser | null): Promise<void> {
+  requireSessionUser(user);
   await request(endpoint(`delete?id=${id}`), {
     method: 'DELETE',
-    headers: authorization(requireCredentials(credentials)),
   });
 }
 
-export async function createFeed(feed: FeedInput, credentials: Credentials | null): Promise<void> {
-  await postJson('add', feed, credentials);
+export async function createFeed(feed: FeedInput, user: SessionUser | null): Promise<void> {
+  await postJson('add', feed, user);
 }
 
-export async function createFeedFromUrl(feed: FeedLazyInput, credentials: Credentials | null): Promise<void> {
-  await postJson('add_lazy', feed, credentials);
+export async function createFeedFromUrl(feed: FeedLazyInput, user: SessionUser | null): Promise<void> {
+  await postJson('add_lazy', feed, user);
 }

@@ -7,7 +7,7 @@ import { getLiveTwitchItems, isTwitchStreamLive } from './twitch';
 
 vi.mock('./feeds');
 
-const CREDENTIALS = { username: 'reader', password: 'secret' };
+const USER = { id: 1, name: 'reader' };
 const TWITCH_ITEM = {
   id: 10,
   feedId: 2,
@@ -69,8 +69,8 @@ describe('Twitch live service', () => {
         url: 'https://static-cdn.jtvnw.net/ttv-static/404_preview-440x248.jpg',
       }));
 
-    await expect(getLiveTwitchItems(CREDENTIALS)).resolves.toEqual([TWITCH_ITEM]);
-    expect(getFeedItems).toHaveBeenCalledWith(CREDENTIALS);
+    await expect(getLiveTwitchItems(USER)).resolves.toEqual([TWITCH_ITEM]);
+    expect(getFeedItems).toHaveBeenCalledWith(USER);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -92,7 +92,7 @@ describe('Twitch live service', () => {
       url: 'https://static-cdn.jtvnw.net/previews-ttv/live_user_some_channel-440x248.jpg',
     }));
 
-    await expect(getLiveTwitchItems(CREDENTIALS)).resolves.toEqual([TWITCH_ITEM, secondItem]);
+    await expect(getLiveTwitchItems(USER)).resolves.toEqual([TWITCH_ITEM, secondItem]);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -106,7 +106,7 @@ describe('Twitch live service', () => {
         url: 'https://static-cdn.jtvnw.net/previews-ttv/live_user_working_channel-440x248.jpg',
       }));
 
-    await expect(getLiveTwitchItems(CREDENTIALS)).resolves.toEqual([secondItem]);
+    await expect(getLiveTwitchItems(USER)).resolves.toEqual([secondItem]);
   });
 
   it('releases a probe when the caller aborts a pending request', async () => {
@@ -175,7 +175,7 @@ describe('Twitch live service', () => {
       });
     })));
 
-    const request = getLiveTwitchItems(CREDENTIALS);
+    const request = getLiveTwitchItems(USER);
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
     expect(maxActiveRequests).toBe(4);
 

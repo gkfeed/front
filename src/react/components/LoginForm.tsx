@@ -17,6 +17,8 @@ export function LoginForm({
   errorMessage,
   onSubmit,
   onChange,
+  onPasskey,
+  canUsePasskey,
 }: {
   form: LoginFormState;
   submitted: boolean;
@@ -25,6 +27,8 @@ export function LoginForm({
   errorMessage: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onChange: (name: LoginFieldName, value: string) => void;
+  onPasskey: () => void;
+  canUsePasskey: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -45,6 +49,7 @@ export function LoginForm({
       {errorMessage ? <p className="field__error" role="alert">{errorMessage}</p> : null}
       <div className="login__actions">
         <button className="ui-primary-button" type="submit" disabled={!isValid || isSubmitting}>{isSubmitting ? t('auth.signingIn') : t('auth.signIn')}</button>
+        {canUsePasskey ? <button className="ui-primary-button" type="button" disabled={isSubmitting} onClick={onPasskey}>{t('auth.signInPasskey')}</button> : null}
       </div>
     </form>
   );
