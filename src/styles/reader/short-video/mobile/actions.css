@@ -1,5 +1,5 @@
 @media (max-width: 640px) {
-  .reader__item--short-video > :is(.reader__actions, .reader__count-row) {
+  .reader__item--short-video > .reader__footer > :is(.reader__actions, .reader__count-row) {
     display: none;
   }
 
