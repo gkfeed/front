@@ -1,0 +1,16 @@
+@media (min-width: 641px) {
+  .reader__item--fullscreen.reader__item--card-flow
+  > .reader-card--telegram:has(> .reader-card__vk-carousel + .telegram-post) {
+    display: grid;
+    grid-template-rows: max-content max-content;
+    align-content: safe center;
+    gap: 8px;
+    overflow-y: auto;
+
+    > .reader-card__vk-carousel {
+      height: auto;
+      aspect-ratio: auto;
+      justify-self: start;
+    }
+  }
+}
