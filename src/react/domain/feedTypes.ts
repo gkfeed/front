@@ -35,4 +35,5 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'hltv', label: 'HLTV', display: 'initials' },
   { value: 'liquidpedia', label: 'Liquipedia', display: 'initials' },
   { value: 'sasflix', label: 'Sasflix', display: 'initials' },
+  { value: 'steam:wishlist', label: 'Steam Wishlist', display: 'initials' },
 ] as const satisfies readonly FeedTypeOption[];

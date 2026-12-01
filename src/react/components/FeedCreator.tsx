@@ -23,6 +23,9 @@ export function FeedCreator({ model }: { model: FeedCreatorModel }) {
     updateFeed,
     submitFeed,
   } = model;
+  const urlHintKey = mode === 'extended' && feed.type === 'steam:wishlist'
+    ? 'creator.steamWishlistHint'
+    : undefined;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,6 +51,7 @@ export function FeedCreator({ model }: { model: FeedCreatorModel }) {
           labelledBy={`feed-create-${mode}-tab`}
           fields={fields}
           feed={feed}
+          urlHintKey={urlHintKey}
           submitted={submitted}
           isSaving={isSaving}
           isFeedFieldValid={isFeedFieldValid}

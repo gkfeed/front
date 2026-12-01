@@ -11,6 +11,7 @@ export function FeedCreatorFields({
   labelledBy,
   fields,
   feed,
+  urlHintKey,
   submitted,
   isSaving,
   isFeedFieldValid,
@@ -20,6 +21,7 @@ export function FeedCreatorFields({
   labelledBy: string;
   fields: readonly FeedCreatorFieldConfig[];
   feed: FeedInput;
+  urlHintKey?: string;
   submitted: boolean;
   isSaving: boolean;
   isFeedFieldValid: (field: keyof FeedInput) => boolean;
@@ -32,6 +34,7 @@ export function FeedCreatorFields({
           {...field}
           key={field.id}
           value={feed[field.id]}
+          hintKey={field.id === 'url' ? urlHintKey : undefined}
           invalid={submitted && !isFeedFieldValid(field.id)}
           disabled={isSaving}
           onChange={(value) => updateFeed(field.id, value)}
@@ -47,18 +50,22 @@ function FeedCreatorField({
   type,
   value,
   placeholderKey,
+  hintKey,
   errorKey,
   invalid,
   disabled,
   onChange,
 }: FeedCreatorFieldConfig & {
   value: string;
+  hintKey?: string;
   invalid: boolean;
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
+  const hintId = hintKey ? `${id}-hint` : undefined;
   const errorId = `${id}-error`;
+  const descriptionIds = [hintId, invalid ? errorId : undefined].filter(Boolean).join(' ');
   const label = t(labelKey);
 
   return (
@@ -86,7 +93,7 @@ function FeedCreatorField({
               onChange={(event) => onChange(event.target.value)}
               autoComplete={id === 'url' ? 'url' : 'off'}
               placeholder={placeholderKey ? t(placeholderKey) : undefined}
-              aria-describedby={invalid ? errorId : undefined}
+              aria-describedby={descriptionIds || undefined}
               aria-invalid={invalid ? 'true' : undefined}
               disabled={disabled}
               required
@@ -94,6 +101,7 @@ function FeedCreatorField({
           </div>
         </>
       )}
+      {hintKey ? <p id={hintId} className="field__hint">{t(hintKey)}</p> : null}
       {invalid ? <p id={errorId} className="field__error" role="alert">{t(errorKey)}</p> : null}
     </div>
   );
