@@ -109,11 +109,22 @@
   padding: 12px 16px;
 }
 
-.reader-card--telegram .reader-card__vk-carousel {
+.reader-card--telegram:has(> .reader-card__vk-carousel) {
+  grid-template-columns: minmax(min(100%, 20rem), max-content);
+  justify-content: center;
+}
+
+.reader-card--telegram > .reader-card__vk-carousel {
   width: fit-content;
   max-width: 100%;
-  justify-self: center;
+  justify-self: start;
 }
+
+.reader-card--telegram > .reader-card__vk-carousel + .telegram-post {
+  /* Let the photo size the column while the caption wraps within it. */
+  contain: inline-size;
+}
+
 .reader-card--telegram .reader-card__image-surface > img {
   width: auto;
   max-width: 100%;
