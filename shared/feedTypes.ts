@@ -5,6 +5,13 @@ export interface FeedTypeOption {
   description: string;
 }
 
+export const EPIC_STORE_ORIGIN = 'https://store.epicgames.com';
+export const EPIC_FREE_GAMES_FEED = {
+  type: 'epic:freegames',
+  title: 'Epic Games Store free games',
+  url: `${EPIC_STORE_ORIGIN}/en-US/free-games`,
+} as const;
+
 export const FEED_TYPE_OPTIONS = [
   { value: 'web', label: 'Web', display: 'icon', description: 'A general website, RSS or Atom feed that does not match a more specific type.' },
   { value: 'telegram', label: 'Telegram', display: 'initials', description: 'A public Telegram channel at t.me.' },
@@ -39,6 +46,7 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'hltv', label: 'HLTV', display: 'initials', description: 'An HLTV team, event, news or match source.' },
   { value: 'liquidpedia', label: 'Liquipedia', display: 'initials', description: 'A Liquipedia esports source.' },
   { value: 'sasflix', label: 'Sasflix', display: 'initials', description: 'A Sasflix movie or TV source.' },
+  { value: EPIC_FREE_GAMES_FEED.type, label: EPIC_FREE_GAMES_FEED.title, display: 'icon', description: 'The US free games page at store.epicgames.com/en-US/free-games.' },
 ] as const satisfies readonly FeedTypeOption[];
 
 export type FeedType = (typeof FEED_TYPE_OPTIONS)[number]['value'];
