@@ -4,7 +4,7 @@ import type {
   RemotePreview,
   RemotePreviewSource,
 } from './feedItemCardContracts';
-import { getFeedItemDescription } from './feedItemDescription';
+import { getFeedItemDescription, getGogOfferDescription } from './feedItemDescription';
 import { getRemoteFeedItemPreview } from './feedItemRemotePreview';
 import { getFeedItemProviderLoadingRules } from './feedItemProviderPresentation';
 import type { FeedItemProviderLoadingRules } from './feedItemProviderPresentation';
@@ -100,6 +100,7 @@ function shouldRequestRemotePreview(
     : null;
 
   return !shouldHideNsfw
+    && !getGogOfferDescription(item.text, url)
     && (providerView.provider === 'reddit'
       || providerView.provider === 'liveball'
       || providerView.provider === 'vk'

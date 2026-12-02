@@ -1,5 +1,14 @@
 import { normalizeExternalText } from '../../../shared/text';
 
+export function getGogOfferDescription(text: string, url: URL | null): string | null {
+  if (url?.origin !== 'https://www.gog.com' || !url.pathname.startsWith('/en/game/')) {
+    return null;
+  }
+
+  // The items API omits the subscription type, so match the parser's giveaway copy.
+  return text.startsWith('Offer ends: ') || text === 'Offer end date unknown' ? text : null;
+}
+
 export function getFeedItemDescription(content: string, title: string): string | null {
   if (!content || typeof DOMParser === 'undefined') return null;
 
