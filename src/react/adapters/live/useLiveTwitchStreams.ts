@@ -8,11 +8,11 @@ import { getRequestErrorMessage } from '../../presentation/requestErrorMessage';
 type Translator = (key: string) => string;
 
 export function useLiveTwitchStreams(t: Translator) {
-  const { credentials } = useAuth();
+  const { user } = useAuth();
   const { live } = useFeatureUseCases();
   const load = useCallback(
-    (signal: AbortSignal) => live.loadLiveTwitchItems(credentials, signal),
-    [credentials, live],
+    (signal: AbortSignal) => live.loadLiveTwitchItems(user, signal),
+    [user, live],
   );
   const resource = useAsyncLoad(load);
 

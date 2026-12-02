@@ -15,13 +15,13 @@ export function useFeedPageModel(
   onDeleted: () => void,
   t: (key: string) => string,
 ) {
-  const { credentials } = useAuth();
+  const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [deleteState, setDeleteState] = useState<DeleteState>('idle');
   const feedId = parseFeedId(feedIdParam);
   const load = useCallback(
-    (signal: AbortSignal) => feeds.loadFeed(feedId, credentials, signal),
-    [credentials, feedId, feeds],
+    (signal: AbortSignal) => feeds.loadFeed(feedId, user, signal),
+    [user, feedId, feeds],
   );
   const {
     result: feed,
@@ -44,12 +44,12 @@ export function useFeedPageModel(
     setDeleteState('deleting');
 
     try {
-      await feeds.deleteFeed(feedId, credentials);
+      await feeds.deleteFeed(feedId, user);
       onDeleted();
     } catch {
       setDeleteState('error');
     }
-  }, [credentials, feedId, feeds, isDeleting, onDeleted]);
+  }, [user, feedId, feeds, isDeleting, onDeleted]);
 
   const requestDelete = useCallback(() => {
     setDeleteState('confirming');

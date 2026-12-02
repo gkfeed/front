@@ -19,7 +19,7 @@ export function RezkaFeedAction({ item }: { item: FeedItem }) {
   useEffect(() => {
     if (!auth || !titleId) return;
     const controller = new AbortController();
-    void feeds.loadFeeds(auth.credentials, controller.signal).then((all) => {
+    void feeds.loadFeeds(auth.user, controller.signal).then((all) => {
       if (!controller.signal.aborted) setState({ status: 'ready', feed: findRezkaFeed(all, item.link) });
     }).catch(() => {
       if (!controller.signal.aborted) setState({ status: 'error' });
@@ -32,13 +32,13 @@ export function RezkaFeedAction({ item }: { item: FeedItem }) {
     if (state.status !== 'ready' || state.feed || !auth) return;
     setState({ status: 'saving' });
     try {
-      const all = await feeds.loadFeeds(auth.credentials);
+      const all = await feeds.loadFeeds(auth.user);
       const existing = findRezkaFeed(all, item.link);
       if (existing) { setState({ status: 'ready', feed: existing }); return; }
-      await feeds.saveFeed({ title: item.title, type: 'rezka', url: item.link }, 'extended', auth.credentials);
+      await feeds.saveFeed({ title: item.title, type: 'rezka', url: item.link }, 'extended', auth.user);
       setState({ status: 'saved' });
       try {
-        const updated = await feeds.loadFeeds(auth.credentials);
+        const updated = await feeds.loadFeeds(auth.user);
         const created = findRezkaFeed(updated, item.link);
         if (created) setState({ status: 'ready', feed: created });
       } catch { /* The feed was created; keep the success state. */ }

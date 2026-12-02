@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 for (const type of ['rezka', 'rezka:collection']) {
   test(`${type} Keep preserves the selected episode across rounds and reloads`, async ({ page }) => {
@@ -18,9 +19,7 @@ for (const type of ['rezka', 'rezka:collection']) {
       upserted: addEpisode ? [item(15, 5, 'New episode')] : [],
       deleted_ids: [], next_cursor: 'latest', has_more: false,
     } }));
-    await page.addInitScript(() => {
-      localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-    });
+    await mockSession(page);
 
     await page.goto('/reader');
     await expect(page.getByRole('heading', { name: 'Selected episode' })).toBeVisible();

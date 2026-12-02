@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const CREDENTIALS = { username: 'user', password: 'pass' };
+const USER = { id: 1, name: 'user' };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -13,10 +13,11 @@ describe('development API root', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([])));
     const { getAllFeeds } = await import('./feeds');
 
-    await getAllFeeds(CREDENTIALS);
+    await getAllFeeds(USER);
 
     expect(fetch).toHaveBeenCalledWith('/api/v1/list', expect.objectContaining({
-      headers: { Authorization: 'Basic dXNlcjpwYXNz' },
+      credentials: 'same-origin',
+      redirect: 'error',
     }));
   });
 
@@ -24,7 +25,7 @@ describe('development API root', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
     const { deleteFeedById } = await import('./feeds');
 
-    await deleteFeedById(7, CREDENTIALS);
+    await deleteFeedById(7, USER);
 
     expect(fetch).toHaveBeenCalledWith('/api/v1/delete?id=7', expect.objectContaining({
       method: 'DELETE',

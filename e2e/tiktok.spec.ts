@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
@@ -26,9 +27,7 @@ test('TikTok player preference selects preview, controls speed, and reports medi
     await new Promise<void>((resolve) => page.once('close', () => resolve()));
     await route.abort().catch(() => undefined);
   });
-  await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-  });
+  await mockSession(page);
   await page.goto('/reader');
   await expect(page.locator('iframe[src*="tiktok.com/player"]')).toHaveCount(1);
   expect(playbackRequests).toBe(0);
@@ -75,8 +74,8 @@ test('mobile comments open and close while the unavailable preview shows the cre
     comments: [{ id: '1', text: 'Example comment', author: 'Viewer', username: 'viewer', avatarUrl: null }],
     description: null, creatorName: null, creatorAvatarUrl: null,
   } }));
+  await mockSession(page);
   await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
     localStorage.setItem('gkfeed.pluginSettings.tiktok.v1', JSON.stringify({ playbackMode: 'preview' }));
   });
   await page.goto('/reader');

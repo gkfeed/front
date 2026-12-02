@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 const ID = 'UC5TRrMsWLy7flttFTyS-bOA';
 
@@ -9,9 +10,7 @@ test.beforeEach(async ({ page }) => {
     url: 'https://www.youtube.com/@sendependa_dio_games',
     title: 'Channel title', description: null, image: null, video: null, siteName: 'YouTube', type: null, providerData: null,
   } }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-  });
+  await mockSession(page);
 });
 
 for (const tab of ['videos', 'shorts', 'streams']) {

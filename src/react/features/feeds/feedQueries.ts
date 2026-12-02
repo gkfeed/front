@@ -1,22 +1,22 @@
-import type { Credentials, Feed } from '../../types';
+import type { SessionUser, Feed } from '../../types';
 import type { FeedQueryPort } from '../featurePorts';
 
 export function createFeedQueryUseCases(port: FeedQueryPort) {
   async function loadFeeds(
-    credentials: Credentials | null,
+    user: SessionUser | null,
     signal?: AbortSignal,
   ): Promise<Feed[]> {
-    return port.getAllFeeds(credentials, signal);
+    return port.getAllFeeds(user, signal);
   }
 
   async function loadFeed(
     id: number | null,
-    credentials: Credentials | null,
+    user: SessionUser | null,
     signal?: AbortSignal,
   ): Promise<Feed> {
     if (id === null) throw new FeedNotFoundError();
 
-    const feed = await port.getFeedById(id, credentials, signal);
+    const feed = await port.getFeedById(id, user, signal);
     if (!feed) throw new FeedNotFoundError();
     return feed;
   }

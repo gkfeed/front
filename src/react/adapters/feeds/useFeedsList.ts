@@ -8,11 +8,11 @@ import { getRequestErrorMessage } from '../../presentation/requestErrorMessage';
 type Translator = (key: string) => string;
 
 export function useFeedsList(t: Translator) {
-  const { credentials } = useAuth();
+  const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const load = useCallback(
-    (signal: AbortSignal) => feeds.loadFeeds(credentials, signal),
-    [credentials, feeds],
+    (signal: AbortSignal) => feeds.loadFeeds(user, signal),
+    [user, feeds],
   );
   const { result: loadedFeeds = [], error, isLoading, retry } = useAsyncLoad(load);
 

@@ -12,8 +12,8 @@ import { useLivePageModel } from './useLivePageModel';
 vi.mock('../../services/feeds');
 vi.mock('../../services/liveCandidateCatalog');
 vi.mock('../../state/useAuth', () => {
-  const credentials = { username: 'reader', password: 'secret' };
-  return { useAuth: () => ({ credentials }) };
+  const user = { id: 1, name: 'reader' };
+  return { useAuth: () => ({ user }) };
 });
 
 afterEach(() => {

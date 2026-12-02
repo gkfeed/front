@@ -18,8 +18,8 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
   t: TFunction,
   providers: readonly Provider[],
 ) {
-  const { credentials } = useAuth();
-  const username = credentials?.username ?? '';
+  const { user } = useAuth();
+  const username = user?.name ?? '';
   const [candidates, setCandidates] = useState<LiveCandidate[]>([]);
   const candidatesRef = useRef<LiveCandidate[]>([]);
   const [events, setEvents] = useState<Record<string, LiveEvent>>({});
@@ -69,7 +69,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     try {
       if (
         !initialScanRunning.current
-        && credentials
+        && user
         && username
         && Date.now() - lastDiscoveryAtRef.current >= REFRESH_INTERVAL_MS
       ) {
@@ -80,7 +80,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
           const previousNewestItemId = newestItemIdRef.current;
           let previousCount = 0;
           if (fullReconciliation) setScanComplete(false);
-          const items = await getFeedItems(credentials, undefined, signal, (loadedItems) => {
+          const items = await getFeedItems(user, undefined, signal, (loadedItems) => {
             if (signal.aborted) return false;
             const page = loadedItems.slice(previousCount);
             previousCount = loadedItems.length;
@@ -90,7 +90,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
               || !page.some((item) => item.id === previousNewestItemId);
           }, 100);
           if (signal.aborted) return;
-          const activeFeedIds = new Set((await getAllFeeds(credentials, signal)).map((feed) => feed.id));
+          const activeFeedIds = new Set((await getAllFeeds(user, signal)).map((feed) => feed.id));
           if (signal.aborted) return;
           const discovered = catalogCandidates(items, providers);
           const nextCandidates = retainCandidatesFromFeeds(fullReconciliation
@@ -179,11 +179,11 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
         }
       }
     }
-  }, [commitCandidates, credentials, providers, scanComplete, t, username]);
+  }, [commitCandidates, user, providers, scanComplete, t, username]);
   cycleRef.current = runCycle;
 
   useEffect(() => {
-    if (!credentials || !username) return;
+    if (!user || !username) return;
     const controller = new AbortController();
     activeController.current = controller;
     const { signal } = controller;
@@ -255,7 +255,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
       const newestItemId = cached?.newestItemId ?? null;
       let previousCount = 0;
       try {
-        const items = await getFeedItems(credentials, undefined, signal, (loadedItems) => {
+        const items = await getFeedItems(user, undefined, signal, (loadedItems) => {
           if (signal.aborted) return false;
           const page = loadedItems.slice(previousCount);
           previousCount = loadedItems.length;
@@ -269,7 +269,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
           return fullReconciliation || newestItemId === null || !page.some((item) => item.id === newestItemId);
         }, 100);
         if (signal.aborted) return;
-        const activeFeedIds = new Set((await getAllFeeds(credentials, signal)).map((feed) => feed.id));
+        const activeFeedIds = new Set((await getAllFeeds(user, signal)).map((feed) => feed.id));
         if (signal.aborted) return;
         const finalCandidates = retainCandidatesFromFeeds(fullReconciliation
           ? catalogCandidates(items, providers)
@@ -328,7 +328,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [commitCandidates, credentials, providers, setCandidateState, t, username]);
+  }, [commitCandidates, user, providers, setCandidateState, t, username]);
 
   const onPlaybackChange = useCallback((key: string, isOpen: boolean) => {
     if (isOpen) {

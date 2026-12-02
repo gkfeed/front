@@ -10,8 +10,8 @@ import { useLivePageModel } from './useLivePageModel';
 
 vi.mock('../../services/feeds', () => ({ getFeedItems: vi.fn(), getAllFeeds: vi.fn() }));
 vi.mock('../../services/liveCandidateCatalog', () => ({ readLiveCandidateCatalog: vi.fn(), writeLiveCandidateCatalog: vi.fn() }));
-const credentials = { username: 'user', password: 'secret' };
-vi.mock('../../state/useAuth', () => ({ useAuth: () => ({ credentials }) }));
+const user = { id: 1, name: 'user' };
+vi.mock('../../state/useAuth', () => ({ useAuth: () => ({ user }) }));
 const t = ((key: string) => key) as TFunction;
 const item = { id: 100, feedId: 1, link: 'https://example.com/event', title: 'Event', text: '' };
 const candidate: LiveCandidate = { key: 'test:1', providerId: 'test', eventId: '1', deduplicationKey: 'test:1', feedOrder: 0, item };

@@ -10,7 +10,7 @@ import { RezkaFeedAction } from './RezkaFeedAction';
 
 const item = { id: 1, feedId: 3, title: 'Жизнь заново', text: '', link: 'https://hdrezka.me/series/comedy/93395-old-latest.html' };
 const feed = { id: 12, title: 'Жизнь заново', type: 'rezka', url: 'https://rezka.ag/series/comedy/93395-new.html' };
-const auth = { credentials: null } as AuthContextValue;
+const auth = { user: null } as AuthContextValue;
 const setup = (loadFeeds: ReturnType<typeof vi.fn>, saveFeed = vi.fn()) => {
   const services = { feeds: { loadFeeds, saveFeed } } as unknown as FeatureUseCases;
   render(<MemoryRouter><AuthContext value={auth}><FeatureUseCasesContext value={services}><RezkaFeedAction item={item} /></FeatureUseCasesContext></AuthContext></MemoryRouter>);

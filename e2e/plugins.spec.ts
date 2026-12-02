@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 test('protects the standalone settings route', async ({ page }) => {
+  await page.route('**/api/v2/me', (route) => route.fulfill({ status: 401 }));
   await page.goto('/settings');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'Sign in to GKFEED' })).toBeVisible();
@@ -9,8 +11,8 @@ test('protects the standalone settings route', async ({ page }) => {
 test('keeps standalone Settings readable in the dark theme on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
+  await mockSession(page);
   await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
     localStorage.setItem('gkfeed.theme', 'dark');
   });
   await page.goto('/settings');
@@ -39,7 +41,7 @@ test('syncs plugin and Reader preferences across tabs without retaining TikTok c
     image: null, video: null, type: null, siteName: null, providerData: null,
   } }));
   await context.route('https://www.tiktok.com/player/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>Fixture player</p>' }));
-  await context.addInitScript(() => localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' })));
+  await mockSession(context);
   await page.goto('/settings');
   const reader = await context.newPage();
   await reader.setViewportSize({ width: 390, height: 844 });
@@ -72,7 +74,7 @@ test('prunes disabled Live candidates for every account from Settings without sc
     discoveries += 1;
     return route.fulfill({ json: { items: [], next_cursor: '', has_more: false, sync_cursor: 'sync' } });
   });
-  await page.addInitScript(() => localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' })));
+  await mockSession(page);
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   await page.evaluate(async () => {

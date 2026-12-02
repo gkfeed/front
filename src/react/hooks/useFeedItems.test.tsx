@@ -21,7 +21,7 @@ vi.mock('../services/feedItemsCache');
 vi.mock('../services/feeds');
 vi.mock('../services/feedItems');
 
-const CREDENTIALS = { username: 'reader', password: 'secret' };
+const USER = { id: 1, name: 'reader' };
 const REVIEW_PRESENTATION = {
   itemOrder: 'desc', nsfwMode: 'show', hideTikTokItems: false, feedPriorities: {},
 } as const;
@@ -56,10 +56,10 @@ describe('useFeedItems', () => {
       .mockImplementationOnce(() => new Promise((resolve) => { finishFirstPage = resolve; }))
       .mockRejectedValueOnce(new Error('Later change page failed'));
     const { result } = renderHook(() => {
-      const loaded = useFeedItems(CREDENTIALS);
+      const loaded = useFeedItems(USER);
       const session = useReviewSession({
         loadedItems: loaded.loadedItems,
-        username: CREDENTIALS.username,
+        username: USER.name,
         isSyncComplete: loaded.isSyncComplete,
         isSnapshotComplete: loaded.isSnapshotComplete,
         isSyncFailed: loaded.status === 'error',
@@ -93,7 +93,7 @@ describe('useFeedItems', () => {
       finishRevalidation = resolve;
     }));
 
-    const { result } = renderHook(() => useFeedItems(CREDENTIALS));
+    const { result } = renderHook(() => useFeedItems(USER));
 
     await waitFor(() => expect(result.current.loadedItems).toEqual([DELETED_ITEM, CURRENT_ITEM]));
     expect(readFeedItemsCache).toHaveBeenCalledWith('reader');
@@ -109,7 +109,7 @@ describe('useFeedItems', () => {
     vi.mocked(readFeedItemsCache).mockResolvedValue(undefined);
     vi.mocked(getFeedItems).mockResolvedValue([CURRENT_ITEM]);
 
-    const { result } = renderHook(() => useFeedItems(CREDENTIALS));
+    const { result } = renderHook(() => useFeedItems(USER));
     await waitFor(() => expect(result.current.isSyncComplete).toBe(true));
     const initialItems = result.current.loadedItems;
 
@@ -120,7 +120,7 @@ describe('useFeedItems', () => {
 
   it('preserves saved decisions missing from a stale cache until revalidation completes', async () => {
     stubLocalStorage();
-    const key = getReviewStateStorageKey(CREDENTIALS.username);
+    const key = getReviewStateStorageKey(USER.name);
     writeReviewState(key, {
       pendingIds: [CURRENT_ITEM.id], revisitIds: [], keptItemIds: new Set([DELETED_ITEM.id]),
     });
@@ -128,10 +128,10 @@ describe('useFeedItems', () => {
     let finishLoad!: (items: FeedItem[]) => void;
     vi.mocked(getFeedItems).mockImplementation(() => new Promise((resolve) => { finishLoad = resolve; }));
     const { result } = renderHook(() => {
-      const loaded = useFeedItems(CREDENTIALS);
+      const loaded = useFeedItems(USER);
       return useReviewSession({
         loadedItems: loaded.loadedItems,
-        username: CREDENTIALS.username,
+        username: USER.name,
         isSyncComplete: loaded.isSyncComplete,
         isSyncFailed: loaded.status === 'error',
         ...REVIEW_PRESENTATION,
@@ -150,7 +150,7 @@ describe('useFeedItems', () => {
     vi.mocked(readFeedItemsCache).mockResolvedValue(undefined);
     vi.mocked(getFeedItems).mockResolvedValue([CURRENT_ITEM]);
 
-    const { result } = renderHook(() => useFeedItems(CREDENTIALS));
+    const { result } = renderHook(() => useFeedItems(USER));
     await waitFor(() => expect(result.current.isSyncComplete).toBe(true));
     expect(getFeedItems).toHaveBeenCalledOnce();
     expect(interval).toHaveBeenCalledWith(expect.any(Function), 60_000);
@@ -172,13 +172,13 @@ describe('useFeedItems', () => {
       })
     ));
 
-    const { result } = renderHook(() => useFeedItems(CREDENTIALS));
+    const { result } = renderHook(() => useFeedItems(USER));
 
     await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
     expect(result.current.loadedItems).toBeUndefined();
     expect(result.current.isSyncComplete).toBe(false);
     expect(getFeedItems).toHaveBeenCalledWith(
-      CREDENTIALS,
+      USER,
       undefined,
       expect.any(AbortSignal),
       expect.any(Function),
@@ -207,7 +207,7 @@ describe('useFeedItems', () => {
       })
     ));
 
-    const { result } = renderHook(() => useFeedItems(CREDENTIALS));
+    const { result } = renderHook(() => useFeedItems(USER));
     await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
 
     act(() => publishProgress?.([CURRENT_ITEM]));
@@ -226,7 +226,7 @@ describe('useFeedItems', () => {
     vi.mocked(getFeedItems).mockImplementation(() => new Promise<FeedItem[]>((resolve) => {
       finishInitialLoad = resolve;
     }));
-    const { result } = renderHook(() => useFeedItems(CREDENTIALS));
+    const { result } = renderHook(() => useFeedItems(USER));
     await waitFor(() => expect(result.current.loadedItems).toEqual([DELETED_ITEM]));
     expect(result.current.isSyncComplete).toBe(false);
     await act(async () => finishInitialLoad([CURRENT_ITEM]));
@@ -249,7 +249,7 @@ describe('useFeedItems', () => {
     vi.mocked(getFeedItems).mockImplementation(() => new Promise((resolve) => {
       finishLoad = resolve;
     }));
-    const { result } = renderHook(() => useFeedItems(CREDENTIALS));
+    const { result } = renderHook(() => useFeedItems(USER));
     await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
 
     act(result.current.invalidateCache);

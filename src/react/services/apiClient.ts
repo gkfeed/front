@@ -1,14 +1,10 @@
+import type { SessionUser } from '../types';
 import { DEFAULT_REQUEST_TIMEOUT_MS } from '../platform/requestTimeout';
 import {
   requestJson as requestJsonTransport,
   requestResponse,
   type HttpRequestOptions,
 } from './httpRequest';
-
-const DEFAULT_API_ROOT = import.meta.env.DEV
-  ? '/api/v1'
-  : 'https://feed.gws.freemyip.com/api/v1';
-const API_ROOT = `${(import.meta.env.VITE_API_ROOT || DEFAULT_API_ROOT).replace(/\/+$/, '')}/`;
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -24,19 +20,12 @@ export class ApiTimeoutError extends Error {
   }
 }
 
-export const endpoint = (path: string): string => `${API_ROOT}${path}`;
-export const itemsEndpoint = (path: string): string => `${API_ROOT.replace(/\/v1\/$/, '/v2/')}items/${path}`;
+export const endpoint = (path: string): string => `/api/v1/${path}`;
+export const v2Endpoint = (path: string): string => `/api/v2/${path}`;
+export const itemsEndpoint = (path: string): string => v2Endpoint(`items/${path}`);
 
-export function authorization(credentials: { username: string; password: string }): Record<string, string> {
-  const bytes = new TextEncoder().encode(`${credentials.username}:${credentials.password}`);
-  return { Authorization: `Basic ${btoa(String.fromCharCode(...bytes))}` };
-}
-
-export function requireCredentials<T extends { username: string; password: string }>(
-  credentials: T | null,
-): T {
-  if (credentials) return credentials;
-  throw new ApiError('Login required', 401);
+export function requireSessionUser(user: SessionUser | null): void {
+  if (!user) throw new ApiError('Login required', 401);
 }
 
 const apiRequestOptions: HttpRequestOptions = {
@@ -50,7 +39,7 @@ export type ApiRequestOptions = {
 };
 
 export async function request(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
-  return requestResponse(input, init, apiRequestOptions);
+  return requestResponse(input, { ...init, credentials: 'same-origin', redirect: 'error' }, apiRequestOptions);
 }
 
 export async function requestJson(
@@ -58,7 +47,7 @@ export async function requestJson(
   init: RequestInit = {},
   options: ApiRequestOptions = {},
 ): Promise<unknown> {
-  return requestJsonTransport(input, init, {
+  return requestJsonTransport(input, { ...init, credentials: 'same-origin', redirect: 'error' }, {
     ...apiRequestOptions,
     ...options,
   });
@@ -67,15 +56,12 @@ export async function requestJson(
 export async function postJson(
   path: string,
   body: unknown,
-  credentials: { username: string; password: string } | null,
+  user: SessionUser | null,
 ): Promise<void> {
-  const authCredentials = requireCredentials(credentials);
+  requireSessionUser(user);
   await request(endpoint(path), {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...authorization(authCredentials),
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
 }

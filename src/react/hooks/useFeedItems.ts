@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { Credentials, FeedItem } from '../types';
+import type { SessionUser, FeedItem } from '../types';
 import { useFeatureUseCases } from '../state/useFeatureUseCases';
 
 type FeedItemsState = {
@@ -20,7 +20,7 @@ const INITIAL_STATE: FeedItemsState = {
 };
 const POLL_INTERVAL_MS = 60_000;
 
-export function useFeedItems(credentials: Credentials | null) {
+export function useFeedItems(user: SessionUser | null) {
   const { feeds } = useFeatureUseCases();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<FeedItemsState>(INITIAL_STATE);
@@ -35,7 +35,7 @@ export function useFeedItems(credentials: Credentials | null) {
       pending = true;
       setState((current) => ({ ...current, status: 'loading', error: null }));
       try {
-        const items = await feeds.loadFeedItems(credentials, {
+        const items = await feeds.loadFeedItems(user, {
           bypassCache: attempt > 0,
           signal: controller.signal,
           onCached: (cachedItems) => {
@@ -100,7 +100,7 @@ export function useFeedItems(credentials: Credentials | null) {
       document.removeEventListener('visibilitychange', poll);
       window.removeEventListener('focus', poll);
     };
-  }, [attempt, credentials, feeds]);
+  }, [attempt, user, feeds]);
 
   const retry = useCallback(() => {
     setState(INITIAL_STATE);
@@ -108,12 +108,12 @@ export function useFeedItems(credentials: Credentials | null) {
   }, []);
 
   const invalidateCache = useCallback(() => {
-    feeds.invalidateFeedItemsCache(credentials);
-  }, [credentials, feeds]);
+    feeds.invalidateFeedItemsCache(user);
+  }, [user, feeds]);
 
   const removeCachedItem = useCallback((id: number) => {
-    feeds.removeFeedItemFromCache(credentials, id);
-  }, [credentials, feeds]);
+    feeds.removeFeedItemFromCache(user, id);
+  }, [user, feeds]);
 
   return {
     ...state,

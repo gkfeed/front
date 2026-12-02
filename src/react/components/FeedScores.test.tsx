@@ -8,7 +8,7 @@ import { FeedScores } from './FeedScores';
 
 vi.mock('../services/feedRecommendationScores');
 vi.mock('../telemetry/recommendationSubject', () => ({ getRecommendationSubjectId: () => 'reader' }));
-vi.mock('../state/useAuth', () => ({ useAuth: () => ({ credentials: { username: 'reader' } }) }));
+vi.mock('../state/useAuth', () => ({ useAuth: () => ({ user: { id: 1, name: 'reader' } }) }));
 const feeds = [
   { id: 1, title: 'Alpha', type: 'rss', url: 'https://example.com/a' },
   { id: 2, title: 'Beta', type: 'rss', url: 'https://example.com/b' },

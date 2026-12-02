@@ -10,7 +10,7 @@ import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './Read
 
 vi.mock('../services/feeds');
 vi.mock('../state/useAuth', () => {
-  const auth = { credentials: { username: 'reader', password: 'secret' } };
+  const auth = { user: { id: 1, name: 'reader' } };
   return { useAuth: () => auth };
 });
 
@@ -41,7 +41,7 @@ describe('ReaderPage background refresh', () => {
 
     fireEvent.keyDown(window, { key: 'd' });
     expect(await screen.findByText('New story')).toBeTruthy();
-    expect(deleteFeedItemById).toHaveBeenCalledExactlyOnceWith(11, { username: 'reader', password: 'secret' });
+    expect(deleteFeedItemById).toHaveBeenCalledExactlyOnceWith(11, { id: 1, name: 'reader' });
     fireEvent.keyDown(window, { key: 'a' });
     expect(await screen.findByText('Second story')).toBeTruthy();
   });
@@ -66,7 +66,7 @@ describe('ReaderPage background refresh', () => {
       fireEvent.keyDown(window, { key });
       expect(await screen.findByText('You’re all caught up')).toBeTruthy();
       if (key === 'd') {
-        expect(deleteFeedItemById).toHaveBeenCalledExactlyOnceWith(11, { username: 'reader', password: 'secret' });
+        expect(deleteFeedItemById).toHaveBeenCalledExactlyOnceWith(11, { id: 1, name: 'reader' });
       } else {
         expect(deleteFeedItemById).not.toHaveBeenCalled();
       }
@@ -97,6 +97,6 @@ describe('ReaderPage background refresh', () => {
     expect(screen.queryByText('First story')).toBeNull();
     fireEvent.keyDown(window, { key: 'd' });
     expect(await screen.findByText('First story')).toBeTruthy();
-    expect(deleteFeedItemById).toHaveBeenCalledExactlyOnceWith(10, { username: 'reader', password: 'secret' });
+    expect(deleteFeedItemById).toHaveBeenCalledExactlyOnceWith(10, { id: 1, name: 'reader' });
   });
 });

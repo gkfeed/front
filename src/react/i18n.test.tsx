@@ -3,11 +3,16 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LoginPage } from './pages/LoginPage';
 import { AppProviders } from './state/AppProviders';
 import { i18n, resolveLanguage } from './i18n';
+
+vi.mock('./services/auth', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./services/auth')>(),
+  restoreSession: async () => null,
+}));
 
 afterEach(async () => {
   cleanup();
@@ -42,7 +47,7 @@ describe('i18n', () => {
       await i18n.changeLanguage('ru');
     });
     renderLogin();
-    expect(screen.getByRole('heading', { name: 'Вход в GKFEED' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Вход в GKFEED' })).toBeTruthy();
     expect(screen.getByLabelText('Имя пользователя')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Войти' })).toBeTruthy();
 
@@ -51,7 +56,7 @@ describe('i18n', () => {
       await i18n.changeLanguage('en');
     });
     renderLogin();
-    expect(screen.getByRole('heading', { name: 'Sign in to GKFEED' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Sign in to GKFEED' })).toBeTruthy();
     expect(screen.getByLabelText('Username')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
   });

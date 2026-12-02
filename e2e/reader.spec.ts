@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
@@ -33,9 +34,7 @@ test('keeps the current card after a background server deletion until the user a
     deletedIds.push(Number(new URL(route.request().url()).pathname.split('/').at(-1)));
     return route.fulfill({ status: 200, json: {} });
   });
-  await page.addInitScript(() => {
-    window.localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-  });
+  await mockSession(page);
 
   await page.goto('/reader');
   await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
@@ -71,9 +70,7 @@ test('keeps the revisited card when background changes add new pending items', a
     deletedIds.push(Number(new URL(route.request().url()).pathname.split('/').at(-1)));
     return route.fulfill({ status: 200, json: {} });
   });
-  await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-  });
+  await mockSession(page);
 
   await page.goto('/reader');
   await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
@@ -106,12 +103,7 @@ test.describe('Reader item order', () => {
         next_cursor: '', has_more: false, sync_cursor: 'sync',
       },
     }));
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        'gkfeed.credentials',
-        JSON.stringify({ username: 'automation', password: 'secret' }),
-      );
-    });
+    await mockSession(page);
   });
 
   test('switches between newest-first and oldest-first', async ({ page }) => {
@@ -154,12 +146,7 @@ test.describe('Reader deletion recovery', () => {
       deletionAttempts += 1;
       return route.fulfill({ status: 503, json: { error: 'offline' } });
     });
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        'gkfeed.credentials',
-        JSON.stringify({ username: 'automation', password: 'secret' }),
-      );
-    });
+    await mockSession(page);
 
     await page.goto('/reader');
     await page.getByRole('button', { name: 'Delete' }).click();
@@ -201,12 +188,7 @@ test.describe('Reader fullscreen with theater mode', () => {
       contentType: 'image/svg+xml',
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><rect width="1280" height="720" fill="#cba6f7"/></svg>',
     }));
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        'gkfeed.credentials',
-        JSON.stringify({ username: 'automation', password: 'secret' }),
-      );
-    });
+    await mockSession(page);
   });
 
   test('hides the Reader fullscreen control while theater mode is open', async ({ page }) => {
@@ -336,12 +318,7 @@ test.describe('Fullscreen player card flow', () => {
       contentType: 'image/svg+xml',
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#89b4fa"/></svg>',
     }));
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        'gkfeed.credentials',
-        JSON.stringify({ username: 'automation', password: 'secret' }),
-      );
-    });
+    await mockSession(page);
   });
 
   test('keeps a video preview next to its description', async ({ page }) => {
@@ -391,12 +368,7 @@ test.describe('Fullscreen text card flow', () => {
         providerData: null,
       },
     }));
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        'gkfeed.credentials',
-        JSON.stringify({ username: 'automation', password: 'secret' }),
-      );
-    });
+    await mockSession(page);
   });
 
   test('keeps a card without media compact in fullscreen', async ({ page }) => {
@@ -441,9 +413,7 @@ test('keeps the Spotify album title close to the fullscreen player without movin
   const link = 'https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx';
   const title = 'Album preview';
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-  });
+  await mockSession(page);
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
     items: [{ id: 1, feed_id: 1, link, title, text: '' }],
@@ -523,12 +493,7 @@ test.describe('TikTok player on iPad-sized readers', () => {
         creatorAvatarUrl: null,
       },
     }));
-    await page.addInitScript(() => {
-      window.localStorage.setItem(
-        'gkfeed.credentials',
-        JSON.stringify({ username: 'automation', password: 'secret' }),
-      );
-    });
+    await mockSession(page);
   });
 
   test('stays visible in portrait', async ({ page }) => {

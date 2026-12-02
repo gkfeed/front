@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
@@ -73,12 +74,7 @@ test('shows Twitch and HLTV events from the signed-in feed history', async ({ pa
     contentType: 'text/html',
     body: '<!doctype html><title>Twitch chat</title>',
   }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      'gkfeed.credentials',
-      JSON.stringify({ username: 'automation', password: 'secret' }),
-    );
-  });
+  await mockSession(page);
 
   await page.goto('/live');
 

@@ -14,7 +14,7 @@ export type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
 const DETECTION_DELAY_MS = 500;
 
 export function useCreateFeedPageModel() {
-  const { credentials } = useAuth();
+  const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
   const [submitted, setSubmitted] = useState(false);
@@ -94,7 +94,7 @@ export function useCreateFeedPageModel() {
 
     setSaveStatus('saving');
     try {
-      await feeds.saveFeed(feed, 'extended', credentials);
+      await feeds.saveFeed(feed, 'extended', user);
       setFeed(EMPTY_FEED);
       generatedTitle.current = null;
       manualTypeUrl.current = null;

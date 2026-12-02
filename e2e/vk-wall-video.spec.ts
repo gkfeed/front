@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
@@ -30,9 +31,7 @@ test('plays a VK wall video without loading its iframe challenge in Reader fulls
     },
   }));
   await page.route('**/bff/vk-video?**', () => new Promise(() => {}));
-  await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-  });
+  await mockSession(page);
   await page.setViewportSize({ width: 2048, height: 1152 });
   await page.goto('/reader');
   const player = page.locator('.reader-card--vk video');
@@ -71,9 +70,7 @@ test('loads HLS for the reported hockey recording instead of falling back to its
     }
     return new Promise(() => {});
   });
-  await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'automation', password: 'secret' }));
-  });
+  await mockSession(page);
 
   const variantRequest = page.waitForRequest((request) => request.url().endsWith(variant));
   await page.goto('/reader');

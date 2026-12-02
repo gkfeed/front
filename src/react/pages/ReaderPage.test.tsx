@@ -10,7 +10,7 @@ import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './Read
 
 vi.mock('../services/feeds');
 vi.mock('../state/useAuth', () => {
-  const auth = { credentials: { username: 'reader', password: 'secret' } };
+  const auth = { user: { id: 1, name: 'reader' } };
   return { useAuth: () => auth };
 });
 
@@ -365,7 +365,7 @@ describe('ReaderPage', () => {
     fireEvent.keyDown(window, { key: 'd' });
 
     expect(await screen.findByText('Second story')).toBeTruthy();
-    expect(deleteFeedItemById).toHaveBeenCalledWith(11, { username: 'reader', password: 'secret' });
+    expect(deleteFeedItemById).toHaveBeenCalledWith(11, { id: 1, name: 'reader' });
   });
 
   it('does not act on the old arrow shortcuts', async () => {

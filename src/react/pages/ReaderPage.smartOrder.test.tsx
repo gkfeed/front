@@ -17,7 +17,7 @@ import { ReaderPage } from './ReaderPage';
 
 vi.mock('../services/feeds');
 vi.mock('../state/useAuth', () => {
-  const auth = { credentials: { username: 'reader', password: 'secret' } };
+  const auth = { user: { id: 1, name: 'reader' } };
   return { useAuth: () => auth };
 });
 

@@ -1,37 +1,37 @@
 import type { OpenGraphPreview } from '../../../shared/previewContracts';
 import type { FeedTypeSuggestion } from '../../../shared/feedTypeSuggestion';
 import type { YoutubeChannelResolution } from '../../../shared/youtubeChannel';
-import type { Credentials, Feed, FeedInput, FeedItem, FeedLazyInput } from '../types';
+import type { Credentials, SessionUser, Feed, FeedInput, FeedItem, FeedLazyInput } from '../types';
 import type { ItemSnapshot, ItemChangesPage, CachedFeedItems } from '../domain/itemSync';
 
 export type FeedQueryPort = {
-  getAllFeeds: (credentials: Credentials | null, signal?: AbortSignal) => Promise<Feed[]>;
+  getAllFeeds: (user: SessionUser | null, signal?: AbortSignal) => Promise<Feed[]>;
   getFeedById: (
     id: number,
-    credentials: Credentials | null,
+    user: SessionUser | null,
     signal?: AbortSignal,
   ) => Promise<Feed | undefined>;
 };
 
 export type FeedItemsPort = {
   syncFeedItems: (
-    credentials: Credentials | null,
+    user: SessionUser | null,
     signal?: AbortSignal,
     onProgress?: (items: FeedItem[]) => boolean | void,
     initialPageSize?: number,
   ) => Promise<ItemSnapshot>;
   getFeedItemChanges: (
-    credentials: Credentials | null,
+    user: SessionUser | null,
     cursor: string,
     signal?: AbortSignal,
   ) => Promise<ItemChangesPage>;
 };
 
 export type FeedCommandPort = {
-  deleteFeedItemById: (id: number, credentials: Credentials | null) => Promise<void>;
-  deleteFeedById: (id: number, credentials: Credentials | null) => Promise<void>;
-  createFeed: (feed: FeedInput, credentials: Credentials | null) => Promise<void>;
-  createFeedFromUrl: (feed: FeedLazyInput, credentials: Credentials | null) => Promise<void>;
+  deleteFeedItemById: (id: number, user: SessionUser | null) => Promise<void>;
+  deleteFeedById: (id: number, user: SessionUser | null) => Promise<void>;
+  createFeed: (feed: FeedInput, user: SessionUser | null) => Promise<void>;
+  createFeedFromUrl: (feed: FeedLazyInput, user: SessionUser | null) => Promise<void>;
 };
 
 export type FeedMetadataPort = {
@@ -55,7 +55,7 @@ export type FeedItemsCachePort = {
 
 export type LiveApplicationPort = {
   getLiveTwitchItems: (
-    credentials: Credentials | null,
+    user: SessionUser | null,
     signal?: AbortSignal,
   ) => Promise<FeedItem[]>;
 };
@@ -65,8 +65,11 @@ export type LiveUseCases = {
 };
 
 export type AuthApplicationPort = {
-  validateCredentials: (credentials: Credentials, signal?: AbortSignal) => Promise<void>;
-  isAuthenticationError: (error: unknown) => boolean;
+  restoreSession: (signal: AbortSignal) => Promise<SessionUser | null>;
+  loginWithPassword: (credentials: Credentials, signal: AbortSignal) => Promise<SessionUser>;
+  loginWithPasskey: (signal: AbortSignal) => Promise<SessionUser>;
+  logoutSession: (signal: AbortSignal) => Promise<void>;
+  canUsePasskey: () => boolean;
 };
 
 export type { TikTokComment, TikTokCommentsPreview } from '../../../shared/tiktokContracts';

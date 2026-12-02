@@ -1,15 +1,16 @@
 import { createContext } from 'react';
-
-import type { Credentials } from '../types';
+import type { Credentials, SessionUser } from '../types';
 
 export type AuthStatus = 'checking' | 'authenticated' | 'anonymous' | 'restore-error';
 
 export interface AuthContextValue {
-  credentials: Credentials | null;
+  user: SessionUser | null;
   status: AuthStatus;
   authenticate: (credentials: Credentials) => Promise<void>;
+  authenticateWithPasskey: () => Promise<void>;
+  canUsePasskey: boolean;
   retryRestore: () => Promise<boolean>;
-  clearCredentials: () => void;
+  logout: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

@@ -1,6 +1,5 @@
 import { createFeedUseCases } from '../features/feeds/feedUseCases';
-import { createAuthUseCases } from '../features/auth/authUseCaseFactory';
-import type { LiveUseCases } from '../features/featurePorts';
+import type { AuthApplicationPort, LiveUseCases } from '../features/featurePorts';
 import { createPreviewUseCases } from '../features/preview/previewUseCases';
 import {
   createFeed as createFeedRequest,
@@ -12,8 +11,7 @@ import {
   getFeedItems,
 } from '../services/feeds';
 import { getFeedItemChanges } from '../services/feedItems';
-import { validateCredentials } from '../services/auth';
-import { isAuthenticationError } from '../domain/requestError';
+import * as auth from '../services/auth';
 import { loadRemotePreview as loadRemotePreviewRequest, reprioritizeRemotePreview, getCachedRemotePreview } from '../services/remotePreview';
 import { getOpenGraphPreview } from '../services/openGraph';
 import { getFeedTypeSuggestion } from '../services/feedTypeSuggestion';
@@ -34,20 +32,15 @@ import {
 
 export function createFeatureComposition() {
   return {
-    auth: createAuthUseCases({
-      isAuthenticationError,
-      validateCredentials: (credentials, signal) => signal === undefined
-        ? validateCredentials(credentials)
-        : validateCredentials(credentials, signal),
-    }),
+    auth: auth satisfies AuthApplicationPort,
     feeds: createFeedUseCases({
       queryPort: {
         getAllFeeds,
         getFeedById,
       },
       itemsPort: {
-        syncFeedItems: async (credentials, signal, onProgress, initialPageSize) => {
-          const items = await getFeedItems(credentials, undefined, signal, onProgress, initialPageSize);
+        syncFeedItems: async (user, signal, onProgress, initialPageSize) => {
+          const items = await getFeedItems(user, undefined, signal, onProgress, initialPageSize);
           return { items, cursor: items.syncCursor ?? '' };
         },
         getFeedItemChanges,

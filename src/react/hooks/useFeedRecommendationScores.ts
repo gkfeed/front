@@ -7,8 +7,8 @@ import { getRecommendationSubjectId } from '../telemetry/recommendationSubject';
 import { useAsyncResource } from './useAsyncResource';
 
 export function useFeedRecommendationScores(enabled = true) {
-  const { credentials } = useAuth();
-  const username = credentials?.username;
+  const { user } = useAuth();
+  const username = user?.name;
   const load = useCallback((signal: AbortSignal) => {
     if (!username) throw new Error('Missing score subject');
     return getFeedRecommendationScores(getRecommendationSubjectId(username), signal);
