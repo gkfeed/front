@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import {
   EMPTY_FEED,
+  getBoostyAuthorName,
   getFeedCreatorFields,
   isFeedFieldValid,
   isValidFeedUrl,
@@ -42,6 +43,7 @@ export function useCreateFeedPageModel() {
     setFeed((current) => ({
       ...current,
       [field]: value,
+      ...(field === 'url' && getBoostyAuthorName(value) ? { type: 'boosty' } : {}),
       ...(clearGeneratedTitle ? { title: '' } : {}),
     }));
     setSaveStatus('idle');

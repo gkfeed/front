@@ -74,6 +74,32 @@ describe('feed creator domain', () => {
   });
 
   it.each([
+    ['https://boosty.to/2hidden', '2hidden'],
+    ['http://www.BOOSTY.to/A-b_c.d/?ref=share#top', 'A-b_c.d'],
+  ])('recognizes Boosty author URLs: %s', (url, author) => {
+    expect(inferFeedSourceFromLazyUrl(url)).toEqual({ type: 'boosty', url });
+    expect(isFeedFieldValid({ ...EMPTY_FEED, type: 'boosty', url }, 'url')).toBe(true);
+    expect(inferFeedTitleFromUrl(url)).toBe(author);
+  });
+
+  it.each([
+    'https://boosty.to/',
+    'https://boosty.to/2hidden/posts/447585f3-52b5-48ac-9f19-e3ed386375a3',
+    'https://boosty.to/other/../2hidden',
+    'https://boosty.to/2hidden//',
+    'https://boosty.to/%32hidden',
+    'https://boosty.to/.hidden',
+    'https://boosty.to.example.org/2hidden',
+    'https://api.boosty.to/2hidden',
+    'https://user:pass@boosty.to/2hidden',
+    'https://boosty.to:443/2hidden',
+    'ftp://boosty.to/2hidden',
+  ])('does not accept %s as a Boosty author URL', (url) => {
+    expect(inferFeedSourceFromLazyUrl(url)).toBeNull();
+    expect(isFeedFieldValid({ ...EMPTY_FEED, type: 'boosty', url }, 'url')).toBe(false);
+  });
+
+  it.each([
     'https://soundcloud.com/vgetnyl',
     'https://www.soundcloud.com/vgetnyl/tracks/?ref=share',
   ])('recognizes SoundCloud profile URLs: %s', (url) => {

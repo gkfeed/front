@@ -182,6 +182,28 @@ describe('CreateFeedPage', () => {
     expect(create).toHaveBeenCalledWith({ title: 'synthlove', type: 'soundcloud', url }, null);
   });
 
+  it('rejects a Boosty post URL and detects a corrected author URL before an immediate submit', async () => {
+    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    const urlField = screen.getByLabelText('URL');
+    const addFeed = screen.getByRole('button', { name: 'Add feed' });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Hidden videos' } });
+    fireEvent.change(urlField, { target: { value: 'https://boosty.to/2hidden/posts/447585f3-52b5-48ac-9f19-e3ed386375a3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Type Web' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Boosty' }));
+    fireEvent.click(addFeed);
+
+    expect(screen.getByRole('alert').textContent).toBe('Enter a Boosty author page URL, such as https://boosty.to/2hidden.');
+    expect(create).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Type Boosty' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Web' }));
+    const url = 'https://boosty.to/2hidden';
+    fireEvent.change(urlField, { target: { value: url } });
+    fireEvent.click(addFeed);
+    expect(await screen.findByText('Feed source saved.')).toBeTruthy();
+    expect(create).toHaveBeenCalledWith({ title: 'Hidden videos', type: 'boosty', url }, null);
+  });
+
   it('does not replace a title entered by the user', async () => {
     detectType.mockResolvedValueOnce({ type: 'twitch', confidence: 0.91 });
     getPreview.mockResolvedValueOnce(preview('Generated channel name'));

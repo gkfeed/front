@@ -101,6 +101,7 @@ const ru = {
     titlePlaceholder: 'Обновления продукта',
     validUrl: 'Введите корректный URL ленты.',
     validSoundCloudUrl: 'Укажите URL профиля SoundCloud или его страницы /tracks.',
+    validBoostyUrl: 'Укажите ссылку на страницу автора Boosty, например https://boosty.to/2hidden.',
     titleRequired: 'Введите название ленты.',
     typeRequired: 'Выберите тип ленты.',
     detectingType: 'Определение...',
