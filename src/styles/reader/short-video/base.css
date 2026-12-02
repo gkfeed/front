@@ -65,7 +65,7 @@
 
 .reader__item .reader-card__preview--short-video {
   /* Resolve the 9:16 width first so Safari does not collapse the auto-sized grid track. */
-  width: calc(56.25dvh - 123.75px);
+  width: var(--reader-short-video-width, calc((100dvh - 220px) * 9 / 16));
   max-width: 100%;
   height: auto;
 }
@@ -78,6 +78,15 @@
 
 .reader-card.reader-card--instagram-photo {
   grid-template-columns: minmax(0, auto);
+}
+
+@media (min-width: 641px) {
+  .reader__item .reader-card.reader-card--instagram-photo {
+    display: grid;
+    width: 100%;
+    align-self: center;
+    place-items: center;
+  }
 }
 
 .reader-card__media-stack {
