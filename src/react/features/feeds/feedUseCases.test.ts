@@ -316,6 +316,16 @@ describe('feed use cases', () => {
     expect(ports.metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
   });
 
+  it('creates SoundCloud from a tracks URL even if profile metadata is unavailable', async () => {
+    const ports = createPorts();
+    vi.mocked(ports.metadataPort.getOpenGraphPreview).mockRejectedValue(new Error('unavailable'));
+    const url = 'https://soundcloud.com/vgetnyl/tracks';
+    await createFeedUseCases(ports).saveFeed({ title: '', type: 'web', url }, 'lazy', user);
+
+    expect(ports.commandPort.createFeed).toHaveBeenCalledWith({ title: 'vgetnyl', type: 'soundcloud', url }, user);
+    expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
+  });
+
   it.each(['lazy', 'extended'] as const)('resolves handle URLs before %s creation and preserves tabs', async (mode) => {
     for (const tab of ['', '/videos', '/shorts', '/streams']) {
       const ports = createPorts(createOpenGraphPreview('Channel title'));

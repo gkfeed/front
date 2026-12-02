@@ -7,6 +7,21 @@ import { getArticlePreview, getPreview, item } from './FeedItemCard.component.te
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard remote and feed previews', () => {
+  it.each([null, 'https://example.com/cover.jpg'])('shows a SoundCloud track description and permalink with cover %s', async (image) => {
+    const link = 'https://soundcloud.com/vgetnyl/ivycraft-tajp-trek';
+    const title = 'Ivycraft';
+    const text = 'Track description from the feed.';
+    getPreview.mockResolvedValue({
+      url: link, title, description: null, image, video: null, siteName: 'SoundCloud', type: 'music.song', providerData: null,
+    });
+
+    render(<FeedItemCard item={{ ...item, link, title, text }} />);
+
+    const heading = await screen.findByRole('heading', { name: title });
+    expect(within(heading).getByRole('link').getAttribute('href')).toBe(link);
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
   it('opens an article preview inside the site when its cover is clicked', async () => {
     getPreview.mockResolvedValue({
       url: 'https://trashbox.ru/link/cloudflare-os',

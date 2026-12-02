@@ -163,6 +163,25 @@ describe('CreateFeedPage', () => {
     expect(await screen.findByRole('button', { name: 'Type Liveball' })).toBeTruthy();
   });
 
+  it('lets the user select SoundCloud and requires a profile URL before saving', async () => {
+    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'synthlove' } });
+    const urlField = screen.getByLabelText('URL');
+    fireEvent.change(urlField, { target: { value: 'https://soundcloud.com/vgetnyl/ivycraft-tajp-trek' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Type Web' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'SoundCloud' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
+
+    expect(screen.getByRole('alert').textContent).toBe('Enter a SoundCloud profile URL or its /tracks page.');
+    expect(create).not.toHaveBeenCalled();
+
+    const url = 'https://soundcloud.com/vgetnyl';
+    fireEvent.change(urlField, { target: { value: url } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
+    expect(await screen.findByText('Feed source saved.')).toBeTruthy();
+    expect(create).toHaveBeenCalledWith({ title: 'synthlove', type: 'soundcloud', url }, null);
+  });
+
   it('does not replace a title entered by the user', async () => {
     detectType.mockResolvedValueOnce({ type: 'twitch', confidence: 0.91 });
     getPreview.mockResolvedValueOnce(preview('Generated channel name'));
