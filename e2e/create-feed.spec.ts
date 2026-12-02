@@ -65,3 +65,27 @@ test('keeps the form after failed resolution and saves a corrected permanent URL
   expect(resolutions).toBe(1);
   expect(saved).toEqual([{ title: 'My games', type: 'yt', url: permanent }]);
 });
+
+test('detects a SoundCloud tracks URL and saves it without calling the remote detector', async ({ page }) => {
+  const url = 'https://soundcloud.com/vgetnyl/tracks';
+  const saved: unknown[] = [];
+  let detectionRequests = 0;
+  await page.route('**/bff/feed-type?**', (route) => {
+    detectionRequests += 1;
+    return route.fulfill({ status: 503 });
+  });
+  await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 502 }));
+  await page.route('**/api/v1/add', async (route) => {
+    saved.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, body: '' });
+  });
+
+  await page.goto('/create');
+  await page.getByLabel('URL', { exact: true }).fill(url);
+  await expect(page.getByRole('button', { name: 'Type SoundCloud' })).toBeVisible();
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('vgetnyl');
+  await page.getByRole('button', { name: 'Add feed' }).click();
+  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  expect(saved).toEqual([{ title: 'vgetnyl', type: 'soundcloud', url }]);
+  expect(detectionRequests).toBe(0);
+});

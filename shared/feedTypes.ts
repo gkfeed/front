@@ -19,6 +19,7 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'ranobe.me', label: 'Ranobe.me', display: 'initials', description: 'A Ranobe.me light novel source.' },
   { value: 'author.today', label: 'Author.Today', display: 'initials', description: 'An Author.Today author or book source.' },
   { value: 'spoti', label: 'Spotify artist', display: 'initials', description: 'A Spotify artist feed.' },
+  { value: 'soundcloud', label: 'SoundCloud', display: 'icon', description: 'Public uploads from a profile at soundcloud.com/<username> or soundcloud.com/<username>/tracks.' },
   { value: 'rezka', label: 'Rezka', display: 'initials', description: 'A Rezka movie or TV source.' },
   { value: 'inst', label: 'Instagram', display: 'icon', description: 'An Instagram profile or posts feed.' },
   { value: 'stories', label: 'Instagram stories', display: 'icon', description: 'An Instagram stories feed.' },

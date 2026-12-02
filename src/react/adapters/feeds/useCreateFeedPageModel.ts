@@ -4,6 +4,7 @@ import {
   EMPTY_FEED,
   getFeedCreatorFields,
   isFeedFieldValid,
+  isValidFeedUrl,
   type FeedTypeDetectionStatus,
 } from '../../domain/feedCreator';
 import { useAuth } from '../../state/useAuth';
@@ -48,9 +49,9 @@ export function useCreateFeedPageModel() {
   }
 
   useEffect(() => {
-    if (!isFeedFieldValid(feed, 'url')) return;
-    const controller = new AbortController();
     const url = feed.url.trim();
+    if (!isValidFeedUrl(url)) return;
+    const controller = new AbortController();
     const title = feed.title.trim();
     const timeoutId = window.setTimeout(() => {
       if (manualTypeUrl.current !== url) {

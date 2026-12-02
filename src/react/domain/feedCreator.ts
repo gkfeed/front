@@ -59,7 +59,9 @@ export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boole
   const value = feed[field].trim();
   if (!value) return false;
 
-  return field === 'url' ? isValidFeedUrl(value) : true;
+  if (field !== 'url') return true;
+  if (feed.type === 'soundcloud') return getSoundCloudProfileName(value) !== null;
+  return isValidFeedUrl(value);
 }
 
 export function trimFeed(feed: FeedInput): FeedInput {
@@ -80,6 +82,7 @@ export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type
   const url = normalizeLazyFeedUrl(value);
 
   if (parseYoutubeChannelUrl(url)?.channelId) return { type: 'yt', url };
+  if (getSoundCloudProfileName(url)) return { type: 'soundcloud', url };
   try {
     const parsed = new URL(url);
     if (VALID_URL_PROTOCOLS.has(parsed.protocol) && parsed.hostname.toLowerCase() === 't.me'
@@ -100,8 +103,8 @@ export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type
 }
 
 export function inferFeedTitleFromUrl(value: string): string | null {
-  const instagramTitle = inferInstagramFeedTitleFromUrl(value);
-  if (instagramTitle) return instagramTitle;
+  const profileName = inferInstagramFeedTitleFromUrl(value) ?? getSoundCloudProfileName(value);
+  if (profileName) return profileName;
 
   try {
     const url = new URL(value);
@@ -111,6 +114,21 @@ export function inferFeedTitleFromUrl(value: string): string | null {
       : normalizeHostname(url.hostname).split('.')[0];
     const title = rawTitle.replace(/[-_]+/g, ' ').trim();
     return title ? title.charAt(0).toUpperCase() + title.slice(1) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getSoundCloudProfileName(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (!VALID_URL_PROTOCOLS.has(url.protocol)
+      || normalizeHostname(url.hostname) !== 'soundcloud.com'
+      || url.username
+      || url.password
+      || url.port) return null;
+
+    return url.pathname.match(/^\/([\w-]+)(?:\/tracks)?\/?$/)?.[1] ?? null;
   } catch {
     return null;
   }
@@ -149,7 +167,7 @@ export function normalizeInstagramFeedUrl(value: string): string {
   return url.href;
 }
 
-function isValidFeedUrl(value: string): boolean {
+export function isValidFeedUrl(value: string): boolean {
   try {
     return VALID_URL_PROTOCOLS.has(new URL(value).protocol);
   } catch {

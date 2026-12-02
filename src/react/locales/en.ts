@@ -92,6 +92,7 @@ const en = {
     url: 'URL',
     titlePlaceholder: 'Product updates',
     validUrl: 'Enter a valid feed URL.',
+    validSoundCloudUrl: 'Enter a SoundCloud profile URL or its /tracks page.',
     titleRequired: 'Enter a feed title.',
     typeRequired: 'Select a feed type.',
     detectingType: 'Detecting...',

@@ -73,6 +73,26 @@ describe('feed creator domain', () => {
     expect(inferFeedSourceFromLazyUrl(url)).toBeNull();
   });
 
+  it.each([
+    'https://soundcloud.com/vgetnyl',
+    'https://www.soundcloud.com/vgetnyl/tracks/?ref=share',
+  ])('recognizes SoundCloud profile URLs: %s', (url) => {
+    expect(inferFeedSourceFromLazyUrl(url)).toEqual({ type: 'soundcloud', url });
+    expect(isFeedFieldValid({ ...EMPTY_FEED, type: 'soundcloud', url }, 'url')).toBe(true);
+    expect(inferFeedTitleFromUrl(url)).toBe('vgetnyl');
+  });
+
+  it.each([
+    'https://soundcloud.com/',
+    'https://soundcloud.com/vgetnyl/ivycraft-tajp-trek',
+    'https://soundcloud.com/vgetnyl/sets/playlist',
+    'https://soundcloud.com.example.org/vgetnyl',
+    'https://user:pass@soundcloud.com/vgetnyl',
+  ])('does not accept %s as a SoundCloud profile', (url) => {
+    expect(inferFeedSourceFromLazyUrl(url)).toBeNull();
+    expect(isFeedFieldValid({ ...EMPTY_FEED, type: 'soundcloud', url }, 'url')).toBe(false);
+  });
+
   it('uses the Instagram profile username as its title', () => {
     const url = 'https://www.instagram.com/katya.marfaknchov?stkn=ZmJ1bHY0bWZ6eXh2';
 

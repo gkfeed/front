@@ -100,6 +100,7 @@ const ru = {
     url: 'URL',
     titlePlaceholder: 'Обновления продукта',
     validUrl: 'Введите корректный URL ленты.',
+    validSoundCloudUrl: 'Укажите URL профиля SoundCloud или его страницы /tracks.',
     titleRequired: 'Введите название ленты.',
     typeRequired: 'Выберите тип ленты.',
     detectingType: 'Определение...',

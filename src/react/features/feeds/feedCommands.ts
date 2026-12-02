@@ -1,5 +1,6 @@
 import type { SessionUser, FeedInput } from '../../types';
 import {
+  getSoundCloudProfileName,
   inferFeedSourceFromLazyUrl,
   inferFeedTitleFromUrl,
   inferInstagramFeedTitleFromUrl,
@@ -9,6 +10,7 @@ import {
   type FeedCreatorMode,
 } from '../../domain/feedCreator';
 import type { FeedCommandPort, FeedMetadataPort, FeedQueryPort } from '../featurePorts';
+import type { FeedTypeSuggestion } from '../../../../shared/feedTypeSuggestion';
 import { parseYoutubeChannelUrl, permanentYoutubeChannelUrl } from '../../../../shared/youtubeChannel';
 
 export function createFeedCommandUseCases(
@@ -16,7 +18,11 @@ export function createFeedCommandUseCases(
   metadataPort: FeedMetadataPort,
   queryPort: FeedQueryPort,
 ) {
-  const suggestFeedType = metadataPort.getFeedTypeSuggestion;
+  async function suggestFeedType(url: string, title: string, signal?: AbortSignal): Promise<FeedTypeSuggestion> {
+    if (getSoundCloudProfileName(url)) return { type: 'soundcloud', confidence: 1 };
+    return metadataPort.getFeedTypeSuggestion(url, title, signal);
+  }
+
   async function suggestFeedTitle(url: string, signal?: AbortSignal): Promise<string | null> {
     const instagramTitle = inferInstagramFeedTitleFromUrl(url);
     if (instagramTitle) return instagramTitle;
@@ -85,9 +91,10 @@ export function createFeedCommandUseCases(
       return;
     }
 
-    if (inferredSource.type === 'telegram') {
-      const title = await suggestFeedTitle(inferredSource.url);
-      await port.createFeed({ ...inferredSource, title: title || 'Telegram' }, user);
+    if (inferredSource.type === 'telegram' || inferredSource.type === 'soundcloud') {
+      const title = await suggestFeedTitle(inferredSource.url)
+        || (inferredSource.type === 'telegram' ? 'Telegram' : 'SoundCloud');
+      await port.createFeed({ ...inferredSource, title }, user);
       return;
     }
 

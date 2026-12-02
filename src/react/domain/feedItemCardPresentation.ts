@@ -89,7 +89,9 @@ function resolveMetadata({
   const loading = getFeedItemProviderLoadingRules(provider);
   const isHltv = loading.metadata === 'hltv';
   const hltvSnapshot = getHltvSnapshot(remotePreview.openGraphPreview?.providerData);
-  const description = loading.description === 'vk'
+  const showsFeedDescription = loading.description === 'vk'
+    || (provider === 'generic' && providerView.hostname === 'soundcloud.com');
+  const description = showsFeedDescription
     ? getFeedItemDescription(item.text, item.title)
     : provider === 'rezka'
       ? remotePreview.openGraphPreview?.description || getFeedItemDescription(item.text, item.title)
