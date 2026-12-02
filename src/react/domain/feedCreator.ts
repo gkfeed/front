@@ -77,6 +77,13 @@ export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type
 
   try {
     const parsedUrl = new URL(url);
+    if (parsedUrl.origin === 'https://store.steampowered.com'
+      && !parsedUrl.username && !parsedUrl.password
+      && /^\/wishlist\/profiles\/[0-9]{17}\/?$/.test(parsedUrl.pathname)
+      && parsedUrl.searchParams.has('st')) {
+      return { type: 'steam:wishlist', url };
+    }
+
     if (normalizeHostname(parsedUrl.hostname) !== 'youtube.com') return null;
 
     const channelId = parsedUrl.pathname.match(/^\/channel\/([^/]+)\/?$/)?.[1];

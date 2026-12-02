@@ -53,7 +53,7 @@ const en = {
     title: 'Title',
     type: 'Type',
     url: 'URL',
-    steamWishlistHint: 'In Steam privacy settings, set "Game details" to "Public". gkfeed needs this setting to read your wishlist, even if your profile is public.',
+    steamWishlistHint: 'Open your Steam wishlist, select Share, and paste the full link. You can keep your wishlist private.',
     titlePlaceholder: 'Product updates',
     validUrl: 'Enter a valid feed URL.',
     titleRequired: 'Enter a feed title.',

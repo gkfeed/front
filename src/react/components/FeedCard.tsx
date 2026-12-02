@@ -9,6 +9,7 @@ import { getFeedIcon } from './feedIcons';
 function FeedContent({ feed, actionCopyKey }: { feed: Feed; actionCopyKey: 'feed.openDetails' | 'feed.details' }) {
   const { t } = useTranslation();
   const feedIcon = getFeedIcon(feed);
+  const displayUrl = feed.type === 'steam:wishlist' ? feed.url.split('?')[0] : feed.url;
   return (
     <>
       <span
@@ -24,7 +25,7 @@ function FeedContent({ feed, actionCopyKey }: { feed: Feed; actionCopyKey: 'feed
         <strong className="feed__title">{feed.title}</strong>
         <span className="feed__meta"><span className="feed__id">#{feed.id}</span></span>
       </span>
-      <span className="feed__url">{feed.url}</span>
+      <span className="feed__url">{displayUrl}</span>
       <span className="feed__action">
         <span className="feed__action-copy">{t(actionCopyKey)}</span>
         <span className="feed__action-hint">{t('feed.sourceRecord')}</span>

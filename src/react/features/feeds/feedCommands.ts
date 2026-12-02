@@ -35,6 +35,11 @@ export function createFeedCommandUseCases(
       return;
     }
 
+    if (inferredSource.type === 'steam:wishlist') {
+      await port.createFeed({ ...inferredSource, title: 'Steam Wishlist' }, credentials);
+      return;
+    }
+
     const metadata = await metadataPort.getOpenGraphPreview(inferredSource.url);
     const title = metadata.title?.trim();
     if (!title) throw new Error('YouTube channel title is unavailable');
