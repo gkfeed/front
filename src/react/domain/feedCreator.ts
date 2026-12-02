@@ -50,6 +50,7 @@ const INSTAGRAM_RESERVED_PATHS = new Set([
   'tv',
 ]);
 const INSTAGRAM_USERNAME = /^[a-z0-9._]{1,30}$/i;
+const RUTUBE_CHANNEL_PATH = /^(?:channel\/(\d+)(?:\/videos)?|video\/person\/(\d+)|u\/([\w-]+)(?:\/videos)?)$/;
 
 export function getFeedCreatorFields(mode: FeedCreatorMode): readonly FeedCreatorFieldConfig[] {
   return FEED_CREATOR_FIELDS[mode];
@@ -59,7 +60,8 @@ export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boole
   const value = feed[field].trim();
   if (!value) return false;
 
-  return field === 'url' ? isValidFeedUrl(value) : true;
+  if (field !== 'url') return true;
+  return feed.type.trim() === 'rutube' ? parseRutubeChannelUrl(value) !== null : isValidFeedUrl(value);
 }
 
 export function trimFeed(feed: FeedInput): FeedInput {
@@ -76,10 +78,27 @@ export function normalizeLazyFeedUrl(value: string): string {
   return channel?.channelId ? permanentYoutubeChannelUrl(channel.channelId, channel.tab) : trimmed;
 }
 
+export function parseRutubeChannelUrl(value: string): { url: string; locator: string } | null {
+  try {
+    const url = new URL(value);
+    if (!VALID_URL_PROTOCOLS.has(url.protocol)
+      || normalizeHostname(url.hostname) !== 'rutube.ru'
+      || url.username || url.password || url.port) return null;
+
+    const path = url.pathname.replace(/^\/+|\/+$/g, '');
+    const match = RUTUBE_CHANNEL_PATH.exec(path);
+    return match ? { url: url.href, locator: match[1] ?? match[2] ?? match[3] } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type' | 'url'> | null {
   const url = normalizeLazyFeedUrl(value);
 
   if (parseYoutubeChannelUrl(url)?.channelId) return { type: 'yt', url };
+  const rutubeChannel = parseRutubeChannelUrl(url);
+  if (rutubeChannel) return { type: 'rutube', url: rutubeChannel.url };
   try {
     const parsed = new URL(url);
     if (VALID_URL_PROTOCOLS.has(parsed.protocol) && parsed.hostname.toLowerCase() === 't.me'
@@ -102,6 +121,8 @@ export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type
 export function inferFeedTitleFromUrl(value: string): string | null {
   const instagramTitle = inferInstagramFeedTitleFromUrl(value);
   if (instagramTitle) return instagramTitle;
+  const rutubeChannel = parseRutubeChannelUrl(value);
+  if (rutubeChannel) return `RuTube ${rutubeChannel.locator}`;
 
   try {
     const url = new URL(value);

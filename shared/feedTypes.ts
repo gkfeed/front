@@ -16,6 +16,7 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'reddit', label: 'Reddit', display: 'initials', description: 'A Reddit community or user feed.' },
   { value: 'vk', label: 'VK', display: 'initials', description: 'A VK community, profile or video source.' },
   { value: 'yt', label: 'YouTube', display: 'icon', description: 'A YouTube channel or creator feed.' },
+  { value: 'rutube', label: 'RuTube', display: 'icon', description: 'A public channel at rutube.ru/channel/<id>/, /video/person/<id>/ or /u/<slug>/. Channel and slug URLs can end with /videos/.' },
   { value: 'ranobe.me', label: 'Ranobe.me', display: 'initials', description: 'A Ranobe.me light novel source.' },
   { value: 'author.today', label: 'Author.Today', display: 'initials', description: 'An Author.Today author or book source.' },
   { value: 'spoti', label: 'Spotify artist', display: 'initials', description: 'A Spotify artist feed.' },

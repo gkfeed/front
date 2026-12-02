@@ -5,6 +5,7 @@ import {
   inferInstagramFeedTitleFromUrl,
   normalizeInstagramFeedUrl,
   normalizeLazyFeedUrl,
+  parseRutubeChannelUrl,
   trimFeed,
   type FeedCreatorMode,
 } from '../../domain/feedCreator';
@@ -43,6 +44,11 @@ export function createFeedCommandUseCases(
     user: SessionUser | null,
   ): Promise<void> {
     const normalizedFeed = trimFeed(feed);
+    if (mode === 'extended' && normalizedFeed.type === 'rutube') {
+      const channel = parseRutubeChannelUrl(normalizedFeed.url);
+      if (!channel) throw new Error('Invalid RuTube channel URL');
+      normalizedFeed.url = channel.url;
+    }
     const youtubeChannel = parseYoutubeChannelUrl(normalizedFeed.url);
     if (youtubeChannel) {
       normalizedFeed.url = youtubeChannel.channelId
@@ -85,9 +91,10 @@ export function createFeedCommandUseCases(
       return;
     }
 
-    if (inferredSource.type === 'telegram') {
-      const title = await suggestFeedTitle(inferredSource.url);
-      await port.createFeed({ ...inferredSource, title: title || 'Telegram' }, user);
+    if (inferredSource.type === 'rutube' || inferredSource.type === 'telegram') {
+      const fallbackTitle = inferredSource.type === 'rutube' ? 'RuTube' : 'Telegram';
+      const title = await suggestFeedTitle(inferredSource.url) || fallbackTitle;
+      await port.createFeed({ ...inferredSource, title }, user);
       return;
     }
 
