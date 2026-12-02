@@ -1,107 +1,43 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
-import {
-  EMPTY_FEED,
-  getFeedCreatorFields,
-  isFeedFieldValid,
-  type FeedTypeDetectionStatus,
-} from '../../domain/feedCreator';
+import { EMPTY_FEED, FEED_CREATOR_FIELDS, isFeedFieldValid } from '../../domain/feedCreator';
 import { useAuth } from '../../state/useAuth';
 import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 import type { FeedInput } from '../../types';
+import { getObjectProperty } from '../../unknownObject';
 
-export type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
-const DETECTION_DELAY_MS = 500;
+type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
 
 export function useCreateFeedPageModel() {
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
   const [submitted, setSubmitted] = useState(false);
+  const [saveErrorCode, setSaveErrorCode] = useState<string>();
   const [saveStatus, setSaveStatus] = useState<FeedCreatorSaveStatus>('idle');
-  const [detectionStatus, setDetectionStatus] = useState<FeedTypeDetectionStatus>({ state: 'idle' });
-  const generatedTitle = useRef<string | null>(null);
-  const manualTypeUrl = useRef<string | null>(null);
-  const latestUrl = useRef(feed.url.trim());
   const isSaving = saveStatus === 'saving';
-  const fields = getFeedCreatorFields('extended');
+  const fields = FEED_CREATOR_FIELDS;
   const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
 
   function updateFeed(field: keyof FeedInput, value: string) {
-    if (field === 'title') generatedTitle.current = null;
-    if (field === 'type') manualTypeUrl.current = latestUrl.current;
-    if (field === 'url') {
-      latestUrl.current = value.trim();
-      manualTypeUrl.current = null;
-    }
-    const clearGeneratedTitle = field === 'url'
-      && generatedTitle.current !== null
-      && feed.title === generatedTitle.current;
-    if (clearGeneratedTitle) generatedTitle.current = null;
-    setFeed((current) => ({
-      ...current,
-      [field]: value,
-      ...(clearGeneratedTitle ? { title: '' } : {}),
-    }));
+    setFeed((current) => ({ ...current, [field]: value }));
     setSaveStatus('idle');
-    if (field === 'url' || field === 'type') setDetectionStatus({ state: 'idle' });
   }
-
-  useEffect(() => {
-    if (!isFeedFieldValid(feed, 'url')) return;
-    const controller = new AbortController();
-    const url = feed.url.trim();
-    const title = feed.title.trim();
-    const timeoutId = window.setTimeout(() => {
-      if (manualTypeUrl.current !== url) {
-        setDetectionStatus({ state: 'detecting' });
-        void feeds.suggestFeedType(url, title, controller.signal).then((suggestion) => {
-          if (controller.signal.aborted || latestUrl.current !== url || manualTypeUrl.current === url) return;
-          if (suggestion.confidence < 0.35) {
-            setDetectionStatus({ state: 'uncertain' });
-            return;
-          }
-          setFeed((current) => ({ ...current, type: suggestion.type }));
-          setDetectionStatus({ state: 'success', confidence: suggestion.confidence });
-        }).catch(() => {
-          if (!controller.signal.aborted && latestUrl.current === url && manualTypeUrl.current !== url) {
-            setDetectionStatus({ state: 'error' });
-          }
-        });
-      }
-
-      void feeds.suggestFeedTitle(url, controller.signal).then((suggestedTitle) => {
-        if (!suggestedTitle || controller.signal.aborted || latestUrl.current !== url) return;
-        setFeed((current) => {
-          if (current.title.trim() && current.title !== generatedTitle.current) return current;
-          generatedTitle.current = suggestedTitle;
-          return { ...current, title: suggestedTitle };
-        });
-      }).catch(() => undefined);
-    }, DETECTION_DELAY_MS);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      controller.abort();
-    };
-  // Title changes must not restart URL detection or metadata loading.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.url, feeds]);
 
   async function submitFeed() {
     setSubmitted(true);
     if (!isValid || isSaving) return;
 
+    setSaveErrorCode(undefined);
     setSaveStatus('saving');
     try {
-      await feeds.saveFeed(feed, 'extended', user);
+      await feeds.saveFeed(feed, user);
       setFeed(EMPTY_FEED);
-      generatedTitle.current = null;
-      manualTypeUrl.current = null;
-      latestUrl.current = '';
       setSubmitted(false);
       setSaveStatus('success');
-    } catch {
+    } catch (error) {
+      const code = getObjectProperty(error, 'code');
+      setSaveErrorCode(typeof code === 'string' ? code : undefined);
       setSaveStatus('error');
     }
   }
@@ -111,7 +47,7 @@ export function useCreateFeedPageModel() {
     fields,
     submitted,
     saveStatus,
-    detectionStatus,
+    saveErrorCode,
     isSaving,
     isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(feed, field),
     updateFeed,

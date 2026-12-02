@@ -15,7 +15,7 @@ export function FeedCreator({ model }: { model: FeedCreatorModel }) {
     fields,
     submitted,
     saveStatus,
-    detectionStatus,
+    saveErrorCode,
     isSaving,
     isFeedFieldValid,
     updateFeed,
@@ -36,11 +36,10 @@ export function FeedCreator({ model }: { model: FeedCreatorModel }) {
           feed={feed}
           submitted={submitted}
           isSaving={isSaving}
-          detectionStatus={detectionStatus}
           isFeedFieldValid={isFeedFieldValid}
           updateFeed={updateFeed}
         />
-        <FeedCreatorActions saveStatus={saveStatus} isSaving={isSaving} />
+        <FeedCreatorActions saveStatus={saveStatus} saveErrorCode={saveErrorCode} isSaving={isSaving} />
       </form>
     </section>
   );

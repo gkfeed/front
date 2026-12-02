@@ -1,6 +1,5 @@
 import type {
   FeedItemsCachePort,
-  FeedMetadataPort,
   FeedCommandPort,
   FeedItemsPort,
   FeedQueryPort,
@@ -13,7 +12,6 @@ export type FeedUseCaseDependencies = {
   queryPort: FeedQueryPort;
   itemsPort: FeedItemsPort;
   commandPort: FeedCommandPort;
-  metadataPort: FeedMetadataPort;
   cachePort?: FeedItemsCachePort;
 };
 
@@ -22,14 +20,13 @@ export function createFeedUseCases({
   queryPort,
   itemsPort,
   commandPort,
-  metadataPort,
   cachePort,
 }: FeedUseCaseDependencies) {
   const feedItems = createFeedItemsLoader(itemsPort, cachePort);
 
   return {
     ...createFeedQueryUseCases(queryPort),
-    ...createFeedCommandUseCases(commandPort, metadataPort, queryPort),
+    ...createFeedCommandUseCases(commandPort),
     invalidateFeedItemsCache: feedItems.invalidate,
     removeFeedItemFromCache: feedItems.remove,
     loadFeedItems: feedItems.load,
