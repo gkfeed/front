@@ -4,6 +4,7 @@ import {
   EMPTY_FEED,
   getFeedCreatorFields,
   isFeedFieldValid,
+  parseRutubeChannelUrl,
   type FeedTypeDetectionStatus,
 } from '../../domain/feedCreator';
 import { useAuth } from '../../state/useAuth';
@@ -28,11 +29,13 @@ export function useCreateFeedPageModel() {
   const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
 
   function updateFeed(field: keyof FeedInput, value: string) {
+    const rutubeChannel = field === 'url' && parseRutubeChannelUrl(value.trim());
+    const manualRutube = feed.type === 'rutube' && manualTypeUrl.current === latestUrl.current;
     if (field === 'title') generatedTitle.current = null;
     if (field === 'type') manualTypeUrl.current = latestUrl.current;
     if (field === 'url') {
       latestUrl.current = value.trim();
-      manualTypeUrl.current = null;
+      manualTypeUrl.current = manualRutube ? latestUrl.current : null;
     }
     const clearGeneratedTitle = field === 'url'
       && generatedTitle.current !== null
@@ -41,10 +44,14 @@ export function useCreateFeedPageModel() {
     setFeed((current) => ({
       ...current,
       [field]: value,
+      ...(rutubeChannel ? { type: 'rutube' }
+        : field === 'url' && current.type === 'rutube' && !manualRutube ? { type: EMPTY_FEED.type } : {}),
       ...(clearGeneratedTitle ? { title: '' } : {}),
     }));
     setSaveStatus('idle');
-    if (field === 'url' || field === 'type') setDetectionStatus({ state: 'idle' });
+    if (field === 'url' || field === 'type') {
+      setDetectionStatus(rutubeChannel ? { state: 'success', confidence: 1 } : { state: 'idle' });
+    }
   }
 
   useEffect(() => {
@@ -53,7 +60,7 @@ export function useCreateFeedPageModel() {
     const url = feed.url.trim();
     const title = feed.title.trim();
     const timeoutId = window.setTimeout(() => {
-      if (manualTypeUrl.current !== url) {
+      if (!parseRutubeChannelUrl(url) && manualTypeUrl.current !== url) {
         setDetectionStatus({ state: 'detecting' });
         void feeds.suggestFeedType(url, title, controller.signal).then((suggestion) => {
           if (controller.signal.aborted || latestUrl.current !== url || manualTypeUrl.current === url) return;

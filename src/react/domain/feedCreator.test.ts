@@ -34,6 +34,31 @@ describe('feed creator domain', () => {
     });
   });
 
+  it.each([
+    'https://rutube.ru/channel/639184/',
+    'https://rutube.ru/channel/639184/videos/?tab=all',
+    'https://rutube.ru/video/person/313878/?view=all',
+    'https://rutube.ru/u/Example_name-2/',
+    'http://www.rutube.ru/u/Example_name-2/videos?ref=share',
+  ])('recognizes and preserves RuTube channel URL %s', (url) => {
+    expect(inferFeedSourceFromLazyUrl(` ${url} `)).toEqual({ type: 'rutube', url });
+    expect(isFeedFieldValid({ ...EMPTY_FEED, type: 'rutube', url }, 'url')).toBe(true);
+  });
+
+  it.each([
+    'https://rutube.ru/video/0123456789abcdef0123456789abcdef/',
+    'https://rutube.ru/channel/639184/playlists/',
+    'https://rutube.ru/channel/not-a-number/',
+    'https://rutube.ru/u/channel.name/',
+    'https://rutube.ru.example.com/channel/639184/',
+    'https://user@rutube.ru/channel/639184/',
+    'https://rutube.ru:8080/channel/639184/',
+    'ftp://rutube.ru/channel/639184/',
+  ])('rejects unsupported RuTube channel URL %s', (url) => {
+    expect(inferFeedSourceFromLazyUrl(url)).toBeNull();
+    expect(isFeedFieldValid({ ...EMPTY_FEED, type: 'rutube', url }, 'url')).toBe(false);
+  });
+
   it('removes share parameters from YouTube channel URLs before lazy creation', () => {
     expect(normalizeLazyFeedUrl(
       ' https://youtube.com/channel/UCSiRS-W-yfPOg3VK1tthlXQ?si=9ox1NKEtHJ6v3YRg ',

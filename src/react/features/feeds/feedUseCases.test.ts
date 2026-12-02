@@ -316,6 +316,16 @@ describe('feed use cases', () => {
     expect(ports.metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
   });
 
+  it('creates a RuTube channel from its URL even when page metadata is unavailable', async () => {
+    const ports = createPorts();
+    vi.mocked(ports.metadataPort.getOpenGraphPreview).mockRejectedValueOnce(new Error('offline'));
+    const url = 'https://rutube.ru/u/example/videos/?ref=share';
+    await createFeedUseCases(ports).saveFeed({ title: '', type: 'web', url }, 'lazy', user);
+
+    expect(ports.commandPort.createFeed).toHaveBeenCalledWith({ title: 'RuTube example', type: 'rutube', url }, user);
+    expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
+  });
+
   it.each(['lazy', 'extended'] as const)('resolves handle URLs before %s creation and preserves tabs', async (mode) => {
     for (const tab of ['', '/videos', '/shorts', '/streams']) {
       const ports = createPorts(createOpenGraphPreview('Channel title'));

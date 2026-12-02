@@ -6,6 +6,7 @@ export interface FeedTypeIcon {
 }
 
 const FEED_TYPE_ICONS: Record<string, FeedTypeIcon> = {
+  rutube: { label: 'RuTube feed type', path: 'M8 5h19a12 12 0 0 1 4 23l10 15H31L21 29h-5v14H8V5Zm8 8v8h11a4 4 0 0 0 0-8H16Z' },
   instagram: { label: 'Instagram feed type', path: 'M16 2h16c7.7 0 14 6.3 14 14v16c0 7.7-6.3 14-14 14H16C8.3 46 2 39.7 2 32V16C2 8.3 8.3 2 16 2Zm0 5C11.1 7 7 11.1 7 16v16c0 4.9 4.1 9 9 9h16c4.9 0 9-4.1 9-9V16c0-4.9-4.1-9-9-9H16Zm8 9.5A7.5 7.5 0 1 1 24 31a7.5 7.5 0 0 1 0-15Zm0 5A2.5 2.5 0 1 0 24 26a2.5 2.5 0 0 0 0-5Zm10.8-7.8a3 3 0 1 1-3 3a3 3 0 0 1 3-3Z' },
   rss: { label: 'RSS feed type', path: 'M8 8c17.7 0 32 14.3 32 32h-7C33 26.2 21.8 15 8 15V8Zm0 13c10.5 0 19 8.5 19 19h-7c0-6.6-5.4-12-12-12v-7Zm5 10a5 5 0 1 1 0 10a5 5 0 0 1 0-10Z' },
   tiktok: { label: 'Short video feed type', path: 'M31 4c1.2 6.2 5.1 10.1 11 11v7.2c-4.1-.1-7.8-1.4-11-3.8v12.8c0 8.1-5.7 13.8-13.7 13.8C9.8 45 4 39.6 4 32.5C4 25 9.9 19.7 17.7 19.7c1.1 0 2.1.1 3.2.4v7.7c-1-.4-2-.7-3.1-.7c-3.3 0-5.9 2.2-5.9 5.3c0 3 2.4 5.2 5.4 5.2c3.3 0 5.6-2.3 5.6-6.3V4h8.1Z' },
