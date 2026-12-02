@@ -1,9 +1,22 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockSession } from './mockSession';
 
 const post = 'https://www.reddit.com/r/omarchy/comments/1wrjlkh/introducing_omaphoto_photo_editor/';
 const title = 'Introducing OmaPhoto | Photo Editor';
 const stream = 'https://v.redd.it/tma4eya482sh1/HLSPlaylist.m3u8';
+
+async function expectFullscreenPostBelowMedia(page: Page, media: Locator) {
+  const [mediaBox, postBox, actionsBox] = await Promise.all([
+    media.boundingBox(),
+    page.locator('.reddit-post').boundingBox(),
+    page.locator('.reader__actions').boundingBox(),
+  ]);
+  const gap = postBox!.y - mediaBox!.y - mediaBox!.height;
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(24);
+  expect(postBox!.y + postBox!.height).toBeLessThanOrEqual(actionsBox!.y);
+  expect(actionsBox!.y + actionsBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+}
 
 const imageCases = [
   {
@@ -68,13 +81,7 @@ for (const width of [390, 1280]) {
         if (width > 640) {
           await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
           await expect(page.locator('.reader__item')).toHaveClass(/reader__item--fullscreen/);
-          const imageBox = await image.boundingBox();
-          const titleBox = await page.getByRole('heading', { name: imageTitle }).boundingBox();
-          const actionsBox = await page.locator('.reader__actions').boundingBox();
-          expect(titleBox!.y - imageBox!.y - imageBox!.height).toBeGreaterThanOrEqual(0);
-          expect(titleBox!.y - imageBox!.y - imageBox!.height).toBeLessThanOrEqual(24);
-          expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(actionsBox!.y);
-          expect(actionsBox!.y + actionsBox!.height).toBeLessThanOrEqual(844);
+          await expectFullscreenPostBelowMedia(page, image);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       } finally {
@@ -160,13 +167,7 @@ for (const width of [390, 1280]) {
       const fullscreenTitleSize = await page.getByRole('heading', { name: title })
         .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
       expect(fullscreenTitleSize).toBeGreaterThan(regularTitleSize);
-      const videoBox = await video.boundingBox();
-      const titleBox = await page.getByRole('heading', { name: title }).boundingBox();
-      const actionsBox = await page.locator('.reader__actions').boundingBox();
-      expect(titleBox!.y - videoBox!.y - videoBox!.height).toBeGreaterThanOrEqual(0);
-      expect(titleBox!.y - videoBox!.y - videoBox!.height).toBeLessThanOrEqual(24);
-      expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(actionsBox!.y);
-      expect(actionsBox!.y + actionsBox!.height).toBeLessThanOrEqual(844);
+      await expectFullscreenPostBelowMedia(page, video);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });

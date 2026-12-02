@@ -48,7 +48,7 @@ export function RedditCopy({ facts, displayHostname }: FeedItemCardProviderRende
   const { t } = useTranslation();
   if (getRedditStatus(facts.openGraphPreview?.providerData) === 'deleted') return null;
   const title = facts.openGraphPreview?.title || facts.item.title || displayHostname;
-  const [, flair, heading] = title.match(/^\[([^\[\]\r\n]+)\]\s+(\S[\s\S]*)$/) ?? [];
+  const [, flair, heading] = title.match(/^\[([^[\]\r\n]+)\]\s+(\S[\s\S]*)$/) ?? [];
   const badge = flair?.trim();
   const postId = facts.item.link.match(/\/comments\/([a-z0-9]+)(?:\/|$)/i)?.[1];
   const data = facts.openGraphPreview?.providerData;

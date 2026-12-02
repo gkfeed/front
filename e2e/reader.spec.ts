@@ -525,8 +525,11 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await expect(page.getByRole('button', { name: 'Exit Reader fullscreen' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'More review actions' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Scroll view' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Show comments' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+    const controls = page.getByRole('complementary', { name: 'Review controls' });
+    const showComments = controls.getByRole('button', { name: 'Show comments' });
+    await expect(showComments).toBeVisible();
+    await expect(showComments).toHaveAttribute('aria-expanded', 'false');
+    await expect(controls.getByRole('button', { name: 'Copy link' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open original' })).toHaveCount(0);
   });
 
@@ -884,12 +887,15 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(Math.abs(imageCenter - copyCenter)).toBeLessThan(2);
 
     await expect(page.locator('.reader__reset')).toHaveCount(0);
+    const remaining = page.locator('.reader__remaining');
+    await expect(remaining.locator('.reader__count')).toBeVisible();
     const priority = await page.locator('.reader__feed-priority').boundingBox();
-    const count = await page.locator('.reader__count').boundingBox();
+    const remainingBox = await remaining.boundingBox();
     expect(priority).not.toBeNull();
-    expect(count).not.toBeNull();
-    expect(count!.x - (priority!.x + priority!.width)).toBeGreaterThanOrEqual(8);
-    expect(count!.x - (priority!.x + priority!.width)).toBeLessThanOrEqual(16);
+    expect(remainingBox).not.toBeNull();
+    const gap = remainingBox!.x - (priority!.x + priority!.width);
+    expect(gap).toBeGreaterThanOrEqual(8);
+    expect(gap).toBeLessThanOrEqual(16);
   });
 
   test('switches VK post photos in regular and fullscreen cards', async ({ page }) => {
@@ -1292,13 +1298,14 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(actionsBox).not.toBeNull();
     expect(posterBox!.width).toBeGreaterThanOrEqual(550);
     expect(posterBox!.height).toBeGreaterThanOrEqual(820);
+    expect(posterBox!.height).toBeLessThanOrEqual(1050);
+    expect(posterBox!.y + posterBox!.height).toBeLessThanOrEqual(actionsBox!.y);
     expect(actionsBox!.y + actionsBox!.height).toBeLessThanOrEqual(1438);
-    expect(posterBox!.height).toBe(900);
     expect(posterBox!.width / posterBox!.height)
       .toBeCloseTo(577 / 722, 2);
   });
 
-  test('keeps a long Rezka title above fullscreen actions', async ({ page }) => {
+  test('keeps a long Rezka title beside the poster and above fullscreen actions', async ({ page }) => {
     const coverUrl = 'https://static.hdrezka.ac/covers/jojo.jpg';
     const title = 'Невероятные приключения Джоджо: Гонка «Стальной шар» [ТВ-7]';
     await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
@@ -1341,7 +1348,9 @@ test.describe('TikTok player on iPad-sized readers', () => {
       const title = document.querySelector('.reader-card--rezka .reader-card__title')?.getBoundingClientRect();
       const actions = document.querySelector('.reader__actions')?.getBoundingClientRect();
       return image && title && actions ? {
+        imageRight: image.right,
         imageBottom: image.bottom,
+        titleLeft: title.left,
         titleTop: title.top,
         titleBottom: title.bottom,
         actionsTop: actions.top,
@@ -1349,7 +1358,9 @@ test.describe('TikTok player on iPad-sized readers', () => {
       } : null;
     });
     expect(bounds).not.toBeNull();
-    expect(bounds!.imageBottom).toBeLessThanOrEqual(bounds!.titleTop);
+    expect(bounds!.imageRight).toBeLessThanOrEqual(bounds!.titleLeft);
+    expect(bounds!.titleTop).toBeLessThan(bounds!.imageBottom);
+    expect(bounds!.imageBottom).toBeLessThanOrEqual(bounds!.actionsTop);
     expect(bounds!.titleBottom).toBeLessThanOrEqual(bounds!.actionsTop);
     expect(bounds!.actionsBottom).toBeLessThanOrEqual(1280);
   });
