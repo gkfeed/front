@@ -11,8 +11,6 @@ export type TikTokPlayerCommandMessage = {
   'x-tiktok-player': true;
 };
 
-export type TikTokPlayerAdapter = ReturnType<typeof createTikTokPlayerAdapter>;
-
 export function createTikTokPlayerAdapter(
   getPlayerWindow: () => Window | null,
 ) {

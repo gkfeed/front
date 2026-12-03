@@ -53,17 +53,6 @@ export type FeedItemsCachePort = {
   delete: (username: string) => Promise<void>;
 };
 
-export type LiveApplicationPort = {
-  getLiveTwitchItems: (
-    user: SessionUser | null,
-    signal?: AbortSignal,
-  ) => Promise<FeedItem[]>;
-};
-
-export type LiveUseCases = {
-  loadLiveTwitchItems: LiveApplicationPort['getLiveTwitchItems'];
-};
-
 export type AuthApplicationPort = {
   restoreSession: (signal: AbortSignal) => Promise<SessionUser | null>;
   loginWithPassword: (credentials: Credentials, signal: AbortSignal) => Promise<SessionUser>;

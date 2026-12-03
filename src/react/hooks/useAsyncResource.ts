@@ -7,8 +7,6 @@ import {
   isAbortError,
 } from '../platform/requestTimeout';
 
-export type AsyncResourceStatus = 'idle' | 'loading' | 'success' | 'error';
-
 export type AsyncResourceState<T> =
   | { status: 'idle'; data: undefined; error: null }
   | { status: 'loading'; data: undefined; error: null }
