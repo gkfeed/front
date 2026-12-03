@@ -7,7 +7,7 @@ import type {
 } from '../featurePorts';
 import { createFeedCommandUseCases } from './feedCommands';
 import { createFeedItemsLoader } from './feedItemsLoader';
-import { createFeedQueryUseCases, FeedNotFoundError } from './feedQueries';
+import { createFeedQueryUseCases } from './feedQueries';
 
 export type FeedUseCaseDependencies = {
   queryPort: FeedQueryPort;
@@ -35,5 +35,3 @@ export function createFeedUseCases({
     loadFeedItems: feedItems.load,
   };
 }
-
-export { FeedNotFoundError };

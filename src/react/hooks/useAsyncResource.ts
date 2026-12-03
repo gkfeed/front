@@ -17,7 +17,6 @@ export type UseAsyncResourceOptions = {
   enabled?: boolean;
   key?: unknown;
   timeoutMs?: number;
-  createTimeoutError?: (timeoutMs: number) => Error;
 };
 
 type InternalState<T> = {
@@ -25,17 +24,12 @@ type InternalState<T> = {
   state: AsyncResourceState<T>;
 };
 
-const createDefaultTimeoutError = (timeoutMs: number): Error => (
-  new AsyncResourceTimeoutError(timeoutMs)
-);
-
 export function useAsyncResource<T>(
   load: (signal: AbortSignal) => Promise<T>,
   {
     enabled = true,
     key,
     timeoutMs,
-    createTimeoutError = createDefaultTimeoutError,
   }: UseAsyncResourceOptions = {},
 ) {
   const [attempt, setAttempt] = useState(0);
@@ -77,7 +71,7 @@ export function useAsyncResource<T>(
             status: 'error',
             data: undefined,
             error: timeout?.didTimeout
-              ? createTimeoutError(normalizedTimeoutMs)
+              ? new AsyncResourceTimeoutError(normalizedTimeoutMs)
               : toError(nextError),
           },
         });
@@ -89,7 +83,7 @@ export function useAsyncResource<T>(
       timeout?.dispose();
       requestController.abort();
     };
-  }, [attempt, enabled, key, load, timeoutMs, createTimeoutError]);
+  }, [attempt, enabled, key, load, timeoutMs]);
 
   const retry = useCallback(() => {
     if (!enabled) return;
@@ -114,7 +108,7 @@ export function useAsyncResource<T>(
   };
 }
 
-export class AsyncResourceTimeoutError extends Error {
+class AsyncResourceTimeoutError extends Error {
   constructor(readonly timeoutMs: number) {
     super(`Async resource timed out after ${timeoutMs}ms`);
     this.name = 'AsyncResourceTimeoutError';

@@ -1,5 +1,5 @@
 import { HttpRequestError, type HttpErrorResponse } from './httpErrors.js';
-import { toPreviewHttpError, statusForPreviewError } from './previewErrorMapping.js';
+import { toPreviewHttpError } from './previewErrorMapping.js';
 import { isPreviewError } from '../preview/errors.js';
 
 export type { HttpErrorResponse } from './httpErrors.js';
@@ -21,5 +21,3 @@ export function toHttpErrorResponse(error: unknown): HttpErrorResponse {
     message: 'An unexpected error occurred',
   };
 }
-
-export { statusForPreviewError };

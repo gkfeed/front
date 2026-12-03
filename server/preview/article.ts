@@ -14,8 +14,6 @@ import {
 
 const ARTICLE_USER_AGENT = 'Mozilla/5.0 (compatible; GKFeedReader/1.0)';
 
-export { extractBlocks } from './articleBlockParser.js';
-
 export async function fetchArticle(
   input: string,
   context: RequestExecutionContext,

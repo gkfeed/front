@@ -8,7 +8,7 @@ import { RequireAuth } from './react/components/RequireAuth';
 import { AppProviders } from './react/state/AppProviders';
 import { NsfwPreferencesProvider } from './react/state/NsfwPreferencesProvider';
 import { ReaderItemOrderPreferencesProvider } from './react/state/ReaderItemOrderPreferencesProvider';
-import { TikTokPreferencesProvider } from './react/state/TikTokPreferencesProvider';
+import { PluginSettingsProvider } from './react/state/PluginSettingsProvider';
 import { PluginPreferencesProvider } from './react/state/PluginPreferencesProvider';
 import { useAuth } from './react/state/useAuth';
 import { usePluginCatalogPolicy } from './react/hooks/usePluginCatalogPolicy';
@@ -71,7 +71,7 @@ export function App({ basename }: { basename?: string } = {}) {
       <AppProviders>
         <NsfwPreferencesProvider>
           <PluginPreferencesProvider>
-            <TikTokPreferencesProvider>
+            <PluginSettingsProvider>
               <ReaderItemOrderPreferencesProvider>
               <RouteEffects />
               <a className="skip-link" href="#main">{t('app.skipToContent')}</a>
@@ -96,7 +96,7 @@ export function App({ basename }: { basename?: string } = {}) {
                 </Suspense>
               </main>
               </ReaderItemOrderPreferencesProvider>
-            </TikTokPreferencesProvider>
+            </PluginSettingsProvider>
           </PluginPreferencesProvider>
         </NsfwPreferencesProvider>
       </AppProviders>

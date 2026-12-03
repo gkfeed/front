@@ -3,22 +3,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPreview, item } from './FeedItemCard.component.testUtils';
+import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 import { MatreshkaPreview } from './previews/MatreshkaPreview';
 
 describe('Matreshka player', () => {
   it('shows the video title and channel separately', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://matreshka.tv/video/LHAN5jgduhC',
       title: 'Защищаю Братишкина от уставшего дедпи47',
-      description: null,
       image: 'https://c4-images.cmtv.ru/video/channel/LHAN5jgduhC/1280x720_preview.png',
-      video: null,
       siteName: 'Matreshka',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,

@@ -60,5 +60,3 @@ export type AuthApplicationPort = {
   logoutSession: (signal: AbortSignal) => Promise<void>;
   canUsePasskey: () => boolean;
 };
-
-export type { TikTokComment, TikTokCommentsPreview } from '../../../shared/tiktokContracts';

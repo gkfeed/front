@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { formatYoutubeTimecode } from '../../services/youtubeTimecodes';
+
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { useYoutubePreviewSession } from './useYoutubePreviewSession';
 import { YoutubePlayer } from './YoutubePlayer';
@@ -61,7 +63,7 @@ export function YoutubePreview({
               className="reader-card__preview-progress"
               role="img"
               aria-label={t('preview.continueVideo', {
-                position: formatYoutubeTime(session.resumeProgress.position),
+                position: formatYoutubeTimecode(session.resumeProgress.position),
               })}
             >
               <div
@@ -70,7 +72,7 @@ export function YoutubePreview({
               />
               <span className="reader-card__preview-progress-label">
                 {t('preview.continueVideo', {
-                  position: formatYoutubeTime(session.resumeProgress.position),
+                  position: formatYoutubeTimecode(session.resumeProgress.position),
                 })}
               </span>
             </div>
@@ -81,8 +83,6 @@ export function YoutubePreview({
   );
 }
 
-export { YoutubePlayerView } from './YoutubePlayer';
-
 function isYoutubeMissingThumbnail(image: HTMLImageElement): boolean {
   if (image.naturalWidth !== 120 || image.naturalHeight !== 90) return false;
   try {
@@ -91,17 +91,6 @@ function isYoutubeMissingThumbnail(image: HTMLImageElement): boolean {
   } catch {
     return !image.src.endsWith('/default.jpg');
   }
-}
-
-function formatYoutubeTime(seconds: number): string {
-  const totalSeconds = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const remainingSeconds = totalSeconds % 60;
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-  }
-  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
 }
 
 function progressPercent(progress: { position: number; duration: number }): number {
