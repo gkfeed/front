@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
-    json: { upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false },
-  }));
+  await mockNoItemChanges(page);
 });
 
 test('plays a VK wall video without loading its iframe challenge in Reader fullscreen', async ({ page }) => {
@@ -12,12 +11,7 @@ test('plays a VK wall video without loading its iframe challenge in Reader fulls
   const video = 'https://vk.ru/video_ext.php?oid=-182864292&id=456257584&hash=2ad8edc0b31dd0da';
   const poster = 'https://example.com/vk-video-poster.jpg';
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-    json: {
-      items: [{ id: 1, feed_id: 567, link: post, title: 'STREAM INSIDE', text: 'Post with a video attachment' }],
-      next_cursor: '', has_more: false, sync_cursor: 'sync',
-    },
-  }));
+  await mockItemSnapshot(page, [{ id: 1, feed_id: 567, link: post, title: 'STREAM INSIDE', text: 'Post with a video attachment' }]);
   await page.route('**/bff/open-graph?**', (route) => route.fulfill({
     json: {
       url: post,
@@ -51,16 +45,15 @@ test('loads HLS for the reported hockey recording instead of falling back to its
   const embed = 'https://vk.ru/video_ext.php?oid=-45277565&id=456244225&hash=33b5252bdb6e927212';
   const variant = `/bff/vk-video?url=${encodeURIComponent('https://vkvd653.okcdn.ru/expires/123/sig/signed/video/')}`;
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-    json: {
-      items: [{ id: 1, feed_id: 567, link: post, title: '36 студия', text: 'Вашингтон - Каролина' }],
-      next_cursor: '', has_more: false, sync_cursor: 'sync',
-    },
-  }));
-  await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-    json: { url: post, title: '36 студия', description: null, image: 'https://example.com/hockey.jpg',
-      video: embed, siteName: 'VK', type: 'video.other', providerData: null },
-  }));
+  await mockItemSnapshot(page, [{ id: 1, feed_id: 567, link: post, title: '36 студия', text: 'Вашингтон - Каролина' }]);
+  await mockOpenGraphPreview(page, {
+    url: post,
+    title: '36 студия',
+    image: 'https://example.com/hockey.jpg',
+    video: embed,
+    siteName: 'VK',
+    type: 'video.other',
+  });
   await page.route('**/bff/vk-video?**', (route) => {
     if (new URL(route.request().url()).searchParams.get('url') === embed) {
       return route.fulfill({

@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
+import { mockOpenGraphPreview } from './mockReader';
 
 const ID = 'UC5TRrMsWLy7flttFTyS-bOA';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await page.route('**/bff/feed-type?**', (route) => route.fulfill({ json: { type: 'yt', confidence: 1 } }));
-  await page.route('**/bff/open-graph?**', (route) => route.fulfill({ json: {
+  await mockOpenGraphPreview(page, {
     url: 'https://www.youtube.com/@sendependa_dio_games',
-    title: 'Channel title', description: null, image: null, video: null, siteName: 'YouTube', type: null, providerData: null,
-  } }));
+    title: 'Channel title',
+    siteName: 'YouTube',
+  });
   await mockSession(page);
 });
 
