@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 
-import type { PreviewUseCases } from '../application/previewUseCases.js';
+import type { PreviewUseCases } from '../application/previewContracts.js';
 import { previewUseCases } from '../compositionRoot.js';
 import type { RequestExecutionContext } from '../application/requestExecutionContext.js';
 import { routeBffRequest } from './bffRouter.js';

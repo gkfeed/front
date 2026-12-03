@@ -5,7 +5,7 @@ import { isTikTokPlaybackPreview, isTikTokCommentsPreview } from '../../shared/t
 import { isYoutubeCommentsPreview, isYoutubeTimecodesPreview } from '../../shared/youtubeContracts.js';
 import { isArticlePreview } from '../../shared/articleContracts.js';
 import { sendJson } from './httpResponse.js';
-import type { PreviewUseCases } from '../application/previewUseCases.js';
+import type { PreviewUseCases } from '../application/previewContracts.js';
 import {
   createDetachedRequestExecutionContext,
   type RequestExecutionContext,

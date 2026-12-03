@@ -4,7 +4,7 @@ import { Readable, Writable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 
 import { handleBffRequest } from './http/apiRouter.js';
-import type { PreviewUseCases } from './application/previewUseCases.js';
+import type { PreviewUseCases } from './application/previewContracts.js';
 import { createBffResultCache, type BffResultCache } from './http/bffResultCache.js';
 import type { BffRequestGate } from './http/bffRequestGate.js';
 import type { RequestExecutionContext } from './application/requestExecutionContext.js';

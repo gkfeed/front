@@ -15,9 +15,11 @@ import {
   PluginPreferencesProvider,
 } from '../state/PluginPreferencesProvider';
 import { ReaderItemOrderPreferencesProvider } from '../state/ReaderItemOrderPreferencesProvider';
-import { TikTokPreferencesProvider, TIKTOK_PLUGIN_SETTINGS_STORAGE_KEY } from '../state/TikTokPreferencesProvider';
+import { PluginSettingsProvider } from '../state/PluginSettingsProvider';
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
 import { SettingsPage } from './SettingsPage';
+
+const TIKTOK_PLUGIN_SETTINGS_STORAGE_KEY = 'gkfeed.pluginSettings.tiktok.v1';
 
 afterEach(() => {
   cleanup();
@@ -81,11 +83,11 @@ function renderSettings() {
     <FeedPriorityProvider>
       <NsfwPreferencesProvider>
         <PluginPreferencesProvider>
-          <TikTokPreferencesProvider>
+          <PluginSettingsProvider>
             <ReaderItemOrderPreferencesProvider>
               <SettingsPage />
             </ReaderItemOrderPreferencesProvider>
-          </TikTokPreferencesProvider>
+          </PluginSettingsProvider>
         </PluginPreferencesProvider>
       </NsfwPreferencesProvider>
     </FeedPriorityProvider>,

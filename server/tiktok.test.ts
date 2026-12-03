@@ -15,13 +15,10 @@ vi.mock('./publicHttp.js', async (importOriginal) => ({
 import { PublicHttpError } from './publicHttp.js';
 import { PreviewError } from './preview/errors.js';
 import { fetchTikTokWebComments, fetchTikTokWebDetails } from './tiktokWebComments.js';
-import {
-  fetchTikTokComments,
-  parseTikTokComments,
-  parseTikTokDescription,
-  parseTikTokDetails,
-} from './tiktok.js';
-import { parseTikTokVideoUrl } from './tiktokParser.js';
+import { parseTikTokComments } from './tiktokCommentParser.js';
+import { fetchTikTokComments } from './tiktokComments.js';
+import { parseTikTokDescription, parseTikTokDetails } from './tiktokDetailsParser.js';
+import { parseTikTokVideoUrl } from './tiktokUrlParser.js';
 
 beforeEach(() => {
   requestPublicHttp.mockReset();

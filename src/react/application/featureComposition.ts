@@ -1,5 +1,5 @@
 import { createFeedUseCases } from '../features/feeds/feedUseCases';
-import type { AuthApplicationPort, LiveUseCases } from '../features/featurePorts';
+import type { AuthApplicationPort } from '../features/featurePorts';
 import { createPreviewUseCases } from '../features/preview/previewUseCases';
 import {
   createFeed as createFeedRequest,
@@ -20,7 +20,6 @@ import { getArticle, getArticleSummary } from '../services/article';
 import { fetchTikTokComments } from '../services/tiktokComments';
 import { fetchYoutubeComments } from '../services/youtubeComments';
 import { fetchYoutubeTimecodes } from '../services/youtubeTimecodes';
-import { getLiveTwitchItems } from '../services/twitch';
 import {
   deleteFeedItemsCache,
   readFeedItemsCache,
@@ -61,9 +60,6 @@ export function createFeatureComposition() {
         delete: deleteFeedItemsCache,
       },
     }),
-    live: {
-      loadLiveTwitchItems: getLiveTwitchItems,
-    } satisfies LiveUseCases,
     preview: createPreviewUseCases({
       getArticle,
       getArticleSummary,

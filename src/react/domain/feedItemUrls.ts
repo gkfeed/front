@@ -60,6 +60,3 @@ export function getMatreshkaVideoId(url: URL): string | null {
 export function getSasflixPublicationId(url: URL): string | null {
   return getSasflixPublicationIdFromUrl(url);
 }
-
-// Re-export shared helper for server/client consistency checks.
-export { isSasflixPublicationUrl } from '../../../shared/urlRules';
