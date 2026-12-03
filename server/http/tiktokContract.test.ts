@@ -3,7 +3,7 @@ import type { ServerResponse } from 'node:http';
 import { describe, expect, it, vi } from 'vitest';
 
 import { isTikTokPlaybackPreview, isTikTokCommentsPreview } from '../../shared/tiktokContracts.js';
-import type { PreviewUseCases } from '../application/previewUseCases.js';
+import type { PreviewUseCases } from '../application/previewContracts.js';
 import { routeBffRequest } from './bffRouter.js';
 
 describe('TikTok HTTP contract', () => {

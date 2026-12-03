@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { prefetchTikTok } from '../services/tiktokPrefetch';
-import { TikTokPreferencesContext } from '../state/tiktokPreferencesContext';
+import { PluginSettingsContext } from '../state/pluginSettingsContext';
 
 vi.mock('../services/tiktokPrefetch', () => ({ prefetchTikTok: vi.fn() }));
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -48,10 +48,10 @@ describe('useReviewPreviewPrefetch', () => {
       ...createItem(id), link: `https://www.tiktok.com/@creator/video/${id}`,
     }));
     const Wrapper = createWrapper(vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW));
-    const preferences = { playbackMode: 'preview' as const, hideTikTokItems: false, setPlaybackMode: vi.fn(), setHideTikTokItems: vi.fn() };
+    const preferences = { values: { tiktok: { playbackMode: 'preview', hideItems: false } }, setValue: vi.fn() };
     const { rerender, unmount } = renderHook(({ ids }) => useReviewPreviewPrefetch({ enabled: true, items, activeReviewIds: ids }), {
       initialProps: { ids: [1, 2, 3, 4] },
-      wrapper: ({ children }) => <Wrapper><TikTokPreferencesContext value={preferences}>{children}</TikTokPreferencesContext></Wrapper>,
+      wrapper: ({ children }) => <Wrapper><PluginSettingsContext value={preferences}>{children}</PluginSettingsContext></Wrapper>,
     });
     await waitFor(() => expect(prefetchTikTok).toHaveBeenCalledTimes(2));
     expect(vi.mocked(prefetchTikTok).mock.calls.map(([url]) => url)).toEqual([items[1]!.link, items[2]!.link]);

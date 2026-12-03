@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { useAsyncLoad } from '../../hooks/useAsyncLoad';
+import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { useAuth } from '../../state/useAuth';
 import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 import { isNotFoundError } from '../../domain/requestError';
@@ -28,11 +28,11 @@ export function useFeedPageModel(
     status: asyncLoadStatus,
     error: loadError,
     retry: retryLoad,
-  } = useAsyncLoad(load);
+  } = useAsyncResource(load);
   const loadStatus: FeedLoadStatus = (feeds.isFeedNotFoundError(loadError)
     || isNotFoundError(loadError))
     ? 'not-found'
-    : asyncLoadStatus;
+    : asyncLoadStatus === 'idle' ? 'loading' : asyncLoadStatus;
   const loadErrorMessage = loadStatus === 'error'
     ? getRequestErrorMessage(loadError, t, 'feedDetails.loadError')
     : '';

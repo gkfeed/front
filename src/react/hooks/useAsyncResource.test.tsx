@@ -4,14 +4,14 @@ import { useCallback } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useAsyncLoad } from './useAsyncLoad';
+import { useAsyncResource } from './useAsyncResource';
 
-describe('useAsyncLoad', () => {
+describe('useAsyncResource', () => {
   afterEach(() => vi.useRealTimers());
 
   it('loads values and retries on demand', async () => {
     const load = vi.fn().mockResolvedValueOnce('first').mockResolvedValueOnce('second');
-    const { result } = renderHook(() => useAsyncLoad(load));
+    const { result } = renderHook(() => useAsyncResource(load));
 
     expect(result.current.isLoading).toBe(true);
     await waitFor(() => expect(result.current.result).toBe('first'));
@@ -34,7 +34,7 @@ describe('useAsyncLoad', () => {
     ));
     const { result, rerender } = renderHook(({ value }) => {
       const loadValue = useCallback(() => load(value), [value]);
-      return useAsyncLoad(loadValue);
+      return useAsyncResource(loadValue);
     }, { initialProps: { value: 'first' } });
 
     rerender({ value: 'second' });
@@ -52,7 +52,7 @@ describe('useAsyncLoad', () => {
     const load = vi.fn((signal: AbortSignal) => new Promise<string>((_resolve, reject) => {
       signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
     }));
-    const { result } = renderHook(() => useAsyncLoad(load, { timeoutMs: 50 }));
+    const { result } = renderHook(() => useAsyncResource(load, { timeoutMs: 50 }));
 
     expect(result.current.state).toEqual({ status: 'loading', data: undefined, error: null });
 
@@ -62,7 +62,7 @@ describe('useAsyncLoad', () => {
     });
 
     expect(result.current.state.status).toBe('error');
-    expect(result.current.state.error?.name).toBe('AsyncLoadTimeoutError');
+    expect(result.current.state.error?.name).toBe('AsyncResourceTimeoutError');
     expect(result.current.isLoading).toBe(false);
   });
 });

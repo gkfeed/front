@@ -5,7 +5,8 @@ import type { PreviewVideo } from '../application/previewContracts.js';
 import { requestPublicHttp } from '../publicHttp.js';
 import { readBoundedBytes, readBoundedText } from './boundedStreamReader.js';
 import { PreviewError } from './errors.js';
-import { parsePublicHttpUrl, throwPublicUrlError } from './remoteHttp.js';
+import { parsePublicHttpUrl } from './publicUrlPolicy.js';
+import { throwPublicUrlError } from './remoteHttp.js';
 import { TWITTERBOT_USER_AGENT } from './previewFetchers.js';
 
 const SASFLIX_VIDEO_PATH = /^\/api\/video\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?:\.m3u8|\/(?:240|360|480|720|1080|1440|2160|subtitle(?:\.vtt)?))$/i;

@@ -1,22 +1,7 @@
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import type { FeedPluginId, PluginSettingDefinition } from '../domain/feedItemProviderPresentation';
-import type { PluginSettingsValues } from '../domain/feedPluginSettings';
 import { usePluginSettings } from '../state/usePluginSettings';
-import { TikTokPicker } from './TikTokPicker';
-import { TikTokPlaybackPicker } from './TikTokPlaybackPicker';
-
-export type PluginSettingsControlProps = {
-  value: PluginSettingsValues;
-  setValue: (fieldId: string, value: string | boolean) => void;
-  disabled: boolean;
-  t: TFunction;
-};
-
-const customSettingsControls: Partial<Record<FeedPluginId, (props: PluginSettingsControlProps) => React.ReactNode>> = {
-  tiktok: () => <><TikTokPicker /><TikTokPlaybackPicker /></>,
-};
 
 export function PluginSettingsFields({ pluginId, schema, disabled }: {
   pluginId: FeedPluginId;
@@ -25,10 +10,16 @@ export function PluginSettingsFields({ pluginId, schema, disabled }: {
 }) {
   const { t } = useTranslation();
   const { values, setValue } = usePluginSettings(pluginId);
-  const CustomControls = customSettingsControls[pluginId];
   return (
     <fieldset className="plugin-settings__nested" disabled={disabled}>
-      {CustomControls ? <CustomControls value={values} setValue={setValue} disabled={disabled} t={t} /> : schema.map((field) => (
+      {pluginId === 'tiktok' ? schema.map((field) => (
+        <TikTokSetting
+          key={field.id}
+          field={field}
+          value={values[field.id] ?? field.defaultValue}
+          onSelect={(value) => setValue(field.id, value)}
+        />
+      )) : schema.map((field) => (
         <label className="plugin-settings__toggle" key={field.id}>
           <span>{t(field.labelKey)}</span>
           {field.type === 'boolean' ? (
@@ -41,5 +32,42 @@ export function PluginSettingsFields({ pluginId, schema, disabled }: {
         </label>
       ))}
     </fieldset>
+  );
+}
+
+function TikTokSetting({ field, value, onSelect }: {
+  field: PluginSettingDefinition;
+  value: string | boolean;
+  onSelect: (value: string | boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const options = field.type === 'boolean' ? [
+    { value: false, labelKey: 'settings.showTikTok', icon: '○' },
+    { value: true, labelKey: 'settings.hideTikTok', icon: '⊘' },
+  ] : field.options;
+  const label = t(field.labelKey);
+  const description = t(field.type === 'boolean' ? 'settings.tiktokDescription' : 'settings.tiktokPlaybackDescription');
+
+  return (
+    <div className="settings-menu__section">
+      <span className="settings-menu__section-title">{label}</span>
+      <span className="settings-menu__content-description">{description}</span>
+      <div className="settings-menu__tiktok-options" role="radiogroup" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={String(option.value)}
+            type="button"
+            className="settings-menu__tiktok-option"
+            role="radio"
+            aria-checked={value === option.value}
+            data-selected={value === option.value || undefined}
+            onClick={() => onSelect(option.value)}
+          >
+            {'icon' in option && <span aria-hidden="true">{option.icon}</span>}
+            {t(option.labelKey)}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

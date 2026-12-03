@@ -9,7 +9,7 @@ import type { ReaderItemOrder } from '../../state/readerItemOrder';
 import { useFeedItems } from '../../hooks/useFeedItems';
 import { useReviewSession } from '../../hooks/useReviewSession';
 import { useReviewPreviewPrefetch } from '../../hooks/useReviewPreviewPrefetch';
-import { useAsyncLoad } from '../../hooks/useAsyncLoad';
+import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { useFeedPriority } from '../../state/useFeedPriority';
 import { useReviewObservation } from '../../telemetry/useReviewObservation';
 import { useFeedDecisions } from '../../state/useFeedDecisions';
@@ -41,7 +41,7 @@ export function useFeedReader({
     (signal: AbortSignal) => feeds.loadFeeds(user, signal),
     [user, feeds],
   );
-  const { result: sources = EMPTY_SOURCES, error: sourceError, isLoading: isSourcesLoading, retry: retrySources } = useAsyncLoad(loadSources);
+  const { result: sources = EMPTY_SOURCES, error: sourceError, isLoading: isSourcesLoading, retry: retrySources } = useAsyncResource(loadSources);
   const groupedFeedIds = useMemo(
     () => new Set(sources.filter(({ type }) => type.trim().toLowerCase() === 'rezka').map(({ id }) => id)),
     [sources],
