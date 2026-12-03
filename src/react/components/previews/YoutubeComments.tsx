@@ -1,12 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
-import { useYoutubeComments } from '../../hooks/useYoutubeComments';
+import { useYoutubeResource } from '../../hooks/useYoutubeResource';
+import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 import { UserIcon } from '../Icons';
 
-export function YoutubeComments({ videoId, isOpen }: { videoId: string; isOpen: boolean }) {
+export function YoutubeComments({ videoId }: { videoId: string }) {
   const { t } = useTranslation();
-  const { status, comments, retry } = useYoutubeComments(videoId, isOpen);
-  if (!isOpen) return null;
+  const { preview } = useFeatureUseCases();
+  const { status, result, retry } = useYoutubeResource(videoId, true, preview.loadYoutubeComments);
+  const comments = result?.comments;
 
   return (
     <aside id={`youtube-comments-${videoId}`} className="youtube-comments" aria-label={t('youtubeComments.title')}>

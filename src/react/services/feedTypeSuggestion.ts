@@ -2,10 +2,7 @@ import {
   isFeedTypeSuggestion,
   type FeedTypeSuggestion,
 } from '../../../shared/feedTypeSuggestion';
-import { BffHttpError, BffResponseError, BffTimeoutError } from './bffClient';
-import { requestJson } from './httpRequest';
-
-const ENDPOINT = '/bff/feed-type';
+import { requestBffJson } from './bffClient';
 
 export async function getFeedTypeSuggestion(
   url: string,
@@ -14,25 +11,14 @@ export async function getFeedTypeSuggestion(
 ): Promise<FeedTypeSuggestion> {
   const search = new URLSearchParams({ url });
   if (title.trim()) search.set('title', title.trim());
-  return requestJson(`${ENDPOINT}?${search}`, { signal }, {
-    timeoutMs: 7_000,
-    createHttpError: (status) => new BffHttpError(
-      `Feed type request failed with ${status}`,
-      status,
-      ENDPOINT,
-    ),
-    createTimeoutError: (timeoutMs) => new BffTimeoutError(ENDPOINT, timeoutMs),
-    createInvalidJsonError: (status) => new BffResponseError(
-      'Invalid feed type response',
-      ENDPOINT,
-      status,
-      'invalid-json',
-    ),
+  return requestBffJson({
+    endpoint: '/bff/feed-type',
+    input: url,
+    search,
+    resourceName: 'feed type',
+    httpErrorName: 'Feed type',
     validate: isFeedTypeSuggestion,
-    createInvalidResponseError: (status) => new BffResponseError(
-      'Invalid feed type response',
-      ENDPOINT,
-      status,
-    ),
+    signal,
+    timeoutMs: 7_000,
   });
 }

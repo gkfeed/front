@@ -1,4 +1,4 @@
-import { isRecord } from './valueGuards.js';
+import { isNullableString, isRecord } from './valueGuards.js';
 
 export interface TikTokComment {
   id: string;
@@ -31,10 +31,6 @@ export function isTikTokComment(value: unknown): value is TikTokComment {
     && typeof value.author === 'string'
     && typeof value.username === 'string'
     && isNullableString(value.avatarUrl);
-}
-
-function isNullableString(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
 }
 
 export interface TikTokPlaybackAuthor {

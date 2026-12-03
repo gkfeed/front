@@ -22,10 +22,6 @@ import { filterRemotePreviewForProvider } from './remotePreview';
 
 export type { FeedItemCardPresentation } from './feedItemCardContracts';
 
-export type {
-  FeedItemCardImagePreview,
-} from './feedItemCardContracts';
-
 export function buildFeedItemCardPresentation({
   item,
   providerView,

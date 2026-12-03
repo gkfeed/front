@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { FeedPluginId, PluginSettingDefinition } from '../domain/feedItemProviderPresentation';
 import { usePluginSettings } from '../state/usePluginSettings';
+import { SettingsChoices } from './SettingsChoices';
 
 export function PluginSettingsFields({ pluginId, schema, disabled }: {
   pluginId: FeedPluginId;
@@ -49,25 +50,13 @@ function TikTokSetting({ field, value, onSelect }: {
   const description = t(field.type === 'boolean' ? 'settings.tiktokDescription' : 'settings.tiktokPlaybackDescription');
 
   return (
-    <div className="settings-menu__section">
-      <span className="settings-menu__section-title">{label}</span>
-      <span className="settings-menu__content-description">{description}</span>
-      <div className="settings-menu__tiktok-options" role="radiogroup" aria-label={label}>
-        {options.map((option) => (
-          <button
-            key={String(option.value)}
-            type="button"
-            className="settings-menu__tiktok-option"
-            role="radio"
-            aria-checked={value === option.value}
-            data-selected={value === option.value || undefined}
-            onClick={() => onSelect(option.value)}
-          >
-            {'icon' in option && <span aria-hidden="true">{option.icon}</span>}
-            {t(option.labelKey)}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SettingsChoices
+      title={label}
+      description={description}
+      variant="tiktok"
+      options={options}
+      value={value}
+      onSelect={onSelect}
+    />
   );
 }
