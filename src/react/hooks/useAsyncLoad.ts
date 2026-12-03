@@ -1,12 +1,5 @@
 import { useAsyncResource } from './useAsyncResource';
 
-export type AsyncLoadStatus = 'loading' | 'success' | 'error';
-
-export type AsyncLoadState<T> =
-  | { status: 'loading'; data: undefined; error: null }
-  | { status: 'success'; data: T; error: null }
-  | { status: 'error'; data: undefined; error: Error };
-
 export type UseAsyncLoadOptions = {
   timeoutMs?: number;
 };
