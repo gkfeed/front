@@ -1,5 +1,6 @@
 import type { SessionUser, FeedInput } from '../../types';
 import {
+  getFixedFeedUrl,
   getSoundCloudProfileName,
   inferFeedSourceFromLazyUrl,
   inferFeedTitleFromUrl,
@@ -49,6 +50,9 @@ export function createFeedCommandUseCases(
     user: SessionUser | null,
   ): Promise<void> {
     const normalizedFeed = trimFeed(feed);
+    if (mode === 'extended') {
+      normalizedFeed.url = getFixedFeedUrl(normalizedFeed.type) ?? normalizedFeed.url;
+    }
     const youtubeChannel = parseYoutubeChannelUrl(normalizedFeed.url);
     if (youtubeChannel) {
       normalizedFeed.url = youtubeChannel.channelId

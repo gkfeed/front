@@ -1,6 +1,7 @@
 import type { FeedInput } from '../types';
 import { normalizeHostname } from '../../../shared/urlRules';
 import { parseYoutubeChannelUrl, permanentYoutubeChannelUrl } from '../../../shared/youtubeChannel';
+import { GOG_FREE_FEED } from './feedTypes';
 
 export type FeedCreatorMode = 'lazy' | 'extended';
 
@@ -14,6 +15,7 @@ export type FeedCreatorFieldConfig = {
   type: 'select' | 'text' | 'url';
   placeholderKey?: string;
   errorKey: string;
+  readOnly?: boolean;
 };
 
 export const EMPTY_FEED: FeedInput = {
@@ -70,6 +72,10 @@ export function trimFeed(feed: FeedInput): FeedInput {
     type: feed.type.trim(),
     url: feed.url.trim(),
   };
+}
+
+export function getFixedFeedUrl(type: string): string | undefined {
+  return type === GOG_FREE_FEED.value ? GOG_FREE_FEED.url : undefined;
 }
 
 export function normalizeLazyFeedUrl(value: string): string {

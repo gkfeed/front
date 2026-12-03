@@ -5,6 +5,14 @@ export interface FeedTypeOption {
   description: string;
 }
 
+export const GOG_FREE_FEED = {
+  value: 'gog:free',
+  label: 'GOG giveaways',
+  display: 'icon',
+  description: 'The shared feed for temporary GOG giveaways at the GOG storefront homepage.',
+  url: 'https://www.gog.com/en/',
+} as const;
+
 export const FEED_TYPE_OPTIONS = [
   { value: 'web', label: 'Web', display: 'icon', description: 'A general website, RSS or Atom feed that does not match a more specific type.' },
   { value: 'telegram', label: 'Telegram', display: 'initials', description: 'A public Telegram channel at t.me.' },
@@ -39,6 +47,7 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'hltv', label: 'HLTV', display: 'initials', description: 'An HLTV team, event, news or match source.' },
   { value: 'liquidpedia', label: 'Liquipedia', display: 'initials', description: 'A Liquipedia esports source.' },
   { value: 'sasflix', label: 'Sasflix', display: 'initials', description: 'A Sasflix movie or TV source.' },
+  GOG_FREE_FEED,
 ] as const satisfies readonly FeedTypeOption[];
 
 export type FeedType = (typeof FEED_TYPE_OPTIONS)[number]['value'];

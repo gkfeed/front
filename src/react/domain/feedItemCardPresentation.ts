@@ -1,4 +1,4 @@
-import { getFeedItemDescription } from './feedItemDescription';
+import { getFeedItemDescription, getGogOfferDescription } from './feedItemDescription';
 import {
   getFeedItemProviderLoadingRules,
 } from './feedItemProviderPresentation';
@@ -95,7 +95,7 @@ function resolveMetadata({
     ? getFeedItemDescription(item.text, item.title)
     : provider === 'rezka'
       ? remotePreview.openGraphPreview?.description || getFeedItemDescription(item.text, item.title)
-      : null;
+      : getGogOfferDescription(item.text, providerView.url);
   // Prefer parsed match data over HLTV's generated screenshot, which can capture a 404 page.
   const hltvMatchTeams = isHltv && hltvSnapshot?.teams
     ? hltvSnapshot.teams

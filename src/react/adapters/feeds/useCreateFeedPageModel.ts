@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   EMPTY_FEED,
   getFeedCreatorFields,
+  getFixedFeedUrl,
   isFeedFieldValid,
   isValidFeedUrl,
   type FeedTypeDetectionStatus,
@@ -25,8 +26,13 @@ export function useCreateFeedPageModel() {
   const manualTypeUrl = useRef<string | null>(null);
   const latestUrl = useRef(feed.url.trim());
   const isSaving = saveStatus === 'saving';
-  const fields = getFeedCreatorFields('extended');
-  const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
+  const fixedUrl = getFixedFeedUrl(feed.type);
+  const formFeed = fixedUrl ? { ...feed, url: fixedUrl } : feed;
+  const extendedFields = getFeedCreatorFields('extended');
+  const fields = fixedUrl
+    ? extendedFields.map((field) => field.id === 'url' ? { ...field, readOnly: true } : field)
+    : extendedFields;
+  const isValid = fields.every((field) => isFeedFieldValid(formFeed, field.id));
 
   function updateFeed(field: keyof FeedInput, value: string) {
     if (field === 'title') generatedTitle.current = null;
@@ -35,7 +41,7 @@ export function useCreateFeedPageModel() {
       latestUrl.current = value.trim();
       manualTypeUrl.current = null;
     }
-    const clearGeneratedTitle = field === 'url'
+    const clearGeneratedTitle = (field === 'url' || (field === 'type' && getFixedFeedUrl(value)))
       && generatedTitle.current !== null
       && feed.title === generatedTitle.current;
     if (clearGeneratedTitle) generatedTitle.current = null;
@@ -50,7 +56,7 @@ export function useCreateFeedPageModel() {
 
   useEffect(() => {
     const url = feed.url.trim();
-    if (!isValidFeedUrl(url)) return;
+    if (fixedUrl || !isValidFeedUrl(url)) return;
     const controller = new AbortController();
     const title = feed.title.trim();
     const timeoutId = window.setTimeout(() => {
@@ -87,7 +93,7 @@ export function useCreateFeedPageModel() {
     };
   // Title changes must not restart URL detection or metadata loading.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.url, feeds]);
+  }, [feed.url, feeds, fixedUrl]);
 
   async function submitFeed() {
     setSubmitted(true);
@@ -95,7 +101,7 @@ export function useCreateFeedPageModel() {
 
     setSaveStatus('saving');
     try {
-      await feeds.saveFeed(feed, 'extended', user);
+      await feeds.saveFeed(formFeed, 'extended', user);
       setFeed(EMPTY_FEED);
       generatedTitle.current = null;
       manualTypeUrl.current = null;
@@ -108,13 +114,13 @@ export function useCreateFeedPageModel() {
   }
 
   return {
-    feed,
+    feed: formFeed,
     fields,
     submitted,
     saveStatus,
     detectionStatus,
     isSaving,
-    isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(feed, field),
+    isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(formFeed, field),
     updateFeed,
     submitFeed,
   };
