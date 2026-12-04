@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { handleBffRequest } from './http/apiRouter.js';
 import type { PreviewUseCases } from './application/previewContracts.js';
+import { createPreviewUseCaseMocks } from './application/previewTestFixtures.js';
 import { createBffResultCache, type BffResultCache } from './http/bffResultCache.js';
 import type { BffRequestGate } from './http/bffRequestGate.js';
 import type { RequestExecutionContext } from './application/requestExecutionContext.js';
@@ -27,48 +28,9 @@ function createResponse() {
   };
 }
 
-function createUseCases(): PreviewUseCases {
-  return {
-    article: vi.fn().mockResolvedValue({
-      url: 'https://example.com/article',
-      title: 'Article',
-      byline: null,
-      excerpt: null,
-      blocks: [{ type: 'paragraph', text: 'Body' }],
-    }),
-    openGraph: vi.fn().mockResolvedValue({ title: 'Story' }),
-    liquipediaMatch: vi.fn().mockResolvedValue({ status: 'scheduled' }),
-    tiktokMedia: vi.fn(),
-    tiktokPlayback: vi.fn().mockResolvedValue({ videoUrl: 'https://v.tiktokcdn.com/video.mp4' }),
-    tiktokComments: vi.fn().mockResolvedValue({
-      comments: [],
-      description: null,
-      creatorName: null,
-      creatorAvatarUrl: null,
-    }),
-    youtubeComments: vi.fn().mockResolvedValue({ comments: [] }),
-    youtubeChannel: vi.fn().mockResolvedValue({
-      channelId: 'UC5TRrMsWLy7flttFTyS-bOA',
-      url: 'https://www.youtube.com/channel/UC5TRrMsWLy7flttFTyS-bOA/videos',
-    }),
-    youtubeTimecodes: vi.fn().mockResolvedValue({ timecodes: [] }),
-    redditPreviewImage: vi.fn().mockResolvedValue({
-      body: new Uint8Array([1, 2]),
-      contentType: 'image/jpeg',
-    }),
-    sasflixMedia: vi.fn(),
-    vkVideoSource: vi.fn().mockResolvedValue({
-      url: 'https://cdn.example.com/video.mp4',
-      referer: 'https://vk.ru/',
-    }),
-    vkVideoStream: vi.fn(),
-    hltvLiveIndex: vi.fn().mockResolvedValue({ eventIds: ['2396948'] }),
-  };
-}
-
 describe('BFF HTTP router', () => {
   it.each(['vk-video', 'sasflix-media'] as const)('releases the deadline after %s media headers arrive', async (route) => {
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const requestContext = { ...context(new AbortController()), startStreaming: vi.fn() };
     const chunks: Buffer[] = [];
     const response = Object.assign(new Writable({
@@ -99,7 +61,7 @@ describe('BFF HTTP router', () => {
 
   it('dispatches JSON routes through application use cases', async () => {
     const response = createResponse();
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
 
     await expect(handleBffRequest(
       new URL('http://localhost/bff/open-graph?url=https%3A%2F%2Fexample.com'),
@@ -132,7 +94,7 @@ describe('BFF HTTP router', () => {
     }],
   ] as const)('dispatches %s through its application use case', async (pathname, useCaseName, result) => {
     const response = createResponse();
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
 
     await expect(handleBffRequest(
       new URL(`http://localhost${pathname}?url=https%3A%2F%2Fexample.com`),
@@ -162,7 +124,7 @@ describe('BFF HTTP router', () => {
   });
 
   it('does not cache handle ownership between channel resolution requests', async () => {
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const cache = createBffResultCache();
     const url = new URL('http://localhost/bff/youtube-channel?url=https%3A%2F%2Fwww.youtube.com%2F%40example%2Fvideos');
     await handleBffRequest(url, createResponse(), undefined, useCases, 'channel-test', undefined, cache);
@@ -171,7 +133,7 @@ describe('BFF HTTP router', () => {
   });
 
   it('rejects an invalid channel response at the HTTP boundary', async () => {
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     vi.mocked(useCases.youtubeChannel).mockResolvedValue({ channelId: 'guess', url: 'https://www.youtube.com/@example' });
     await expect(handleBffRequest(
       new URL('http://localhost/bff/youtube-channel?url=https%3A%2F%2Fwww.youtube.com%2F%40example'),
@@ -181,7 +143,7 @@ describe('BFF HTTP router', () => {
 
   it('serves the shared HLTV live index without a URL query', async () => {
     const response = createResponse();
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
 
     await expect(handleBffRequest(
       new URL('http://localhost/bff/hltv-live'),
@@ -211,8 +173,8 @@ describe('BFF HTTP router', () => {
     second.searchParams.set('url', 'https://example.com/p');
     second.searchParams.set('title', 'a:b');
 
-    await handleBffRequest(first, createResponse(), undefined, createUseCases(), 'feed-type-test', undefined, cache);
-    await handleBffRequest(second, createResponse(), undefined, createUseCases(), 'feed-type-test', undefined, cache);
+    await handleBffRequest(first, createResponse(), undefined, createPreviewUseCaseMocks(), 'feed-type-test', undefined, cache);
+    await handleBffRequest(second, createResponse(), undefined, createPreviewUseCaseMocks(), 'feed-type-test', undefined, cache);
 
     expect(keys).toHaveLength(2);
     expect(keys[0]).not.toBe(keys[1]);
@@ -223,7 +185,7 @@ describe('BFF HTTP router', () => {
     '/bff/open-graph?url=https%3A%2F%2Fwww.hltv.org%2Fmatches%2F123%2Ftest',
     '/bff/open-graph?url=https%3A%2F%2Fonefootball.com%2Fen%2Fmatch%2F123',
   ])('fetches fresh live data on repeated %s requests', async (path) => {
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const cache = createBffResultCache();
     const url = new URL(`http://localhost${path}`);
 
@@ -236,7 +198,7 @@ describe('BFF HTTP router', () => {
 
   it('serves Reddit preview images through the HTTP adapter', async () => {
     const response = createResponse();
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const body = new Uint8Array([1, 2]);
 
     vi.mocked(useCases.redditPreviewImage).mockResolvedValue({
@@ -278,7 +240,7 @@ describe('BFF HTTP router', () => {
 
   it('leaves application failures for the outer HTTP error mapper', async () => {
     const response = createResponse();
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const failure = new Error('provider failure');
     vi.mocked(useCases.openGraph).mockRejectedValue(failure);
 
@@ -294,7 +256,7 @@ describe('BFF HTTP router', () => {
   });
 
   it('applies client admission even when the preview result is cached', async () => {
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const cache = createBffResultCache();
     const run = vi.fn(<T>(_clientId: string, _context: unknown, load: () => Promise<T>) => load());
     const gate: BffRequestGate = { run } as BffRequestGate;
@@ -308,7 +270,7 @@ describe('BFF HTTP router', () => {
   });
 
   it('returns a shared preview to the remaining client after the first disconnects', async () => {
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const cache = createBffResultCache();
     const gate: BffRequestGate = { run: (_clientId, _context, load) => load() };
     const firstController = new AbortController();
@@ -346,7 +308,7 @@ describe('BFF HTTP router', () => {
   it('refreshes HLTV match previews before the next 30-second poll', async () => {
     let timestamp = 1_000;
     const cache = createBffResultCache({ now: () => timestamp });
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const url = new URL('http://localhost/bff/open-graph?url=https%3A%2F%2Fwww.hltv.org%2Fmatches%2F1234567%2Fmatch');
 
     await handleBffRequest(url, createResponse(), undefined, useCases, 'client', undefined, cache);
@@ -359,7 +321,7 @@ describe('BFF HTTP router', () => {
   it('expires ordinary previews after one minute and articles after five minutes', async () => {
     let timestamp = 1_000;
     const cache = createBffResultCache({ now: () => timestamp });
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const previewUrl = new URL('http://localhost/bff/open-graph?url=https%3A%2F%2Fexample.com');
     const articleUrl = new URL('http://localhost/bff/article?url=https%3A%2F%2Fexample.com%2Farticle');
     const fetchBoth = async () => {
@@ -380,7 +342,7 @@ describe('BFF HTTP router', () => {
 
   it('shares concurrent TikTok playback lookups without retaining signed URLs', async () => {
     const cache = createBffResultCache();
-    const useCases = createUseCases();
+    const useCases = createPreviewUseCaseMocks();
     const gate: BffRequestGate = { run: (_clientId, _context, load) => load() };
     const url = new URL('http://localhost/bff/tiktok-playback?url=https%3A%2F%2Fwww.tiktok.com%2F%40user%2Fvideo%2F123');
     let release!: (value: Awaited<ReturnType<PreviewUseCases['tiktokPlayback']>>) => void;
@@ -409,7 +371,7 @@ describe('article summary route', () => {
     vi.stubGlobal('fetch', fetcher);
     try {
       const cache = createBffResultCache();
-      const useCases = createUseCases();
+      const useCases = createPreviewUseCaseMocks();
       await handleBffRequest(new URL('http://localhost/bff/article?url=https://example.com/story'), createResponse(), undefined, useCases, 'test', undefined, cache);
       for (let index = 0; index < 2; index++) {
         const response = createResponse();

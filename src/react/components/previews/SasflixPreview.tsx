@@ -4,7 +4,7 @@ import type { HlsConfig } from 'hls.js';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
-import { readSasflixProgress, writeSasflixProgress } from '../../services/sasflixProgress';
+import { readMediaProgress, writeMediaProgress } from '../../services/mediaProgress';
 import { formatVideoTime } from './formatVideoTime';
 import { PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { TheaterPlayerShell } from './TheaterPlayerShell';
@@ -166,7 +166,7 @@ function SasflixPlayer({
 }: SasflixPlayerProps) {
   const { t } = useTranslation();
   const [isDoubleSpeed, setIsDoubleSpeed] = useState(true);
-  const [resumePosition] = useState(() => readSasflixProgress(publicationId)?.position ?? null);
+  const [resumePosition] = useState(() => readMediaProgress('sasflix', publicationId)?.position ?? null);
   const [isResumeAvailable, setIsResumeAvailable] = useState(resumePosition !== null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canPersistRef = useRef(resumePosition === null);
@@ -207,7 +207,7 @@ function SasflixPlayer({
     if (position === null || duration === null) return;
     const now = Date.now();
     if (!force && now - lastPersistedAtRef.current < 4000) return;
-    writeSasflixProgress(publicationId, position, duration);
+    writeMediaProgress('sasflix', publicationId, position, duration);
     lastPersistedAtRef.current = now;
   }, [publicationId, sampleProgress]);
 

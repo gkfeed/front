@@ -2,6 +2,7 @@ export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 
 export type TimeoutSignal = {
   signal: AbortSignal;
+  timeoutMs: number;
   readonly didTimeout: boolean;
   dispose: () => void;
 };
@@ -17,6 +18,7 @@ export function createTimeoutSignal(timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS): Tim
 
   return {
     signal: controller.signal,
+    timeoutMs: normalizedTimeoutMs,
     get didTimeout() {
       return didTimeout;
     },

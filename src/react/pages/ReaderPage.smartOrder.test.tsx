@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import './ReaderPage.test.utils';
+import { stubLocalStorage } from '../testUtils';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
@@ -12,23 +15,7 @@ import {
 import { FEED_PRIORITIES_STORAGE_KEY } from '../state/feedPriority';
 import { getFeedDecisionsStorageKey } from '../state/useFeedDecisions';
 import { deleteFeedItemById, getAllFeeds, getFeedItems } from '../services/feeds';
-import { stubLocalStorage, restoreLocalStorage } from '../testUtils';
 import { ReaderPage } from './ReaderPage';
-
-vi.mock('../services/feeds');
-vi.mock('../state/useAuth', () => {
-  const auth = { user: { id: 1, name: 'reader' } };
-  return { useAuth: () => auth };
-});
-
-beforeEach(stubLocalStorage);
-
-afterEach(() => {
-  cleanup();
-  restoreLocalStorage();
-  vi.restoreAllMocks();
-  vi.resetAllMocks();
-});
 
 describe('ReaderPage smart order', () => {
   it('waits for source types and reviews older stories and live events before regular posts', async () => {

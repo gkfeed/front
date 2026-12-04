@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { readYoutubeProgress } from '../../services/youtubeProgress';
+import { readMediaProgress } from '../../services/mediaProgress';
 import { useTheaterDialog } from './useTheaterDialog';
 import { sendPlayerCommand } from './youtubePlayerProtocol';
 
@@ -8,7 +8,7 @@ export function useYoutubePreviewSession(videoId: string) {
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
   const [isTheaterOpen, setIsTheaterOpen] = useState(false);
   const [isDoubleSpeed, setIsDoubleSpeed] = useState(true);
-  const [resumeProgress, setResumeProgress] = useState(() => readYoutubeProgress(videoId));
+  const [resumeProgress, setResumeProgress] = useState(() => readMediaProgress('youtube', videoId));
   const [isPlaying, setIsPlaying] = useState(true);
   const isPlayingRef = useRef(isPlaying);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -19,7 +19,7 @@ export function useYoutubePreviewSession(videoId: string) {
     setIsPlayerOpen(false);
     setIsTheaterOpen(false);
     setIsDoubleSpeed(true);
-    const nextResumeProgress = readYoutubeProgress(videoId);
+    const nextResumeProgress = readMediaProgress('youtube', videoId);
     setResumeProgress(nextResumeProgress);
     isPlayingRef.current = true;
     setIsPlaying(true);

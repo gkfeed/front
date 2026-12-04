@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   combineAbortSignals,
   createTimeoutSignal,
-  DEFAULT_REQUEST_TIMEOUT_MS,
   isAbortError,
 } from '../platform/requestTimeout';
 
@@ -50,12 +49,6 @@ export function useAsyncResource<T>(
     const signal = timeout
       ? combineAbortSignals(requestController.signal, timeout.signal)
       : requestController.signal;
-    const normalizedTimeoutMs = timeoutMs === undefined
-      ? DEFAULT_REQUEST_TIMEOUT_MS
-      : Number.isFinite(timeoutMs)
-        ? Math.max(0, timeoutMs)
-        : DEFAULT_REQUEST_TIMEOUT_MS;
-
     setInternal({ key, state: getInitialState<T>(true) });
 
     load(signal)
@@ -71,7 +64,7 @@ export function useAsyncResource<T>(
             status: 'error',
             data: undefined,
             error: timeout?.didTimeout
-              ? new AsyncResourceTimeoutError(normalizedTimeoutMs)
+              ? new AsyncResourceTimeoutError(timeout.timeoutMs)
               : toError(nextError),
           },
         });
@@ -94,15 +87,12 @@ export function useAsyncResource<T>(
   const state = Object.is(internal.key, key)
     ? internal.state
     : getInitialState<T>(enabled);
-  const result = state.status === 'success' ? state.data : undefined;
-  const error = state.status === 'error' ? state.error : null;
-
   return {
     state,
     status: state.status,
-    result,
-    data: result,
-    error,
+    result: state.data,
+    data: state.data,
+    error: state.error,
     isLoading: state.status === 'loading',
     retry,
   };

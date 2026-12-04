@@ -46,6 +46,13 @@ type BffJsonRequest<T> = {
   timeoutMs?: number;
 };
 
+export type AbortablePreviewLoader<T> = (url: string, signal: AbortSignal) => Promise<T>;
+
+export function createBffUrlLoader<T>(options: Omit<BffJsonRequest<T>, 'input' | 'signal' | 'search'>) {
+  return async (input: string, signal?: AbortSignal): Promise<T> =>
+    requestBffJson({ ...options, input, signal });
+}
+
 export async function requestBffJson<T>({
   endpoint,
   input,

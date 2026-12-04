@@ -8,13 +8,19 @@ vi.mock('../publicHttp.js', async (importOriginal) => ({
 }));
 
 import { rezkaOpenGraphAdapter } from './providers/rezka.js';
-import { fetchOpenGraph } from './openGraph.js';
-import { parseOpenGraph } from './openGraph.js';
+import { fetchOpenGraph, parseOpenGraph } from './openGraph.js';
 import { gzipHtmlResponse } from './openGraphTestFixtures.js';
 
-beforeEach(() => {
-  requestPublicHttp.mockReset();
-});
+beforeEach(() => { requestPublicHttp.mockReset(); });
+
+function upstreamError(url: URL, status = 500) {
+  return Promise.resolve({
+    body: { destroy: vi.fn() },
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+    status,
+    url,
+  });
+}
 
 describe('Rezka OpenGraph provider', () => {
   it('prefers the full synopsis to the social description', () => {
@@ -78,12 +84,7 @@ describe('Rezka OpenGraph provider', () => {
     const requestedUrl = new URL('https://hdrezka.me/series/comedy/91415-kop-zvezda-2026.html');
     requestPublicHttp.mockImplementation((url: URL) => {
       if (url.hostname === 'rezka.ag') {
-        return Promise.resolve({
-          body: { destroy: vi.fn() },
-          headers: { 'content-type': 'text/html; charset=utf-8' },
-          status: 404,
-          url,
-        });
+        return upstreamError(url, 404);
       }
       return Promise.resolve(gzipHtmlResponse(
         '<meta property="og:image" content="/covers/kop-zvezda.jpg">',
@@ -123,12 +124,7 @@ describe('Rezka OpenGraph provider', () => {
     );
     requestPublicHttp.mockImplementation((url: URL) => {
       if (!url.pathname.endsWith('-latest.html')) {
-        return Promise.resolve({
-          body: { destroy: vi.fn() },
-          headers: { 'content-type': 'text/html; charset=utf-8' },
-          status: 500,
-          url,
-        });
+        return upstreamError(url);
       }
       return Promise.resolve(gzipHtmlResponse(
         '<meta property="og:image" content="https://static.hdrezka.ac/covers/formula-1.jpg">',
@@ -153,12 +149,7 @@ describe('Rezka OpenGraph provider', () => {
     );
     requestPublicHttp.mockImplementation((url: URL) => {
       if (url.pathname.endsWith('-latest.html')) {
-        return Promise.resolve({
-          body: { destroy: vi.fn() },
-          headers: { 'content-type': 'text/html; charset=utf-8' },
-          status: 500,
-          url,
-        });
+        return upstreamError(url);
       }
       return Promise.resolve(gzipHtmlResponse(
         '<div class="b-sidecover"><a href="https://static.hdrezka.ac/covers/hell-mode.jpg"><img src="/small.jpg"></a></div>',
@@ -180,12 +171,7 @@ describe('Rezka OpenGraph provider', () => {
     );
     requestPublicHttp.mockImplementation((url: URL) => {
       if (!url.pathname.endsWith('-latest.html')) {
-        return Promise.resolve({
-          body: { destroy: vi.fn() },
-          headers: { 'content-type': 'text/html; charset=utf-8' },
-          status: 500,
-          url,
-        });
+        return upstreamError(url);
       }
       return Promise.resolve(gzipHtmlResponse(
         '<meta property="og:title" content="Всего одна ночь / Только на одну ночь (2026)">'
@@ -216,12 +202,7 @@ describe('Rezka OpenGraph provider', () => {
         return Promise.resolve(gzipHtmlResponse('<title>Проверяем, что вы не бот!</title>', url));
       }
       if (url.href !== alternateUrl.href) {
-        return Promise.resolve({
-          body: { destroy: vi.fn() },
-          headers: { 'content-type': 'text/html; charset=utf-8' },
-          status: 500,
-          url,
-        });
+        return upstreamError(url);
       }
       return Promise.resolve(gzipHtmlResponse(
         '<meta property="og:title" content="ОПГ (2026)">'
@@ -250,12 +231,7 @@ describe('Rezka OpenGraph provider', () => {
     );
     requestPublicHttp.mockImplementation((url: URL) => {
       if (!url.pathname.endsWith('-latest.html')) {
-        return Promise.resolve({
-          body: { destroy: vi.fn() },
-          headers: { 'content-type': 'text/html; charset=utf-8' },
-          status: 500,
-          url,
-        });
+        return upstreamError(url);
       }
       return Promise.resolve(gzipHtmlResponse(
         '<meta property="og:title" content="Президент Кертис (2026)">'
@@ -298,12 +274,7 @@ describe('Rezka OpenGraph provider', () => {
           url,
         ));
       }
-      return Promise.resolve({
-        body: { destroy: vi.fn() },
-        headers: { 'content-type': 'text/html; charset=utf-8' },
-        status: 500,
-        url,
-      });
+      return upstreamError(url);
     });
 
     await expect(fetchOpenGraph(requestedUrl.href)).resolves.toMatchObject({
@@ -331,12 +302,7 @@ describe('Rezka OpenGraph provider', () => {
       if (url.pathname === '/search/') {
         return Promise.resolve(gzipHtmlResponse(searchResult, url));
       }
-      return Promise.resolve({
-        body: { destroy: vi.fn() },
-        headers: { 'content-type': 'text/html; charset=utf-8' },
-        status: 500,
-        url,
-      });
+      return upstreamError(url);
     });
 
     await expect(fetchOpenGraph(

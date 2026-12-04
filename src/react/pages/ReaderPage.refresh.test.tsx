@@ -1,21 +1,13 @@
 // @vitest-environment jsdom
 
+import { READER_ITEMS as ITEMS, renderReader } from './ReaderPage.test.utils';
+import { stubLocalStorage } from '../testUtils';
+
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { deleteFeedItemById, getAllFeeds, getFeedItems } from '../services/feeds';
 import { getReviewStateStorageKey } from '../hooks/reviewStateStorage';
-import { stubLocalStorage } from '../testUtils';
-import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
-
-vi.mock('../services/feeds');
-vi.mock('../state/useAuth', () => {
-  const auth = { user: { id: 1, name: 'reader' } };
-  return { useAuth: () => auth };
-});
-
-beforeEach(stubLocalStorage);
-afterEach(resetReaderPageTest);
 
 const NEW_ITEM = { ...ITEMS[0], id: 12, title: 'New story' };
 

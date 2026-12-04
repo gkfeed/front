@@ -17,8 +17,7 @@ import { getFeedTypeSuggestion } from '../services/feedTypeSuggestion';
 import { resolveYoutubeChannel } from '../services/youtubeChannel';
 import { getArticle, getArticleSummary } from '../services/article';
 import { fetchTikTokComments } from '../services/tiktokComments';
-import { fetchYoutubeComments } from '../services/youtubeComments';
-import { fetchYoutubeTimecodes } from '../services/youtubeTimecodes';
+import { fetchYoutubeComments, fetchYoutubeTimecodes } from '../services/youtubeResources';
 import {
   deleteFeedItemsCache,
   readFeedItemsCache,

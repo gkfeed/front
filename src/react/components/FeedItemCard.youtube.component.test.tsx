@@ -5,17 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NsfwPreferencesContext } from '../state/nsfwPreferencesContext';
 import type { YoutubePlayer } from '../services/youtubeIframeApi';
-import { fetchYoutubeComments } from '../services/youtubeComments';
-import { fetchYoutubeTimecodes } from '../services/youtubeTimecodes';
+import { fetchYoutubeComments, fetchYoutubeTimecodes } from '../services/youtubeResources';
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
 import { getPreview, item } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
-vi.mock('../services/youtubeComments');
-vi.mock('../services/youtubeTimecodes', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../services/youtubeTimecodes')>();
-  return { ...original, fetchYoutubeTimecodes: vi.fn() };
-});
+vi.mock('../services/youtubeResources');
 
 const youtubeUrl = 'https://www.youtube.com/watch?v=abc123xyz';
 const youtubeItem = { ...item, link: youtubeUrl };

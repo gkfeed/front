@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 import type { YoutubePlayer } from '../../services/youtubeIframeApi';
-import { writeYoutubeProgress } from '../../services/youtubeProgress';
+import { writeMediaProgress } from '../../services/mediaProgress';
 import { useProgressAutosave } from './useProgressAutosave';
 
 export function useYoutubeProgressPersistence({
@@ -42,7 +42,7 @@ export function useYoutubeProgressPersistence({
     if (position === null || duration === null) return;
     const now = Date.now();
     if (!force && now - lastPersistedAtRef.current < 4000) return;
-    writeYoutubeProgress(videoId, position, duration);
+    writeMediaProgress('youtube', videoId, position, duration);
     lastPersistedAtRef.current = now;
   }, [playerRef, sampleProgress, videoId]);
 
