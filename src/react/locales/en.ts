@@ -87,6 +87,12 @@ const en = {
     decreasePriority: 'Decrease priority for feed #{{feedId}}',
   },
   creator: {
+    presets: {
+      heading: 'Ready-to-add feeds',
+      epicFreeGames: 'Epic Games Store free games',
+      liveball: 'Liveball',
+      shikiOngoing: 'Shiki ongoing',
+    },
     title: 'Title',
     type: 'Type',
     url: 'URL',

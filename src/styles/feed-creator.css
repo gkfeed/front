@@ -17,6 +17,20 @@
   gap: 15px;
 }
 
+.creator__presets h2 {
+  margin: 0 0 8px;
+}
+
+.creator__preset-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.creator__preset-buttons button {
+  padding-inline: 14px;
+}
+
 .creator__detection {
   margin: 7px 0 0;
   color: color-mix(in oklch, var(--color-ink-inverse) 72%, var(--color-page));

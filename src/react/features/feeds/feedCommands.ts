@@ -10,6 +10,7 @@ import {
   trimFeed,
   type FeedCreatorMode,
 } from '../../domain/feedCreator';
+import { LIVEBALL_FEED } from '../../domain/feedSubscriptionPresets';
 import type { FeedCommandPort, FeedMetadataPort, FeedQueryPort } from '../featurePorts';
 import type { FeedTypeSuggestion } from '../../../../shared/feedTypeSuggestion';
 import { parseYoutubeChannelUrl, permanentYoutubeChannelUrl } from '../../../../shared/youtubeChannel';
@@ -93,8 +94,8 @@ export function createFeedCommandUseCases(
       return;
     }
 
-    if (inferredSource.type === 'liveball') {
-      await port.createFeed({ ...inferredSource, title: 'Liveball' }, user);
+    if (inferredSource.type === LIVEBALL_FEED.type) {
+      await port.createFeed(LIVEBALL_FEED, user);
       return;
     }
 

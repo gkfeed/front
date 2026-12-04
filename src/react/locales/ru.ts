@@ -95,6 +95,12 @@ const ru = {
     decreasePriority: 'Понизить приоритет фида #{{feedId}}',
   },
   creator: {
+    presets: {
+      heading: 'Готовые ленты',
+      epicFreeGames: 'Бесплатные игры Epic Games Store',
+      liveball: 'Liveball',
+      shikiOngoing: 'Онгоинги Шикимори',
+    },
     title: 'Название',
     type: 'Тип',
     url: 'URL',

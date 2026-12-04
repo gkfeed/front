@@ -3,6 +3,7 @@ import { EPIC_FREE_GAMES_FEED, EPIC_STORE_ORIGIN } from '../../../shared/feedTyp
 import { normalizeHostname } from '../../../shared/urlRules';
 import { parseYoutubeChannelUrl, permanentYoutubeChannelUrl } from '../../../shared/youtubeChannel';
 import { parseUrl } from './feedItemUrls';
+import { LIVEBALL_FEED } from './feedSubscriptionPresets';
 
 export type FeedCreatorMode = 'lazy' | 'extended';
 
@@ -105,7 +106,7 @@ export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type
       && normalizeHostname(parsed.hostname) === 'liveball.sx'
       && !parsed.username && !parsed.password && !parsed.port
       && parsed.pathname === '/') {
-      return { type: 'liveball', url: 'https://liveball.sx/' };
+      return { type: LIVEBALL_FEED.type, url: LIVEBALL_FEED.url };
     }
   } catch {
     return null;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OpenGraphPreview } from '../../../shared/previewContracts';
@@ -161,6 +161,23 @@ describe('CreateFeedPage', () => {
     render(<AppProviders><CreateFeedPage /></AppProviders>);
     fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://liveball.sx/' } });
     expect(await screen.findByRole('button', { name: 'Type Liveball' })).toBeTruthy();
+  });
+
+  it('keeps the preset title when a pending lookup for the same URL finishes', async () => {
+    let finishPreview!: (metadata: OpenGraphPreview) => void;
+    getPreview.mockImplementationOnce(() => new Promise((resolve) => {
+      finishPreview = resolve;
+    }));
+    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    const url = 'https://liveball.sx/';
+    fireEvent.change(screen.getByLabelText('URL'), { target: { value: url } });
+    await vi.waitFor(() => expect(getPreview).toHaveBeenCalledWith(url, expect.any(AbortSignal)));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Liveball$/ }));
+    await act(async () => finishPreview(preview('Site title')));
+
+    expect(getControlValue(screen.getByLabelText('Title'))).toBe('Liveball');
+    expect(screen.getByRole('button', { name: 'Type Liveball' })).toBeTruthy();
   });
 
   it('lets the user select SoundCloud and requires a profile URL before saving', async () => {

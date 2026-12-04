@@ -32,7 +32,7 @@ test('offers the Epic feed in manual creation and displays its type in the feed 
   await page.goto('/create');
   await page.getByLabel('Title').fill('Weekly giveaways');
   await page.getByRole('button', { name: 'Type Web' }).click();
-  await page.getByText(feed.title, { exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Type' }).getByText(feed.title, { exact: true }).click();
   await expect(page.getByLabel('URL')).toHaveValue(feed.url);
 
   const [request] = await Promise.all([
