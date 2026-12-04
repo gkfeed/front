@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { formatVideoTime } from './formatVideoTime';
-import { PlayerPreviewPoster } from './PlayerPreviewPoster';
+import { PlayerPreviewButton, PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { useYoutubePreviewSession } from './useYoutubePreviewSession';
 import { YoutubePlayer } from './YoutubePlayer';
 
@@ -40,13 +40,7 @@ export function YoutubePreview({
 
   return (
     <div className="reader-card__preview-trigger-wrap">
-      <button
-        type="button"
-        ref={session.triggerRef}
-        className="reader-card__preview-trigger"
-        aria-label={t('preview.playVideo', { title })}
-        onClick={session.openPlayer}
-      />
+      <PlayerPreviewButton ref={session.triggerRef} label={t('preview.playVideo', { title })} onClick={session.openPlayer} />
       <PlayerPreviewPoster
         preview={preview}
         onError={onPreviewError}

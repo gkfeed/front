@@ -6,6 +6,7 @@ import type { SoundGestureLifecycle } from '../../hooks/useSoundGesture';
 import { BffHttpError, BffTimeoutError } from '../../services/bffClient';
 import { tikTokDiagnostic } from '../../services/readerDiagnostics';
 import { fetchTikTokPlayback, getCachedTikTokPlayback } from '../../services/tiktokPlayback';
+import { MediaError } from './MediaError';
 import { FeedItemVideoMedia } from './FeedItemVideoMedia';
 import { TikTokSlideshow } from './TikTokSlideshow';
 
@@ -72,24 +73,18 @@ function TikTokPreviewPlayer({ href, title, soundGesture }: {
     };
   }, [href, initialPlayback]);
 
-  if (unavailable) return (
-    <div className="reader-card__preview reader-card__preview--short-video reader-card__preview--tiktok">
-      <div className="reader-card__media-error" role="status">
-        <strong>{t('preview.tiktokUnavailable')}</strong>
-        <a href={href} target="_blank" rel="noreferrer">{t('reader.openOriginal')}</a>
+  if (unavailable || !playback) {
+    const message = unavailable ? 'preview.tiktokUnavailable'
+      : slow ? 'preview.videoLoadingSlow' : 'preview.loadingVideo';
+    return (
+      <div className="reader-card__preview reader-card__preview--short-video reader-card__preview--tiktok">
+        <MediaError title={t(message)} role="status">
+          {unavailable || slow ? <a href={href} target="_blank" rel="noreferrer">{t('reader.openOriginal')}</a> : null}
+        </MediaError>
+        {author ? <TikTokAuthorOverlay author={author} /> : null}
       </div>
-      {author ? <TikTokAuthorOverlay author={author} /> : null}
-    </div>
-  );
-  if (!playback) return (
-    <div className="reader-card__preview reader-card__preview--short-video reader-card__preview--tiktok">
-      <div className="reader-card__media-error" role="status">
-        <strong>{t(slow ? 'preview.videoLoadingSlow' : 'preview.loadingVideo')}</strong>
-        {slow ? <a href={href} target="_blank" rel="noreferrer">{t('reader.openOriginal')}</a> : null}
-      </div>
-      {author ? <TikTokAuthorOverlay author={author} /> : null}
-    </div>
-  );
+    );
+  }
   if (playback.imageUrls) return (
     <TikTokSlideshow
       imageUrls={playback.imageUrls}

@@ -1,6 +1,14 @@
-import type { ReactNode, ReactEventHandler } from 'react';
+import type { ReactNode, ReactEventHandler, Ref } from 'react';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
+
+export function PlayerPreviewButton({ label, onClick, ref }: {
+  label: string;
+  onClick: () => void;
+  ref: Ref<HTMLButtonElement>;
+}) {
+  return <button type="button" ref={ref} className="reader-card__preview-trigger" aria-label={label} onClick={onClick} />;
+}
 
 export function PlayerPreviewPoster({ preview, onError, onLoad, className = '', children }: {
   preview: LocalizedFeedItemPreview | null;

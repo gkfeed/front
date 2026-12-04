@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { readMediaProgress, writeMediaProgress } from '../../services/mediaProgress';
 import { formatVideoTime } from './formatVideoTime';
-import { PlayerPreviewPoster } from './PlayerPreviewPoster';
+import { MediaError } from './MediaError';
+import { PlayerPreviewButton, PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { useHlsVideo } from './useHlsVideo';
 import { useTheaterDialog } from './useTheaterDialog';
@@ -88,16 +89,14 @@ export function SasflixPreview({
           onToggleTheater={toggleTheater}
           shellRef={playerRef}
         >
-          <div className="reader-card__media-error" role="alert">
-            <strong>{t('preview.mediaUnavailable')}</strong>
-            <span>{t('preview.mediaError')}</span>
+          <MediaError title={t('preview.mediaUnavailable')} description={t('preview.mediaError')}>
             <button type="button" onClick={() => setHasPlaybackFailed(false)}>
               {t('live.tryAgain')}
             </button>
             <a href={href} target="_blank" rel="noreferrer">
               {t('preview.open', { hostname: 'sasflix.ru' })}
             </a>
-          </div>
+          </MediaError>
         </TheaterPlayerShell>
       );
     }
@@ -117,11 +116,9 @@ export function SasflixPreview({
   return (
     <div className="reader-card__preview-trigger-wrap">
       {videoSrc || previewStatus === 'pending' ? (
-        <button
-          type="button"
+        <PlayerPreviewButton
           ref={triggerRef}
-          className="reader-card__preview-trigger"
-          aria-label={t('preview.playSasflix', { title })}
+          label={t('preview.playSasflix', { title })}
           onClick={() => {
             setIsPlayerOpen(true);
             if (videoSrc) {

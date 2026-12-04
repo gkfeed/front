@@ -139,10 +139,10 @@ describe('useFeedItems', () => {
     });
 
     await waitFor(() => expect(result.current.items).toEqual([CURRENT_ITEM]));
-    expect(readReviewState(key)?.keptItemIds.has(DELETED_ITEM.id)).toBe(true);
+    expect(readReviewState(key).restoredProgress?.keptItemIds.has(DELETED_ITEM.id)).toBe(true);
     await act(async () => finishLoad([DELETED_ITEM, CURRENT_ITEM]));
     expect(result.current.activeReviewIds).toEqual([CURRENT_ITEM.id]);
-    expect(readReviewState(key)?.keptItemIds.has(DELETED_ITEM.id)).toBe(true);
+    expect(readReviewState(key).restoredProgress?.keptItemIds.has(DELETED_ITEM.id)).toBe(true);
   });
 
   it('checks for changes every minute while the tab is visible', async () => {

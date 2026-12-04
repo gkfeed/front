@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
-import { PlayerPreviewPoster } from './PlayerPreviewPoster';
+import { PlayerPreviewButton, PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { TwitchChat } from './TwitchChat';
 import { useTheaterDialog } from './useTheaterDialog';
+import { useTheaterPlayerState } from './useTheaterPlayerState';
 
 type TwitchPreviewProps = {
   channel: string;
@@ -24,15 +25,8 @@ export function TwitchPreview({
   onPlayerOpenChange,
 }: TwitchPreviewProps) {
   const { t } = useTranslation();
-  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
-  const [isTheaterOpen, setIsTheaterOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const playerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setIsPlayerOpen(false);
-    setIsTheaterOpen(false);
-  }, [channel]);
+  const { isPlayerOpen, isTheaterOpen, setIsTheaterOpen, playerRef, triggerRef, openPlayer, toggleTheater } =
+    useTheaterPlayerState(channel);
 
   useEffect(() => {
     onPlayerOpenChange?.(isPlayerOpen && isTheaterOpen);
@@ -53,23 +47,14 @@ export function TwitchPreview({
         isLive={isLive}
         isTheaterOpen={isTheaterOpen}
         shellRef={playerRef}
-        onToggleTheater={() => setIsTheaterOpen((isOpen) => !isOpen)}
+        onToggleTheater={toggleTheater}
       />
     );
   }
 
   return (
     <div className="reader-card__preview-trigger-wrap">
-      <button
-        type="button"
-        ref={triggerRef}
-        className="reader-card__preview-trigger"
-        aria-label={t('preview.playTwitch', { channel })}
-        onClick={() => {
-          setIsPlayerOpen(true);
-          setIsTheaterOpen(true);
-        }}
-      />
+      <PlayerPreviewButton ref={triggerRef} label={t('preview.playTwitch', { channel })} onClick={openPlayer} />
       <PlayerPreviewPoster preview={preview} onError={onPreviewError} />
     </div>
   );

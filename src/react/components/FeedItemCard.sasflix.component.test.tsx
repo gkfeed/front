@@ -1,30 +1,22 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
+import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
 import { getPreview, item } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard Sasflix player', () => {
-  const sasflixStorage = new Map<string, string>();
-
   beforeEach(() => {
     vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('probably');
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      value: {
-        clear: () => sasflixStorage.clear(),
-        getItem: (key: string) => sasflixStorage.get(key) ?? null,
-        removeItem: (key: string) => sasflixStorage.delete(key),
-        setItem: (key: string, value: string) => sasflixStorage.set(key, value),
-      },
-    });
+    stubLocalStorage();
   });
 
   afterEach(() => {
-    sasflixStorage.clear();
+    cleanup();
+    restoreLocalStorage();
     vi.restoreAllMocks();
   });
 

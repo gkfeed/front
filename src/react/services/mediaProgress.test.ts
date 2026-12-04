@@ -2,23 +2,12 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
 import { readMediaProgress, writeMediaProgress } from './mediaProgress';
 
 describe('media progress storage', () => {
-  const mediaStorage = new Map<string, string>();
-
-  beforeEach(() => {
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      value: {
-        getItem: (key: string) => mediaStorage.get(key) ?? null,
-        removeItem: (key: string) => mediaStorage.delete(key),
-        setItem: (key: string, value: string) => mediaStorage.set(key, value),
-      },
-    });
-  });
-
-  afterEach(() => mediaStorage.clear());
+  beforeEach(stubLocalStorage);
+  afterEach(restoreLocalStorage);
 
   it.each([
     { provider: 'youtube', id: 'abc123xyz' },

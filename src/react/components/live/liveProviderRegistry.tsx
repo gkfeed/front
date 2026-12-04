@@ -8,6 +8,7 @@ import { HltvMatchup } from '../previews/HltvMatch';
 import { TwitchPreview } from '../previews/TwitchPreview';
 import { TwitchTitle } from '../TwitchTitle';
 import { getFeedItemPreview } from '../../domain/feedItemLocalPreview';
+import { parseUrl } from '../../domain/feedItemUrls';
 import { getTwitchChannel, getTwitchStreamTitle } from '../../domain/twitchPreview';
 import { getHltvLiveIndex } from '../../services/hltvLive';
 import { getOpenGraphPreview } from '../../services/openGraph';
@@ -47,33 +48,14 @@ const twitchAdapter: LiveProviderAdapter = {
     const url = parseUrl(item.link);
     const channel = url && getTwitchChannel(url);
     if (!channel) return null;
-    return candidateFor('twitch', channel.toLowerCase(), `twitch:${channel.toLowerCase()}`, item, feedOrder);
+    return candidateFor('twitch', channel.toLowerCase(), item, feedOrder);
   },
-  async check(candidates, signal) {
-    const settled = await settleInBatches(candidates, 4, async (candidate) => ({
-      candidate,
-      live: await probeTwitchStreamLive(candidate.item, signal),
-    }), signal);
-    const updates: LiveCheckUpdate[] = [];
-    let failures = 0;
-    for (const result of settled) {
-      if (result.status === 'rejected') {
-        failures += 1;
-        continue;
-      }
-      const { candidate, live } = result.value;
-      const channel = candidate.eventId;
-      updates.push(live ? {
-        key: candidate.key,
-        status: 'live',
-        data: {
-          kind: 'twitch',
-          channel,
-          title: getTwitchStreamTitle(candidate.item.title, channel),
-        },
-      } : { key: candidate.key, status: 'offline' });
-    }
-    return { updates, failures };
+  check(candidates, signal) {
+    return checkCandidates(candidates, signal, async ({ item, eventId: channel, key }) => (
+      await probeTwitchStreamLive(item, signal)
+        ? { key, status: 'live', data: { kind: 'twitch', channel, title: getTwitchStreamTitle(item.title, channel) } }
+        : { key, status: 'offline' }
+    ));
   },
   render({ event, onPlaybackChange }) {
     if (event.data.kind !== 'twitch') return null;
@@ -104,7 +86,7 @@ const hltvAdapter: LiveProviderAdapter = {
     const url = parseUrl(item.link);
     if (!url || !isHltvMatchUrl(url)) return null;
     const eventId = url.pathname.match(/^\/matches\/(\d+)/)?.[1];
-    return eventId ? candidateFor('hltv', eventId, `hltv:${eventId}`, item, feedOrder) : null;
+    return eventId ? candidateFor('hltv', eventId, item, feedOrder) : null;
   },
   async check(candidates, signal) {
     const liveIds = new Set((await getHltvLiveIndex(signal)).eventIds);
@@ -112,25 +94,14 @@ const hltvAdapter: LiveProviderAdapter = {
       .filter((candidate) => !liveIds.has(candidate.eventId))
       .map((candidate) => ({ key: candidate.key, status: 'offline' }));
     const liveCandidates = candidates.filter((candidate) => liveIds.has(candidate.eventId));
-    const settled = await settleInBatches(liveCandidates, 4, async (candidate) => ({
-      candidate,
-      preview: await getOpenGraphPreview(candidate.item.link, signal),
-    }), signal);
-    let failures = 0;
-    for (const result of settled) {
-      if (result.status === 'rejected') {
-        failures += 1;
-        continue;
-      }
-      const { candidate, preview } = result.value;
-      const snapshot = preview.providerData?.provider === 'hltv'
-        ? preview.providerData.snapshot
-        : null;
-      updates.push(snapshot?.status === 'live'
-        ? { key: candidate.key, status: 'live', data: { kind: 'hltv', snapshot } }
-        : { key: candidate.key, status: 'offline' });
-    }
-    return { updates, failures };
+    const checked = await checkCandidates(liveCandidates, signal, async ({ item, key }) => {
+      const preview = await getOpenGraphPreview(item.link, signal);
+      const snapshot = preview.providerData?.provider === 'hltv' ? preview.providerData.snapshot : null;
+      return snapshot?.status === 'live'
+        ? { key, status: 'live', data: { kind: 'hltv', snapshot } }
+        : { key, status: 'offline' };
+    });
+    return { updates: [...updates, ...checked.updates], failures: checked.failures };
   },
   render({ event }) {
     if (event.data.kind !== 'hltv' || !event.data.snapshot.teams) return null;
@@ -158,20 +129,16 @@ const oneFootballAdapter: LiveProviderAdapter = {
     const url = parseUrl(item.link);
     if (!url || !isOneFootballMatchUrl(url)) return null;
     const eventId = url.pathname.split('/')[3]!;
-    return candidateFor('onefootball', eventId, `onefootball:${eventId}`, item, feedOrder);
+    return candidateFor('onefootball', eventId, item, feedOrder);
   },
-  async check(candidates, signal) {
-    const settled = await settleInBatches(candidates, 4, async (candidate): Promise<LiveCheckUpdate> => {
-      const preview = await getOpenGraphPreview(candidate.item.link, signal);
+  check(candidates, signal) {
+    return checkCandidates(candidates, signal, async ({ item, key }) => {
+      const preview = await getOpenGraphPreview(item.link, signal);
       const snapshot = getOneFootballSnapshot(preview.providerData);
       return snapshot?.normalizedStatus === 'live'
-        ? { key: candidate.key, status: 'live', data: { kind: 'onefootball', snapshot } }
-        : { key: candidate.key, status: 'offline' };
-    }, signal);
-    return {
-      updates: settled.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []),
-      failures: settled.filter((result) => result.status === 'rejected').length,
-    };
+        ? { key, status: 'live', data: { kind: 'onefootball', snapshot } }
+        : { key, status: 'offline' };
+    });
   },
   render({ event, t }) {
     if (event.data.kind !== 'onefootball') return null;
@@ -198,34 +165,25 @@ export const liveProviderRegistry: readonly LiveProviderAdapter[] = feedPluginCa
   return adapter ? [adapter] : [];
 });
 
-function candidateFor(
-  providerId: string,
-  eventId: string,
-  deduplicationKey: string,
-  item: FeedItem,
-  feedOrder: number,
-): LiveCandidate {
-  return { key: `${providerId}:${eventId}`, providerId, eventId, deduplicationKey, item, feedOrder };
+function candidateFor(providerId: string, eventId: string, item: FeedItem, feedOrder: number): LiveCandidate {
+  const key = `${providerId}:${eventId}`;
+  return { key, providerId, eventId, deduplicationKey: key, item, feedOrder };
 }
 
-function parseUrl(value: string): URL | null {
-  try {
-    return new URL(value);
-  } catch {
-    return null;
-  }
-}
-
-async function settleInBatches<T, R>(
-  values: readonly T[],
-  batchSize: number,
-  load: (value: T) => Promise<R>,
+async function checkCandidates(
+  candidates: readonly LiveCandidate[],
   signal: AbortSignal,
-): Promise<PromiseSettledResult<R>[]> {
-  const results: PromiseSettledResult<R>[] = [];
-  for (let index = 0; index < values.length; index += batchSize) {
-    if (signal.aborted) break;
-    results.push(...await Promise.allSettled(values.slice(index, index + batchSize).map(load)));
+  load: (candidate: LiveCandidate) => Promise<LiveCheckUpdate>,
+) {
+  const updates: LiveCheckUpdate[] = [];
+  let failures = 0;
+  const batchSize = 4;
+  for (let index = 0; index < candidates.length && !signal.aborted; index += batchSize) {
+    const results = await Promise.allSettled(candidates.slice(index, index + batchSize).map(load));
+    for (const result of results) {
+      if (result.status === 'fulfilled') updates.push(result.value);
+      else failures += 1;
+    }
   }
-  return results;
+  return { updates, failures };
 }

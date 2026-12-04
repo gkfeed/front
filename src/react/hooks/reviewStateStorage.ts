@@ -8,55 +8,46 @@ export function getReviewStateStorageKey(username: string): string {
   return `${REVIEW_STATE_STORAGE_PREFIX}.${encodeURIComponent(username)}`;
 }
 
-export function readReviewState(
-  storageKey: string | null,
-): ReviewProgress | null {
+type StoredReviewState = {
+  restoredProgress: ReviewProgress | null;
+  restoredItemOrder: ReaderItemOrder | null;
+};
+
+const EMPTY_REVIEW_STATE: StoredReviewState = { restoredProgress: null, restoredItemOrder: null };
+
+export function readReviewState(storageKey: string | null): StoredReviewState {
   const storage = getReviewStorage();
-  if (!storageKey || !storage) return null;
+  if (!storageKey || !storage) return EMPTY_REVIEW_STATE;
 
   try {
-    const rawValue = storage.getItem(storageKey);
-    if (!rawValue) return null;
-    const parsed: unknown = JSON.parse(rawValue);
-    if (getObjectProperty(parsed, 'version') !== 1) return null;
-
-    const pendingIds = parseIds(getObjectProperty(parsed, 'pendingIds'));
-    const revisitIds = parseIds(getObjectProperty(parsed, 'revisitIds'));
-    const keptIds = parseIds(getObjectProperty(parsed, 'keptItemIds'));
-    if (!pendingIds || !revisitIds || !keptIds) return null;
-
-    const keptItemIds = new Set(keptIds);
-    const filteredPendingIds = uniqueIds(
-      pendingIds.filter((id) => !keptItemIds.has(id)),
-    );
-    const filteredRevisitIds = uniqueIds(
-      revisitIds.filter((id) => keptItemIds.has(id)),
-    );
-
+    const saved: unknown = JSON.parse(storage.getItem(storageKey) ?? 'null');
+    if (getObjectProperty(saved, 'version') !== 1) return EMPTY_REVIEW_STATE;
+    const order = getObjectProperty(saved, 'itemOrder');
     return {
-      pendingIds: filteredPendingIds,
-      revisitIds: filteredRevisitIds,
-      keptItemIds,
-      ...(getObjectProperty(parsed, 'keptFeedIds') === undefined ? {} : {
-        keptFeedIds: new Set((parseIds(getObjectProperty(parsed, 'keptFeedIds')) ?? []).filter((id) => id > 0)),
-      }),
+      restoredItemOrder: order === 'asc' || order === 'desc' ? order : null,
+      restoredProgress: parseProgress(saved),
     };
   } catch {
-    return null;
+    return EMPTY_REVIEW_STATE;
   }
 }
 
-export function readReviewItemOrder(storageKey: string | null): ReaderItemOrder | null {
-  const storage = getReviewStorage();
-  if (!storageKey || !storage) return null;
-  try {
-    const parsed: unknown = JSON.parse(storage.getItem(storageKey) ?? 'null');
-    if (getObjectProperty(parsed, 'version') !== 1) return null;
-    const order = getObjectProperty(parsed, 'itemOrder');
-    return order === 'asc' || order === 'desc' ? order : null;
-  } catch {
-    return null;
-  }
+function parseProgress(saved: unknown): ReviewProgress | null {
+  const pendingIds = parseIds(getObjectProperty(saved, 'pendingIds'));
+  const revisitIds = parseIds(getObjectProperty(saved, 'revisitIds'));
+  const keptIds = parseIds(getObjectProperty(saved, 'keptItemIds'));
+  if (!pendingIds || !revisitIds || !keptIds) return null;
+
+  const keptItemIds = new Set(keptIds);
+  const keptFeedIds = getObjectProperty(saved, 'keptFeedIds');
+  return {
+    pendingIds: pendingIds.filter((id) => !keptItemIds.has(id)),
+    revisitIds: revisitIds.filter((id) => keptItemIds.has(id)),
+    keptItemIds,
+    ...(keptFeedIds === undefined ? {} : {
+      keptFeedIds: new Set((parseIds(keptFeedIds) ?? []).filter((id) => id > 0)),
+    }),
+  };
 }
 
 export function writeReviewState(storageKey: string | null, state: ReviewProgress, itemOrder?: ReaderItemOrder): void {
@@ -79,11 +70,7 @@ export function writeReviewState(storageKey: string | null, state: ReviewProgres
 
 function parseIds(value: unknown): number[] | null {
   if (!Array.isArray(value)) return null;
-  return uniqueIds(value.filter(isSafeId));
-}
-
-function uniqueIds(ids: number[]): number[] {
-  return [...new Set(ids)];
+  return [...new Set(value.filter(isSafeId))];
 }
 
 function isSafeId(value: unknown): value is number {
