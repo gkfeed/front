@@ -8,9 +8,7 @@ import {
 } from './apiClient';
 import { parseFeeds } from './feedSchemas';
 
-export { getFeedItems, type FeedItemsProgress } from './feedItems';
-
-export { ApiError } from './apiClient';
+export { getFeedItems } from './feedItems';
 
 export async function getAllFeeds(user: SessionUser | null, signal?: AbortSignal): Promise<Feed[]> {
   requireSessionUser(user);

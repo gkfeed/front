@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 
 const CREDENTIALS = { username: 'automation', password: 'secret' };
-const USER = { id: 1, name: CREDENTIALS.username };
+const USER = { id: 0, name: CREDENTIALS.username };
 const SESSION_COOKIE = 'gkfeed.session=fixture-session';
 const COOKIE_ATTRIBUTES = '; Path=/; HttpOnly; SameSite=Lax';
 

@@ -7,7 +7,7 @@ import { catalogCandidates, liveProviderRegistry, mergeCandidates } from './live
 
 vi.mock('../../services/hltvLive');
 vi.mock('../../services/openGraph');
-vi.mock('../../services/twitch');
+vi.mock('../../services/twitchLiveProbe');
 
 beforeEach(() => vi.resetAllMocks());
 

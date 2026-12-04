@@ -1,10 +1,12 @@
 import type { LiveCandidate } from '../domain/liveEvents';
+import { openCacheDatabase, readCacheRequest, writeCacheTransaction } from '../platform/indexedDbCache';
+import { isCachedFeedItem } from './cachedFeedItem';
 
 const DATABASE_NAME = 'gkfeed-live';
 const DATABASE_VERSION = 1;
 const STORE_NAME = 'catalogs';
 
-export type LiveCandidateCatalog = {
+type LiveCandidateCatalog = {
   candidates: LiveCandidate[];
   lastReconciledAt: number | null;
   newestItemId: number | null;
@@ -15,10 +17,10 @@ export type LiveCandidateCatalog = {
 type CatalogRecord = LiveCandidateCatalog & { username: string };
 
 export async function readLiveCandidateCatalog(username: string): Promise<LiveCandidateCatalog | undefined> {
-  const database = await openDatabase();
+  const database = await openLiveDatabase();
   if (!database) return undefined;
   try {
-    const value = await requestValue<unknown>(
+    const value = await readCacheRequest<unknown>(
       database.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(username),
     );
     return isCatalogRecord(value)
@@ -41,97 +43,33 @@ export async function writeLiveCandidateCatalog(
   catalog: LiveCandidateCatalog,
   signal?: AbortSignal,
 ): Promise<void> {
-  const database = await openDatabase();
-  if (!database) return;
-  let transaction: IDBTransaction | undefined;
-  const onAbort = () => {
-    try { transaction?.abort(); } catch { /* Already completed. */ }
-  };
-  try {
-    if (signal?.aborted) return;
-    transaction = database.transaction(STORE_NAME, 'readwrite');
-    const activeTransaction = transaction;
-    signal?.addEventListener('abort', onAbort, { once: true });
-    await transactionComplete(activeTransaction, () => activeTransaction.objectStore(STORE_NAME).put({
-      username,
-      ...catalog,
-    } satisfies CatalogRecord));
-  } catch {
-    // The catalog improves startup, but storage failures must not break the page.
-  } finally {
-    signal?.removeEventListener('abort', onAbort);
-    database.close();
-  }
+  await writeCacheTransaction(await openLiveDatabase(), STORE_NAME, (transaction) => {
+    transaction.objectStore(STORE_NAME).put({ username, ...catalog } satisfies CatalogRecord);
+  }, signal);
 }
 
 export async function pruneLiveCandidateCatalogs(disabledProviderIds: ReadonlySet<string>, signal?: AbortSignal): Promise<void> {
-  const database = await openDatabase();
-  if (!database) return;
-  let transaction: IDBTransaction | undefined;
-  const onAbort = () => {
-    try { transaction?.abort(); } catch { /* Already completed. */ }
-  };
-  try {
-    if (signal?.aborted) return;
-    transaction = database.transaction(STORE_NAME, 'readwrite');
-    const activeTransaction = transaction;
-    signal?.addEventListener('abort', onAbort, { once: true });
-    await transactionComplete(activeTransaction, () => {
-      const request = activeTransaction.objectStore(STORE_NAME).openCursor();
-      request.onsuccess = () => {
-        const cursor = request.result;
-        if (!cursor) return;
-        if (isCatalogRecord(cursor.value)) {
-          const value = cursor.value;
-          const candidates = value.candidates.filter((candidate) => !disabledProviderIds.has(candidate.providerId));
-          const providerIds = value.providerIds?.filter((id) => !disabledProviderIds.has(id));
-          cursor.update({ ...value, candidates, providerIds });
-        }
-        cursor.continue();
-      };
-    });
-  } catch {
-    // Optional persistence must not prevent changing preferences.
-  } finally {
-    signal?.removeEventListener('abort', onAbort);
-    database.close();
-  }
-}
-
-function transactionComplete(transaction: IDBTransaction, start: () => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB transaction aborted'));
-    transaction.onerror = () => reject(transaction.error ?? new Error('IndexedDB transaction failed'));
-    start();
-  });
-}
-
-function openDatabase(): Promise<IDBDatabase | undefined> {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(undefined);
-  return new Promise((resolve) => {
-    let request: IDBOpenDBRequest;
-    try {
-      request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    } catch {
-      resolve(undefined);
-      return;
-    }
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-        request.result.createObjectStore(STORE_NAME, { keyPath: 'username' });
+  await writeCacheTransaction(await openLiveDatabase(), STORE_NAME, (transaction) => {
+    const request = transaction.objectStore(STORE_NAME).openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      if (isCatalogRecord(cursor.value)) {
+        const value = cursor.value;
+        const candidates = value.candidates.filter((candidate) => !disabledProviderIds.has(candidate.providerId));
+        const providerIds = value.providerIds?.filter((id) => !disabledProviderIds.has(id));
+        cursor.update({ ...value, candidates, providerIds });
       }
+      cursor.continue();
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => resolve(undefined);
-    request.onblocked = () => resolve(undefined);
-  });
+  }, signal);
 }
 
-function requestValue<T = IDBValidKey>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'));
+function openLiveDatabase(): Promise<IDBDatabase | undefined> {
+  return openCacheDatabase(DATABASE_NAME, DATABASE_VERSION, (database) => {
+    if (!database.objectStoreNames.contains(STORE_NAME)) {
+      database.createObjectStore(STORE_NAME, { keyPath: 'username' });
+    }
   });
 }
 
@@ -155,15 +93,5 @@ function isCandidate(value: unknown): value is LiveCandidate {
     && typeof candidate.eventId === 'string'
     && typeof candidate.deduplicationKey === 'string'
     && Number.isSafeInteger(candidate.feedOrder)
-    && isFeedItem(candidate.item);
-}
-
-function isFeedItem(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) return false;
-  const item = value as Record<string, unknown>;
-  return Number.isSafeInteger(item.id)
-    && Number.isSafeInteger(item.feedId)
-    && typeof item.link === 'string'
-    && typeof item.title === 'string'
-    && typeof item.text === 'string';
+    && isCachedFeedItem(candidate.item);
 }

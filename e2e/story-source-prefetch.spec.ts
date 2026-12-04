@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { mockSession } from './mockSession';
 import { expect, test, type Page, type Request } from '@playwright/test';
+import { mockNoItemChanges } from './mockReader';
 
 async function mockReader(page: Page) {
   const items = [[1204, 1], [1203, 1], [1202, 2], [1201, 2]].map(([id, feed_id]) => ({
@@ -10,9 +11,7 @@ async function mockReader(page: Page) {
   await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
     items, next_cursor: '', has_more: false, sync_cursor: 'sync',
   } }));
-  await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
-    upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false,
-  } }));
+  await mockNoItemChanges(page);
   await mockSession(page, 'story-prefetch-test');
 }
 

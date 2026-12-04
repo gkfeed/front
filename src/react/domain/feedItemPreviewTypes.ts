@@ -1,5 +1,3 @@
-import type { FeedItem } from '../types';
-
 export interface FeedItemPreview {
   src: string;
   alt: FeedItemPreviewAlt;
@@ -43,5 +41,3 @@ export type FeedItemProviderViewModel = FeedItemProviderIdentity & {
   hostname: string | null;
   localPreview: FeedItemPreview | null;
 };
-
-export type FeedItemAnalyzer = (item: FeedItem) => FeedItemProviderViewModel;

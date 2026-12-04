@@ -7,10 +7,6 @@ export function classifyRequestError(error: unknown): RequestErrorKind {
   return 'other';
 }
 
-export function isAuthenticationError(error: unknown): boolean {
-  return classifyRequestError(error) === 'authentication';
-}
-
 export function isNotFoundError(error: unknown): boolean {
   return classifyRequestError(error) === 'not-found';
 }

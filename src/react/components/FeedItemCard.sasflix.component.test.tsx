@@ -3,7 +3,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getPreview, item } from './FeedItemCard.component.testUtils';
+import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard Sasflix player', () => {
@@ -28,16 +28,14 @@ describe('FeedItemCard Sasflix player', () => {
   });
 
   it('opens the public HLS stream in theater mode', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea',
       title: 'Sasflix story',
-      description: null,
       image: 'https://sasflix.ru/api/poster/eb1ddca7-d933-4ccf-99b6-4129a4a6730e?w=1024',
       video: 'https://sasflix.ru/api/video/eb1ddca7-d933-4ccf-99b6-4129a4a6730e.m3u8',
       siteName: 'Сасфликс',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -84,16 +82,14 @@ describe('FeedItemCard Sasflix player', () => {
     }} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play Sasflix video Story' }));
-    await act(async () => resolvePreview({
+    await act(async () => resolvePreview(makeOpenGraphPreview({
       url: 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea',
       title: 'Story',
-      description: null,
       image: 'https://sasflix.ru/api/image/cover',
       video: 'https://sasflix.ru/api/video/5de7049e-1998-4c6d-995d-a6086dbab25b.m3u8',
       siteName: 'Сасфликс',
       type: 'video',
-      providerData: null,
-    }));
+    })));
 
     expect(await screen.findByTitle('Sasflix video player: Story')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Exit theater mode' })).toBeTruthy();
@@ -106,16 +102,14 @@ describe('FeedItemCard Sasflix player', () => {
       duration: 3600,
       updatedAt: Date.now(),
     }));
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: `https://sasflix.ru/documentary/${publicationId}`,
       title: 'Sasflix story',
-      description: null,
       image: 'https://sasflix.ru/api/poster/cover?w=1024',
       video: 'https://sasflix.ru/api/video/story.m3u8',
       siteName: 'Сасфликс',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,

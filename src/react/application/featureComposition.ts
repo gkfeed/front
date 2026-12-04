@@ -1,6 +1,5 @@
 import { createFeedUseCases } from '../features/feeds/feedUseCases';
-import type { AuthApplicationPort, LiveUseCases } from '../features/featurePorts';
-import { createPreviewUseCases } from '../features/preview/previewUseCases';
+import type { AuthApplicationPort } from '../features/featurePorts';
 import {
   createFeed as createFeedRequest,
   createFeedFromUrl as createFeedFromUrlRequest,
@@ -20,7 +19,6 @@ import { getArticle, getArticleSummary } from '../services/article';
 import { fetchTikTokComments } from '../services/tiktokComments';
 import { fetchYoutubeComments } from '../services/youtubeComments';
 import { fetchYoutubeTimecodes } from '../services/youtubeTimecodes';
-import { getLiveTwitchItems } from '../services/twitch';
 import {
   deleteFeedItemsCache,
   readFeedItemsCache,
@@ -30,7 +28,30 @@ import {
   writeFeedItemsCache,
 } from '../services/feedItemsCache';
 
+type PreviewUseCases = {
+  loadArticle: typeof getArticle;
+  loadArticleSummary: typeof getArticleSummary;
+  loadOpenGraphPreview: typeof getOpenGraphPreview;
+  loadTikTokComments: typeof fetchTikTokComments;
+  loadYoutubeComments: typeof fetchYoutubeComments;
+  loadYoutubeTimecodes: typeof fetchYoutubeTimecodes;
+  loadRemotePreview: typeof loadRemotePreviewRequest;
+  reprioritizeRemotePreview?: typeof reprioritizeRemotePreview;
+  getCachedRemotePreview?: typeof getCachedRemotePreview;
+};
+
 export function createFeatureComposition() {
+  const preview: PreviewUseCases = {
+    loadArticle: getArticle,
+    loadArticleSummary: getArticleSummary,
+    loadOpenGraphPreview: getOpenGraphPreview,
+    loadTikTokComments: fetchTikTokComments,
+    loadYoutubeComments: fetchYoutubeComments,
+    loadYoutubeTimecodes: fetchYoutubeTimecodes,
+    loadRemotePreview: loadRemotePreviewRequest,
+    reprioritizeRemotePreview,
+    getCachedRemotePreview,
+  };
   return {
     auth: auth satisfies AuthApplicationPort,
     feeds: createFeedUseCases({
@@ -61,20 +82,7 @@ export function createFeatureComposition() {
         delete: deleteFeedItemsCache,
       },
     }),
-    live: {
-      loadLiveTwitchItems: getLiveTwitchItems,
-    } satisfies LiveUseCases,
-    preview: createPreviewUseCases({
-      getArticle,
-      getArticleSummary,
-      fetchTikTokComments,
-      fetchYoutubeComments,
-      fetchYoutubeTimecodes,
-      getOpenGraphPreview,
-      loadRemotePreview: loadRemotePreviewRequest,
-      reprioritizeRemotePreview,
-      getCachedRemotePreview,
-    }),
+    preview,
   } as const;
 }
 

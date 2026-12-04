@@ -1,3 +1,4 @@
+import { isInstagramMediaUrl } from '../../../shared/urlRules';
 import type { FeedItem } from '../types';
 import type { FeedItemPreview } from './feedItemPreviewTypes';
 import { getEmbeddedPreview } from './embeddedPreview';
@@ -15,7 +16,6 @@ import {
   parseUrl,
 } from './feedItemUrls';
 import { getYoutubePreview } from './youtubePreview';
-import { isInstagramMediaUrl } from './instagramPreview';
 
 export function getFeedItemPreview(
   item: FeedItem,

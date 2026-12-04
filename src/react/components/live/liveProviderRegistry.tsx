@@ -11,7 +11,7 @@ import { getFeedItemPreview } from '../../domain/feedItemLocalPreview';
 import { getTwitchChannel, getTwitchStreamTitle } from '../../domain/twitchPreview';
 import { getHltvLiveIndex } from '../../services/hltvLive';
 import { getOpenGraphPreview } from '../../services/openGraph';
-import { probeTwitchStreamLive } from '../../services/twitch';
+import { probeTwitchStreamLive } from '../../services/twitchLiveProbe';
 import type { FeedItem } from '../../types';
 import type {
   LiveCandidate,

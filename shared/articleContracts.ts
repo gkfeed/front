@@ -1,3 +1,5 @@
+import { isNullableString } from './valueGuards.js';
+
 export type ArticleBlock =
   | { type: 'paragraph' | 'quote'; text: string }
   | { type: 'heading'; text: string; level: number }
@@ -41,10 +43,6 @@ function isArticleBlock(value: unknown): value is ArticleBlock {
   return value.type === 'image'
     && typeof value.src === 'string'
     && typeof value.alt === 'string';
-}
-
-function isNullableString(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

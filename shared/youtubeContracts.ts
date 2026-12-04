@@ -1,4 +1,4 @@
-import { isRecord } from './valueGuards.js';
+import { isNullableString, isRecord } from './valueGuards.js';
 
 export interface YoutubeComment {
   id: string;
@@ -50,8 +50,4 @@ function isYoutubeComment(value: unknown): value is YoutubeComment {
     && isNullableString(value.avatarUrl)
     && isNullableString(value.publishedTime)
     && isNullableString(value.likeCount);
-}
-
-function isNullableString(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
 }

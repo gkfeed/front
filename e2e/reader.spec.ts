@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
-    json: { upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false },
-  }));
+  await mockNoItemChanges(page);
 });
 
 test('keeps the current card after a background server deletion until the user advances', async ({ page }) => {
@@ -60,9 +59,7 @@ test('keeps the revisited card when background changes add new pending items', a
     id, feed_id: 4, link: `https://example.com/${id}`, title: `Item ${id}`, text: '',
   });
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items: [item(20), item(10)], next_cursor: '', has_more: false, sync_cursor: 'initial',
-  } }));
+  await mockItemSnapshot(page, [item(20), item(10)], 'initial');
   await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
     upserted: addItem ? [item(30)] : [], deleted_ids: [], next_cursor: 'latest', has_more: false,
   } }));
@@ -94,15 +91,10 @@ test('keeps the revisited card when background changes add new pending items', a
 test.describe('Reader item order', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [
-          { id: 20, feed_id: 4, link: 'https://example.com/new', title: 'New item', text: '' },
-          { id: 10, feed_id: 4, link: 'https://example.com/old', title: 'Old item', text: '' },
-        ],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
+    await mockItemSnapshot(page, [
+      { id: 20, feed_id: 4, link: 'https://example.com/new', title: 'New item', text: '' },
+      { id: 10, feed_id: 4, link: 'https://example.com/old', title: 'Old item', text: '' },
+    ]);
     await mockSession(page);
   });
 
@@ -133,15 +125,10 @@ test.describe('Reader deletion recovery', () => {
   test('retries once and restores the card from the keyboard-accessible final error', async ({ page }) => {
     let deletionAttempts = 0;
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [
-          { id: 20, feed_id: 4, link: 'https://example.com/first', title: 'First item', text: '' },
-          { id: 10, feed_id: 4, link: 'https://example.com/second', title: 'Second item', text: '' },
-        ],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
+    await mockItemSnapshot(page, [
+      { id: 20, feed_id: 4, link: 'https://example.com/first', title: 'First item', text: '' },
+      { id: 10, feed_id: 4, link: 'https://example.com/second', title: 'Second item', text: '' },
+    ]);
     await page.route('**/api/v1/items/20', (route) => {
       deletionAttempts += 1;
       return route.fulfill({ status: 503, json: { error: 'offline' } });
@@ -168,26 +155,18 @@ test.describe('Reader deletion recovery', () => {
 test.describe('Reader fullscreen with theater mode', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 19,
-          feed_id: 4,
-          link: 'https://www.youtube.com/watch?v=abc123xyz',
-          title: 'Theater video',
-          text: '',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
+    await mockItemSnapshot(page, [{
+      id: 19,
+      feed_id: 4,
+      link: 'https://www.youtube.com/watch?v=abc123xyz',
+      title: 'Theater video',
+      text: '',
+    }]);
     await page.route('https://www.youtube.com/embed/**', (route) => route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><title>YouTube player</title>',
     }));
-    await page.route('https://i.ytimg.com/vi/**', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><rect width="1280" height="720" fill="#cba6f7"/></svg>',
-    }));
+    await mockSolidImage(page, 'https://i.ytimg.com/vi/**', 1280, 720, '#cba6f7');
     await mockSession(page);
   });
 
@@ -242,10 +221,7 @@ test.describe('Reader fullscreen with theater mode', () => {
     await page.route('https://i.ytimg.com/vi/**/maxresdefault.jpg', (route) => route.fulfill({
       status: 404,
     }));
-    await page.route('https://i.ytimg.com/vi/**/mqdefault.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#cba6f7"/></svg>',
-    }));
+    await mockSolidImage(page, 'https://i.ytimg.com/vi/**/mqdefault.jpg', 320, 180, '#cba6f7');
     await page.goto('/reader');
     const preview = page.locator('.reader-card--youtube .reader-card__preview');
     const image = preview.locator('img');
@@ -290,34 +266,21 @@ async function expectYoutubePlayerToBeSixteenByNine(page: import('@playwright/te
 test.describe('Fullscreen player card flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 21,
-          feed_id: 4,
-          link: 'https://matreshka.tv/video/LHAN5jgduhC',
-          title: 'Video title | Channel name',
-          text: '',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://matreshka.tv/video/LHAN5jgduhC',
-        title: 'Video title',
-        description: null,
-        image: 'https://example.com/player-poster.jpg',
-        video: null,
-        siteName: 'Matreshka',
-        type: 'video',
-        providerData: null,
-      },
-    }));
-    await page.route('https://example.com/player-poster.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#89b4fa"/></svg>',
-    }));
+    await mockItemSnapshot(page, [{
+      id: 21,
+      feed_id: 4,
+      link: 'https://matreshka.tv/video/LHAN5jgduhC',
+      title: 'Video title | Channel name',
+      text: '',
+    }]);
+    await mockOpenGraphPreview(page, {
+      url: 'https://matreshka.tv/video/LHAN5jgduhC',
+      title: 'Video title',
+      image: 'https://example.com/player-poster.jpg',
+      siteName: 'Matreshka',
+      type: 'video',
+    });
+    await mockSolidImage(page, 'https://example.com/player-poster.jpg', 1600, 900, '#89b4fa');
     await mockSession(page);
   });
 
@@ -344,30 +307,19 @@ test.describe('Fullscreen player card flow', () => {
 test.describe('Fullscreen text card flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 15,
-          feed_id: 15,
-          link: 'https://calnewport.com/war-with-ai-agents/',
-          title: 'Are We at War with AI Agent “Civilizations”?',
-          text: '',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://calnewport.com/war-with-ai-agents/',
-        title: 'Are We at War with AI Agent “Civilizations”?',
-        description: null,
-        image: null,
-        video: null,
-        siteName: 'calnewport.com',
-        type: 'article',
-        providerData: null,
-      },
-    }));
+    await mockItemSnapshot(page, [{
+      id: 15,
+      feed_id: 15,
+      link: 'https://calnewport.com/war-with-ai-agents/',
+      title: 'Are We at War with AI Agent “Civilizations”?',
+      text: '',
+    }]);
+    await mockOpenGraphPreview(page, {
+      url: 'https://calnewport.com/war-with-ai-agents/',
+      title: 'Are We at War with AI Agent “Civilizations”?',
+      siteName: 'calnewport.com',
+      type: 'article',
+    });
     await mockSession(page);
   });
 
@@ -415,10 +367,7 @@ test('keeps the Spotify album title close to the fullscreen player without movin
   await page.setViewportSize({ width: 1920, height: 1080 });
   await mockSession(page);
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items: [{ id: 1, feed_id: 1, link, title, text: '' }],
-    next_cursor: '', has_more: false, sync_cursor: 'sync',
-  } }));
+  await mockItemSnapshot(page, [{ id: 1, feed_id: 1, link, title, text: '' }]);
   await page.route('**/bff/open-graph?**', (route) => route.fulfill({ json: {
     url: link,
     title,
@@ -465,26 +414,18 @@ test('keeps the Spotify album title close to the fullscreen player without movin
 test.describe('TikTok player on iPad-sized readers', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 20,
-          feed_id: 4,
-          link: 'https://www.tiktok.com/@creator/video/123',
-          title: 'Short video',
-          text: '',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
+    await mockItemSnapshot(page, [{
+      id: 20,
+      feed_id: 4,
+      link: 'https://www.tiktok.com/@creator/video/123',
+      title: 'Short video',
+      text: '',
+    }]);
     await page.route('https://www.tiktok.com/player/**', (route) => route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><title>TikTok player</title>',
     }));
-    await page.route('https://example.com/poster.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675"><rect width="1200" height="675" fill="#a6e3a1"/></svg>',
-    }));
+    await mockSolidImage(page, 'https://example.com/poster.jpg', 1200, 675, '#a6e3a1');
     await page.route('**/bff/tiktok-comments?**', (route) => route.fulfill({
       json: {
         comments: [],
@@ -645,22 +586,14 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('does not add vertical bars around fullscreen feed images', async ({ page }) => {
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 22,
-          feed_id: 4,
-          link: 'https://www.reddit.com/r/opensource/comments/abc/event_dispatch/',
-          title: 'Event Dispatch',
-          text: '<img src="https://example.com/reddit-card.jpg">',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('https://example.com/reddit-card.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><rect width="1280" height="720" fill="#11111b"/></svg>',
-    }));
+    await mockItemSnapshot(page, [{
+      id: 22,
+      feed_id: 4,
+      link: 'https://www.reddit.com/r/opensource/comments/abc/event_dispatch/',
+      title: 'Event Dispatch',
+      text: '<img src="https://example.com/reddit-card.jpg">',
+    }]);
+    await mockSolidImage(page, 'https://example.com/reddit-card.jpg', 1280, 720, '#11111b');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/reader');
 
@@ -683,34 +616,21 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('fits wide Instagram photos above fullscreen controls', async ({ page }) => {
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 24,
-          feed_id: 4,
-          link: 'https://www.instagram.com/p/wide-photo/',
-          title: 'inst: photographer',
-          text: '',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://www.instagram.com/p/wide-photo/',
-        title: 'Wide photo',
-        description: null,
-        image: 'https://example.com/instagram-wide.jpg',
-        video: null,
-        siteName: 'Instagram',
-        type: 'photo',
-        providerData: null,
-      },
-    }));
-    await page.route('https://example.com/instagram-wide.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#11111b"/></svg>',
-    }));
+    await mockItemSnapshot(page, [{
+      id: 24,
+      feed_id: 4,
+      link: 'https://www.instagram.com/p/wide-photo/',
+      title: 'inst: photographer',
+      text: '',
+    }]);
+    await mockOpenGraphPreview(page, {
+      url: 'https://www.instagram.com/p/wide-photo/',
+      title: 'Wide photo',
+      image: 'https://example.com/instagram-wide.jpg',
+      siteName: 'Instagram',
+      type: 'photo',
+    });
+    await mockSolidImage(page, 'https://example.com/instagram-wide.jpg', 1600, 900, '#11111b');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/reader');
 
@@ -750,34 +670,21 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('keeps Instagram identity on a portrait photo', async ({ page }) => {
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 25,
-          feed_id: 4,
-          link: 'https://www.instagram.com/p/portrait-photo/',
-          title: 'inst: portrait_creator',
-          text: '',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://www.instagram.com/p/portrait-photo/',
-        title: 'Portrait photo',
-        description: null,
-        image: 'https://example.com/instagram-portrait.jpg',
-        video: null,
-        siteName: 'Instagram',
-        type: 'photo',
-        providerData: null,
-      },
-    }));
-    await page.route('https://example.com/instagram-portrait.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><rect width="900" height="1200" fill="#f9e2af"/></svg>',
-    }));
+    await mockItemSnapshot(page, [{
+      id: 25,
+      feed_id: 4,
+      link: 'https://www.instagram.com/p/portrait-photo/',
+      title: 'inst: portrait_creator',
+      text: '',
+    }]);
+    await mockOpenGraphPreview(page, {
+      url: 'https://www.instagram.com/p/portrait-photo/',
+      title: 'Portrait photo',
+      image: 'https://example.com/instagram-portrait.jpg',
+      siteName: 'Instagram',
+      type: 'photo',
+    });
+    await mockSolidImage(page, 'https://example.com/instagram-portrait.jpg', 900, 1200, '#f9e2af');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/reader');
 
@@ -814,38 +721,22 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('keeps the full VK image visible in regular and fullscreen cards', async ({ page }) => {
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 23,
-          feed_id: 567,
-          link: 'https://vk.com/wall-123_456',
-          title: 'Рифмы и Панчи',
-          text: '<img src="https://example.com/vk-card-cropped.jpg"><br>Post description',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('https://example.com/vk-card-cropped.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#11111b"/></svg>',
-    }));
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://vk.com/wall-123_456',
-        title: 'Рифмы и Панчи',
-        description: null,
-        image: 'https://example.com/vk-card-original.jpg',
-        video: null,
-        siteName: 'VK',
-        type: 'article',
-        providerData: null,
-      },
-    }));
-    await page.route('https://example.com/vk-card-original.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><rect width="900" height="1200" fill="#447bba"/></svg>',
-    }));
+    await mockItemSnapshot(page, [{
+      id: 23,
+      feed_id: 567,
+      link: 'https://vk.com/wall-123_456',
+      title: 'Рифмы и Панчи',
+      text: '<img src="https://example.com/vk-card-cropped.jpg"><br>Post description',
+    }]);
+    await mockSolidImage(page, 'https://example.com/vk-card-cropped.jpg', 640, 360, '#11111b');
+    await mockOpenGraphPreview(page, {
+      url: 'https://vk.com/wall-123_456',
+      title: 'Рифмы и Панчи',
+      image: 'https://example.com/vk-card-original.jpg',
+      siteName: 'VK',
+      type: 'article',
+    });
+    await mockSolidImage(page, 'https://example.com/vk-card-original.jpg', 900, 1200, '#447bba');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/reader');
 
@@ -900,36 +791,27 @@ test.describe('TikTok player on iPad-sized readers', () => {
 
   test('switches VK post photos in regular and fullscreen cards', async ({ page }) => {
     const photos = ['first', 'second', 'third'];
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 42,
-          feed_id: 567,
-          link: 'https://vk.com/wall-187455013_1261115',
-          title: 'Wild Rift',
-          text: '<img src="https://example.com/first.svg">',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
+    await mockItemSnapshot(page, [{
+      id: 42,
+      feed_id: 567,
+      link: 'https://vk.com/wall-187455013_1261115',
+      title: 'Wild Rift',
+      text: '<img src="https://example.com/first.svg">',
+    }]);
     for (const name of photos) {
       await page.route(`https://example.com/${name}.svg`, (route) => route.fulfill({
         contentType: 'image/svg+xml',
         body: `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900"><rect width="900" height="900" fill="#334455"/></svg>`,
       }));
     }
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://vk.com/wall-187455013_1261115',
-        title: 'Wild Rift',
-        description: null,
-        image: 'https://example.com/first.svg',
-        video: null,
-        siteName: 'VK',
-        type: 'article',
-        providerData: { provider: 'vk', images: photos.map((name) => `https://example.com/${name}.svg`) },
-      },
-    }));
+    await mockOpenGraphPreview(page, {
+      url: 'https://vk.com/wall-187455013_1261115',
+      title: 'Wild Rift',
+      image: 'https://example.com/first.svg',
+      siteName: 'VK',
+      type: 'article',
+      providerData: { provider: 'vk', images: photos.map((name) => `https://example.com/${name}.svg`) },
+    });
     await page.goto('/reader');
 
     const carousel = page.locator('.reader-card__vk-carousel');
@@ -963,34 +845,22 @@ test.describe('TikTok player on iPad-sized readers', () => {
     const postText = 'Хочу искренне поблагодарить Николая Островского, владельца паблика. '
       + 'Если бы он не нашёл информацию о судебном решении, я бы об этом даже не узнал, '
       + 'и мне бы, по итогу, начислили огромный штраф.';
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 27,
-          feed_id: 567,
-          link: 'https://vk.com/wall-147782201_857022',
-          title: 'МЫСЛИ СТАСА',
-          text: postText,
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://vk.ru/wall-147782201_857022',
-        title: 'Мысли Стаса. Пост со стены.',
-        description: postText,
-        image: 'https://example.com/vk-feed-placeholder.png',
-        video: null,
-        siteName: 'ВКонтакте',
-        type: 'article',
-        providerData: null,
-      },
-    }));
-    await page.route('https://example.com/vk-feed-placeholder.png', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1010" viewBox="0 0 1920 1010"><rect width="1920" height="1010" fill="#07f"/></svg>',
-    }));
+    await mockItemSnapshot(page, [{
+      id: 27,
+      feed_id: 567,
+      link: 'https://vk.com/wall-147782201_857022',
+      title: 'МЫСЛИ СТАСА',
+      text: postText,
+    }]);
+    await mockOpenGraphPreview(page, {
+      url: 'https://vk.ru/wall-147782201_857022',
+      title: 'Мысли Стаса. Пост со стены.',
+      description: postText,
+      image: 'https://example.com/vk-feed-placeholder.png',
+      siteName: 'ВКонтакте',
+      type: 'article',
+    });
+    await mockSolidImage(page, 'https://example.com/vk-feed-placeholder.png', 1920, 1010, '#07f');
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto('/reader');
 
@@ -1010,34 +880,22 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('clips square VK post images to rounded corners', async ({ page }) => {
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 26,
-          feed_id: 567,
-          link: 'https://vk.com/wall-182864292_1335509',
-          title: 'STREAM INSIDE',
-          text: 'Post description',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://vk.ru/wall-182864292_1335509',
-        title: 'STREAM INSIDE. Пост со стены.',
-        description: 'Post description',
-        image: 'https://example.com/vk-square.jpg',
-        video: null,
-        siteName: 'ВКонтакте',
-        type: 'article',
-        providerData: null,
-      },
-    }));
-    await page.route('https://example.com/vk-square.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200"><rect width="1200" height="1200" fill="#f9e2af"/></svg>',
-    }));
+    await mockItemSnapshot(page, [{
+      id: 26,
+      feed_id: 567,
+      link: 'https://vk.com/wall-182864292_1335509',
+      title: 'STREAM INSIDE',
+      text: 'Post description',
+    }]);
+    await mockOpenGraphPreview(page, {
+      url: 'https://vk.ru/wall-182864292_1335509',
+      title: 'STREAM INSIDE. Пост со стены.',
+      description: 'Post description',
+      image: 'https://example.com/vk-square.jpg',
+      siteName: 'ВКонтакте',
+      type: 'article',
+    });
+    await mockSolidImage(page, 'https://example.com/vk-square.jpg', 1200, 1200, '#f9e2af');
     await page.setViewportSize({ width: 2048, height: 1152 });
     await page.goto('/reader');
     await expect(page.locator('.reader-card__preview--image img')).toBeVisible();
@@ -1072,34 +930,21 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('expands a landscape VK image to the fullscreen card width', async ({ page }) => {
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 24,
-          feed_id: 567,
-          link: 'https://vk.com/wall-123_789',
-          title: '36 студия',
-          text: '<img src="https://example.com/vk-landscape.jpg"><br>Post description',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('https://example.com/vk-landscape.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#551044"/></svg>',
-    }));
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://vk.com/wall-123_789',
-        title: '36 студия',
-        description: null,
-        image: 'https://example.com/vk-landscape.jpg',
-        video: null,
-        siteName: 'VK',
-        type: 'article',
-        providerData: null,
-      },
-    }));
+    await mockItemSnapshot(page, [{
+      id: 24,
+      feed_id: 567,
+      link: 'https://vk.com/wall-123_789',
+      title: '36 студия',
+      text: '<img src="https://example.com/vk-landscape.jpg"><br>Post description',
+    }]);
+    await mockSolidImage(page, 'https://example.com/vk-landscape.jpg', 640, 360, '#551044');
+    await mockOpenGraphPreview(page, {
+      url: 'https://vk.com/wall-123_789',
+      title: '36 студия',
+      image: 'https://example.com/vk-landscape.jpg',
+      siteName: 'VK',
+      type: 'article',
+    });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/reader');
 
@@ -1132,18 +977,13 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('uses the reader width for VK video embeds', async ({ page }) => {
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 25,
-          feed_id: 567,
-          link: 'https://vk.com/video-123_456',
-          title: 'VK video',
-          text: 'Video description',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
+    await mockItemSnapshot(page, [{
+      id: 25,
+      feed_id: 567,
+      link: 'https://vk.com/video-123_456',
+      title: 'VK video',
+      text: 'Video description',
+    }]);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/reader');
 
@@ -1180,22 +1020,14 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('keeps regular image cards and review actions inside fullscreen', async ({ page }) => {
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 21,
-          feed_id: 4,
-          link: 'https://example.com/poster.jpg',
-          title: 'A long image title that should wrap inside the fullscreen reader',
-          text: '',
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('https://example.com/poster.jpg', (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1000" viewBox="0 0 900 1000"><rect width="900" height="1000" fill="#a6e3a1"/></svg>',
-    }));
+    await mockItemSnapshot(page, [{
+      id: 21,
+      feed_id: 4,
+      link: 'https://example.com/poster.jpg',
+      title: 'A long image title that should wrap inside the fullscreen reader',
+      text: '',
+    }]);
+    await mockSolidImage(page, 'https://example.com/poster.jpg', 900, 1000, '#a6e3a1');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/reader');
 
@@ -1256,18 +1088,13 @@ test.describe('TikTok player on iPad-sized readers', () => {
 
   test('uses more of the fullscreen stage for Rezka posters', async ({ page }) => {
     const coverUrl = 'https://static.hdrezka.ac/covers/sabrina.jpg';
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 28,
-          feed_id: 4,
-          link: 'https://hdrezka.me/series/thriller/28825-sabrina.html',
-          title: 'Леденящие душу приключения Сабрины',
-          text: `<img src="${coverUrl}">`,
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
+    await mockItemSnapshot(page, [{
+      id: 28,
+      feed_id: 4,
+      link: 'https://hdrezka.me/series/thriller/28825-sabrina.html',
+      title: 'Леденящие душу приключения Сабрины',
+      text: `<img src="${coverUrl}">`,
+    }]);
     await page.route('**/bff/open-graph?**', (route) => route.fulfill({
       json: {
         url: 'https://hdrezka.me/series/thriller/28825-sabrina.html',
@@ -1279,10 +1106,7 @@ test.describe('TikTok player on iPad-sized readers', () => {
         type: null,
       },
     }));
-    await page.route(coverUrl, (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="577" height="722" viewBox="0 0 577 722"><rect width="577" height="722" fill="#181825"/></svg>',
-    }));
+    await mockSolidImage(page, coverUrl, 577, 722, '#181825');
     await page.setViewportSize({ width: 2557, height: 1438 });
     await page.goto('/reader');
 
@@ -1308,18 +1132,13 @@ test.describe('TikTok player on iPad-sized readers', () => {
   test('keeps a long Rezka title beside the poster and above fullscreen actions', async ({ page }) => {
     const coverUrl = 'https://static.hdrezka.ac/covers/jojo.jpg';
     const title = 'Невероятные приключения Джоджо: Гонка «Стальной шар» [ТВ-7]';
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{
-          id: 29,
-          feed_id: 4,
-          link: 'https://hdrezka.me/animation/adventures/29-jojo.html',
-          title,
-          text: `<img src="${coverUrl}">`,
-        }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
+    await mockItemSnapshot(page, [{
+      id: 29,
+      feed_id: 4,
+      link: 'https://hdrezka.me/animation/adventures/29-jojo.html',
+      title,
+      text: `<img src="${coverUrl}">`,
+    }]);
     await page.route('**/bff/open-graph?**', (route) => route.fulfill({
       json: {
         url: 'https://hdrezka.me/animation/adventures/29-jojo.html',
@@ -1331,10 +1150,7 @@ test.describe('TikTok player on iPad-sized readers', () => {
         type: null,
       },
     }));
-    await page.route(coverUrl, (route) => route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="#181825"/></svg>',
-    }));
+    await mockSolidImage(page, coverUrl, 800, 1200, '#181825');
     await page.setViewportSize({ width: 1920, height: 1280 });
     await page.goto('/reader');
     const poster = page.locator('.reader-card--rezka .reader-card__preview img');

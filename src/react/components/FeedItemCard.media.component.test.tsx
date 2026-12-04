@@ -3,22 +3,20 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPreview, item } from './FeedItemCard.component.testUtils';
+import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard media providers', () => {
   it('shows Spotify track metadata instead of the feed item label', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx',
       title: 'CLICK - Single by JISOO | Spotify',
       description: 'JISOO · AMORTAGE · Song · 2025',
       image: 'https://example.com/click.jpg',
-      video: null,
       siteName: 'Spotify',
       type: 'music.song',
       releaseDate: '2025-02-14',
-      providerData: null,
-    });
+    }));
 
     const { container } = render(<FeedItemCard item={{
       ...item,
@@ -36,16 +34,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('replaces a Spotify playlist cover with the embed player when clicked', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://open.spotify.com/playlist/37i9dQZEVXbeUwP0nygk6B',
       title: 'Release Radar',
-      description: null,
       image: 'https://example.com/release-radar.jpg',
-      video: null,
       siteName: 'Spotify',
       type: 'music.playlist',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -70,16 +65,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('replaces a Spotify album cover with a large album embed', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx',
       title: 'Badcurt - Нокаут',
-      description: null,
       image: 'https://example.com/badcurt.jpg',
-      video: null,
       siteName: 'Spotify',
       type: 'music.album',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -99,16 +91,14 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('renders direct Open Graph video with its image as a poster', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: item.link,
       title: item.title,
-      description: null,
       image: 'https://example.com/poster.jpg',
       video: 'https://example.com/video.mp4',
       siteName: 'Example',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={item} />);
 
@@ -122,16 +112,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('sizes a direct video from its intrinsic aspect ratio', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: item.link,
       title: item.title,
-      description: null,
-      image: null,
       video: 'https://example.com/portrait.mp4',
       siteName: 'Example',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={item} />);
 
@@ -263,16 +250,14 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('plays an Instagram Reel from the extracted media URL', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.instagram.com/reel/AbC_123/?igsh=example',
       title: 'Video',
-      description: null,
       image: 'https://example.com/poster.jpg',
       video: 'https://scontent.cdninstagram.com/reel.mp4?token=example',
       siteName: 'Instagram',
       type: 'video',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.instagram.com/reel/AbC_123/?igsh=example',
@@ -292,16 +277,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('shows the Instagram poster instead of an embed when the video URL is unavailable', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.instagram.com/p/DceBK9qkav0/',
       title: 'Video',
-      description: null,
       image: 'https://scontent.cdninstagram.com/poster.jpg',
-      video: null,
       siteName: 'Instagram',
       type: 'video',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.instagram.com/p/DceBK9qkav0/',
@@ -315,16 +297,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('keeps a photo from a universal Instagram post path as an image', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.instagram.com/p/example/',
       title: 'Photo',
-      description: null,
       image: 'https://example.com/photo.jpg',
-      video: null,
       siteName: 'Instagram',
       type: 'photo',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.instagram.com/p/example/',
@@ -342,16 +321,14 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('plays a video published under a universal Instagram post path', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.instagram.com/p/DcZUpIItbZu/',
       title: 'Video',
-      description: null,
       image: 'https://example.com/poster.jpg',
       video: 'https://scontent.cdninstagram.com/video.mp4?token=example',
       siteName: 'Instagram',
       type: 'video',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.instagram.com/p/DcZUpIItbZu/',
@@ -366,16 +343,14 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('renders TikTok’s static player without calling the Open Graph BFF', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.tiktok.com/@creator/video/123',
       title: 'Creator video',
-      description: null,
       image: 'https://example.com/tiktok-poster.jpg',
       video: 'https://video.example.com/playback?id=123',
       siteName: 'TikTok',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -399,16 +374,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('uses TikTok’s autoplay player when Open Graph only provides a poster', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.tiktok.com/@creator/video/456',
       title: 'Creator video',
-      description: null,
       image: 'https://example.com/tiktok-poster.jpg',
-      video: null,
       siteName: 'TikTok',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,

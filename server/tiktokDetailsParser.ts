@@ -27,16 +27,6 @@ export function parseTikTokDetails(value: unknown): TikTokDetails | null {
   };
 }
 
-export function parseTikTokOEmbedDetails(value: unknown): TikTokDetails {
-  return {
-    description: parseTikTokDescription(value),
-    creatorName: isRecord(value) && typeof value.author_name === 'string'
-      ? normalizeExternalText(value.author_name) || null
-      : null,
-    creatorAvatarUrl: null,
-  };
-}
-
 export function emptyTikTokDetails(): TikTokDetails {
   return { description: null, creatorName: null, creatorAvatarUrl: null };
 }

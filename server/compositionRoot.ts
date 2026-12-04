@@ -1,14 +1,13 @@
-import { createPreviewUseCases } from './application/previewUseCaseFactory.js';
-import type { PreviewUseCases } from './application/previewUseCases.js';
-import type {
-  PreviewConcurrencyLimiter,
-  PreviewPorts,
-} from './application/previewPorts.js';
+import {
+  createPreviewUseCases,
+  type PreviewConcurrencyLimiter,
+} from './application/previewUseCases.js';
+import type { PreviewUseCases } from './application/previewContracts.js';
 import { withPreviewLimit } from './preview/previewLimiter.js';
 import { previewProviderPorts } from './transport/previewAdapters.js';
 
 export interface PreviewCompositionOptions {
-  ports?: PreviewPorts;
+  ports?: PreviewUseCases;
   limit?: PreviewConcurrencyLimiter;
 }
 

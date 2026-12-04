@@ -303,9 +303,6 @@ const en = {
     title: 'Video timecodes',
     show: 'Show video timecodes',
     hide: 'Hide video timecodes',
-    loading: 'Loading timecodes…',
-    empty: 'This video has no timecodes.',
-    loadError: 'Could not load YouTube timecodes.',
     seek: 'Go to {{time}}, {{label}}',
   },
   twitchChat: {

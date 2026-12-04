@@ -5,7 +5,8 @@ import { PreviewError } from './errors.js';
 import { firstHeader } from './headers.js';
 import { readHtmlBody } from './previewBodyReaders.js';
 import { TWITTERBOT_USER_AGENT } from './previewFetchers.js';
-import { isRedirect, parsePublicHttpUrl, throwPublicUrlError } from './remoteHttp.js';
+import { isRedirect, parsePublicHttpUrl } from './publicUrlPolicy.js';
+import { throwPublicUrlError } from './remoteHttp.js';
 import { getVkChallengeAnswer } from './vkChallenge.js';
 import { isVkMissingWallPage } from './vkPageState.js';
 

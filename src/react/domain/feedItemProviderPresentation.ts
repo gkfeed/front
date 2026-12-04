@@ -1,5 +1,6 @@
 import {
   isHltvMatchUrl,
+  isInstagramMediaUrl,
   isLiquipediaMatchUrl,
   isLiveballMatchUrl,
   isOneFootballMatchUrl,
@@ -10,7 +11,6 @@ import {
 
 import type { FeedItem } from '../types';
 import type { RemotePreviewSource } from './feedItemCardContracts';
-import { isInstagramMediaUrl } from './instagramPreview';
 import type { FeedItemProvider, FeedItemProviderIdentity } from './feedItemPreviewTypes';
 import {
   getMatreshkaVideoId,
@@ -243,10 +243,6 @@ export function getFeedItemProviderLoadingRules(
   return feedItemProviderResources[provider].loading;
 }
 
-export function isYoutubeFeedItem(item: FeedItem): boolean {
-  return getFeedItemProvider(item) === 'youtube';
-}
-
 export function isTikTokFeedItem(item: FeedItem, disabledPlugins?: ReadonlySet<FeedPluginId>): boolean {
   return getFeedItemProvider(item, disabledPlugins) === 'tiktok';
 }
@@ -258,16 +254,4 @@ export function isInstagramFeedItem(item: FeedItem): boolean {
 export function isShortVideoFeedItem(item: FeedItem, disabledPlugins?: ReadonlySet<FeedPluginId>): boolean {
   const provider = getFeedItemProvider(item, disabledPlugins);
   return provider === 'instagram' || provider === 'tiktok';
-}
-
-export function isVkFeedItem(item: FeedItem): boolean {
-  return getFeedItemProvider(item) === 'vk';
-}
-
-export function isHltvFeedItem(item: FeedItem): boolean {
-  return getFeedItemProvider(item) === 'hltv';
-}
-
-export function isLiquipediaFeedItem(item: FeedItem): boolean {
-  return getFeedItemProvider(item) === 'liquipedia';
 }

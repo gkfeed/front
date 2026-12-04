@@ -12,7 +12,7 @@ import {
 } from './application/requestExecutionContext.js';
 
 export { PublicHttpError } from './publicHttpError.js';
-export { createPinnedLookup, isPrivateAddress, resolvePublicAddress } from './publicAddress.js';
+export { resolvePublicAddress } from './publicAddress.js';
 
 export function createPinnedHttpsAgent(
   address: { address: string; family: 4 | 6 },

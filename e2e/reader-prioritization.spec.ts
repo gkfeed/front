@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
+import { mockItemSnapshot } from './mockReader';
 
 for (const type of ['rezka', 'rezka:collection']) {
   test(`${type} Keep preserves the selected episode across rounds and reloads`, async ({ page }) => {
@@ -11,10 +12,7 @@ for (const type of ['rezka', 'rezka:collection']) {
       { id: 5, title: 'Series', type, url: 'https://hdrezka.me/series/story.html' },
       { id: 6, title: 'Other source', type: 'web', url: 'https://example.com' },
     ] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-      items: [item(14, 5, 'Selected episode'), item(13, 5, 'Next episode'), item(12, 6, 'Other story')],
-      next_cursor: '', has_more: false, sync_cursor: 'initial',
-    } }));
+    await mockItemSnapshot(page, [item(14, 5, 'Selected episode'), item(13, 5, 'Next episode'), item(12, 6, 'Other story')], 'initial');
     await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
       upserted: addEpisode ? [item(15, 5, 'New episode')] : [],
       deleted_ids: [], next_cursor: 'latest', has_more: false,

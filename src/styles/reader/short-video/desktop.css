@@ -36,8 +36,7 @@
   }
 
   .reader__item--short-video .reader__actions,
-  .reader__item--short-video .reader__count-row,
-  .reader__item--short-video .reader__error {
+  .reader__item--short-video .reader__count-row {
     width: 100%;
     max-width: 688px;
     justify-self: center;

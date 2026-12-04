@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { analyzeFeedItem } from './feedItemPreview';
+import { analyzeFeedItem } from './feedItemAnalysis';
 import { buildFeedItemCardPresentation } from './feedItemCardPresentation';
 import { getFeedItemCardClassNames } from '../components/providers/feedItemCardClassNames';
 import type { LiveballProviderData } from '../../../shared/providerData/liveball';
