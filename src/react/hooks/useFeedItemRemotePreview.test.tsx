@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
 import type { FeatureUseCases } from '../application/featureComposition';
 import { FeatureUseCasesContext } from '../state/featureUseCasesContext';
 import { useFeedItemRemotePreview } from './useFeedItemRemotePreview';
@@ -16,10 +17,7 @@ describe('remote preview plugin scope', () => {
   it('renders prefetched metadata immediately before the visibility request resolves', () => {
     const preview = {
       liquipediaMatch: null,
-      openGraphPreview: {
-        url: 'https://example.com/match', title: 'Prefetched', description: null,
-        image: null, video: null, siteName: null, type: null, providerData: null,
-      },
+      openGraphPreview: makeOpenGraphPreview({ url: 'https://example.com/match', title: 'Prefetched' }),
     };
     const getCachedRemotePreview = vi.fn().mockReturnValue(preview);
     const loadRemotePreview = vi.fn(() => new Promise(() => {}));
@@ -38,8 +36,7 @@ describe('remote preview plugin scope', () => {
 
   it('shows actual queued preview data on the first render after prefetch', async () => {
     const url = 'https://example.com/prefetched-match';
-    const metadata = { url, title: 'Already loaded', description: null, image: null,
-      video: null, siteName: null, type: null, providerData: null };
+    const metadata = makeOpenGraphPreview({ url, title: 'Already loaded' });
     await loadQueuedPreview(`open-graph:${url}`, () => Promise.resolve(metadata));
     const useCases = { preview: { getCachedRemotePreview, loadRemotePreview: vi.fn(() => new Promise(() => {})) } } as unknown as FeatureUseCases;
     const wrapper = ({ children }: { children: ReactNode }) => <FeatureUseCasesContext value={useCases}>{children}</FeatureUseCasesContext>;

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
-import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage, mockTikTokLayout } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
   await mockNoItemChanges(page);
@@ -413,27 +413,8 @@ test('keeps the Spotify album title close to the fullscreen player without movin
 
 test.describe('TikTok player on iPad-sized readers', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await mockItemSnapshot(page, [{
-      id: 20,
-      feed_id: 4,
-      link: 'https://www.tiktok.com/@creator/video/123',
-      title: 'Short video',
-      text: '',
-    }]);
-    await page.route('https://www.tiktok.com/player/**', (route) => route.fulfill({
-      contentType: 'text/html',
-      body: '<!doctype html><title>TikTok player</title>',
-    }));
+    await mockTikTokLayout(page);
     await mockSolidImage(page, 'https://example.com/poster.jpg', 1200, 675, '#a6e3a1');
-    await page.route('**/bff/tiktok-comments?**', (route) => route.fulfill({
-      json: {
-        comments: [],
-        description: null,
-        creatorName: null,
-        creatorAvatarUrl: null,
-      },
-    }));
     await mockSession(page);
   });
 

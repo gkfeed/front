@@ -7,7 +7,8 @@ import { NsfwPreferencesContext } from '../state/nsfwPreferencesContext';
 import type { YoutubePlayer } from '../services/youtubeIframeApi';
 import { fetchYoutubeComments } from '../services/youtubeComments';
 import { fetchYoutubeTimecodes } from '../services/youtubeTimecodes';
-import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
+import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
+import { getPreview, item } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 vi.mock('../services/youtubeComments');

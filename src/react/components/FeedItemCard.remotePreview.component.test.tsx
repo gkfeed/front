@@ -3,7 +3,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getArticlePreview, getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
+import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
+import { getArticlePreview, getPreview, item } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard remote and feed previews', () => {

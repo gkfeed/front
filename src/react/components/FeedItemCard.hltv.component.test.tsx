@@ -3,7 +3,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPreview, item, makeHltvPreview } from './FeedItemCard.component.testUtils';
+import { makeHltvPreview } from '../../../dev/previewTestFixtures';
+import { getPreview, item } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard HLTV previews', () => {

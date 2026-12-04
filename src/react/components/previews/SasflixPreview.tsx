@@ -5,9 +5,12 @@ import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { readSasflixProgress, writeSasflixProgress } from '../../services/sasflixProgress';
+import { formatVideoTime } from './formatVideoTime';
+import { PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { useHlsVideo } from './useHlsVideo';
 import { useTheaterDialog } from './useTheaterDialog';
+import { useProgressAutosave } from './useProgressAutosave';
 
 const SASFLIX_HLS_CONFIG = {
   capLevelToPlayerSize: true,
@@ -137,16 +140,7 @@ export function SasflixPreview({
           aria-label={t('preview.open', { hostname: 'sasflix.ru' })}
         />
       )}
-      {preview ? (
-        <div className="reader-card__preview">
-          <img
-            src={preview.src}
-            alt={preview.alt}
-            referrerPolicy="no-referrer"
-            onError={onPreviewError}
-          />
-        </div>
-      ) : null}
+      <PlayerPreviewPoster preview={preview} onError={onPreviewError} />
     </div>
   );
 }
@@ -217,21 +211,7 @@ function SasflixPlayer({
     lastPersistedAtRef.current = now;
   }, [publicationId, sampleProgress]);
 
-  useEffect(() => {
-    const persistWhenHidden = () => {
-      if (document.visibilityState === 'hidden') persistProgress(true);
-    };
-    const persistOnPageHide = () => persistProgress(true);
-    const progressTimer = window.setInterval(() => persistProgress(), 5000);
-    window.addEventListener('pagehide', persistOnPageHide);
-    document.addEventListener('visibilitychange', persistWhenHidden);
-    return () => {
-      window.clearInterval(progressTimer);
-      window.removeEventListener('pagehide', persistOnPageHide);
-      document.removeEventListener('visibilitychange', persistWhenHidden);
-      persistProgress(true);
-    };
-  }, [persistProgress]);
+  useProgressAutosave(persistProgress);
 
   return (
     <TheaterPlayerShell
@@ -299,15 +279,4 @@ function SasflixPlayer({
       />
     </TheaterPlayerShell>
   );
-}
-
-function formatVideoTime(seconds: number): string {
-  const totalSeconds = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const remainingSeconds = totalSeconds % 60;
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-  }
-  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
 }

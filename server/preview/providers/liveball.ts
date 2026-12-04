@@ -1,8 +1,7 @@
 import { parseHTML } from 'linkedom';
 import { isLiveballMatchUrl } from '../../../shared/urlRules.js';
 import type { LiveballProviderData } from '../../../shared/providerData/liveball.js';
-import type { OpenGraphProviderAdapter } from '../openGraphProviderAdapter.js';
-import { fetchHtml } from '../pageFetcher.js';
+import { createHtmlOpenGraphAdapter } from '../openGraphProviderAdapter.js';
 import { parseOpenGraph } from '../openGraphParser.js';
 import { resolveHttpUrl } from '../html.js';
 
@@ -35,13 +34,8 @@ export function parseLiveballData(html: string, url: URL): LiveballProviderData 
   } };
 }
 
-export const liveballOpenGraphAdapter: OpenGraphProviderAdapter = {
-  matches: isLiveballMatchUrl,
-  async fetch(url, context) {
-    const page = await fetchHtml(url, 'Mozilla/5.0', {}, context);
-    return { ...parseOpenGraph(page.html, page.url), providerData: parseLiveballData(page.html, page.url) };
-  },
-  parse(html, url) {
-    return { ...parseOpenGraph(html, url), providerData: parseLiveballData(html, url) };
-  },
-};
+export const liveballOpenGraphAdapter = createHtmlOpenGraphAdapter(
+  isLiveballMatchUrl,
+  (html, url) => ({ ...parseOpenGraph(html, url), providerData: parseLiveballData(html, url) }),
+  { userAgent: 'Mozilla/5.0' },
+);

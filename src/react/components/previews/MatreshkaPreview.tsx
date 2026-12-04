@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
+import { PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { useHlsVideo } from './useHlsVideo';
 import { useTheaterDialog } from './useTheaterDialog';
@@ -69,17 +70,9 @@ export function MatreshkaPreview({
           setIsTheaterOpen(true);
         }}
       />
-      {preview ? (
-        <div className="reader-card__preview reader-card__preview--matreshka-frame">
-          <img
-            src={preview.src}
-            alt={preview.alt}
-            referrerPolicy="no-referrer"
-            onError={onPreviewError}
-          />
-          {videoSrc ? <MatreshkaStreamFrame src={videoSrc} /> : null}
-        </div>
-      ) : null}
+      <PlayerPreviewPoster preview={preview} onError={onPreviewError} className="reader-card__preview--matreshka-frame">
+        {videoSrc ? <MatreshkaStreamFrame src={videoSrc} /> : null}
+      </PlayerPreviewPoster>
     </div>
   );
 }

@@ -3,7 +3,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
+import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
+import { getPreview, item } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard OneFootball previews', () => {

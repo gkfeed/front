@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
+import { mockItemSnapshot, mockNoItemChanges } from './mockReader';
 
 test('keeps large feed bodies out of React preloader performance entries while advancing', async ({ page }) => {
   const items = Array.from({ length: 30 }, (_, index) => ({
@@ -8,12 +9,8 @@ test('keeps large feed bodies out of React preloader performance entries while a
     text: index < 6 ? '' : `<img src="data:image/jpeg;base64,${String(index).padStart(2, '0')}${'A'.repeat(128 * 1024)}">`,
   }));
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items, next_cursor: '', has_more: false, sync_cursor: 'memory',
-  } }));
-  await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
-    upserted: [], deleted_ids: [], next_cursor: 'memory', has_more: false,
-  } }));
+  await mockItemSnapshot(page, items, 'memory');
+  await mockNoItemChanges(page, 'memory');
   await page.route('**/api/v1/items/*', (route) => route.fulfill({ json: {} }));
   await page.route('**/bff/**', (route) => route.fulfill({ status: 422, json: {} }));
   await mockSession(page, 'memory-test');

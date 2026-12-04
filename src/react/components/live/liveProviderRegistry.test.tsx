@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeHltvPreview, makeOpenGraphPreview } from '../../../../dev/previewTestFixtures';
 import { getHltvLiveIndex } from '../../services/hltvLive';
 import { getOpenGraphPreview } from '../../services/openGraph';
 import type { FeedItem } from '../../types';
@@ -22,7 +23,7 @@ describe('live provider registry', () => {
     const result = adapter.check(candidates, controller.signal);
     expect(getOpenGraphPreview).toHaveBeenCalledTimes(4);
     controller.abort();
-    resolve({ url: candidates[0]!.item.link, title: null, description: null, image: null, video: null, siteName: null, type: null, providerData: null });
+    resolve(makeOpenGraphPreview({ url: candidates[0]!.item.link }));
     await result;
     expect(getOpenGraphPreview).toHaveBeenCalledTimes(4);
   });
@@ -57,28 +58,13 @@ describe('live provider registry', () => {
       item(index + 1, `https://www.hltv.org/matches/${2397000 + index}/match`)
     )), liveProviderRegistry);
     vi.mocked(getHltvLiveIndex).mockResolvedValue({ eventIds: ['2397032'] });
-    vi.mocked(getOpenGraphPreview).mockResolvedValue({
-      url: candidates[32]!.item.link,
-      title: 'Alpha vs Bravo',
-      description: null,
-      image: null,
-      video: null,
-      siteName: 'HLTV',
-      type: null,
-      providerData: {
-        provider: 'hltv',
-        snapshot: {
-          startsAt: null,
-          teams: [{ name: 'Alpha', logo: null }, { name: 'Bravo', logo: null }],
-          status: 'live',
-          score: ['0', '0'],
-          currentMap: null,
-          completedMaps: null,
-          playerStats: null,
-          teamSides: null,
-        },
-      },
-    });
+    vi.mocked(getOpenGraphPreview).mockResolvedValue(makeHltvPreview({
+      url: candidates[32]!.item.link, title: 'Alpha vs Bravo', siteName: 'HLTV',
+    }, {
+      teams: [{ name: 'Alpha', logo: null }, { name: 'Bravo', logo: null }],
+      status: 'live',
+      score: ['0', '0'],
+    }));
 
     const result = await hltv.check(candidates, new AbortController().signal);
 
@@ -92,28 +78,9 @@ describe('live provider registry', () => {
     const hltv = liveProviderRegistry.find((provider) => provider.id === 'hltv')!;
     const candidates = catalogCandidates([item(1, 'https://hltv.org/matches/2397001/match')], liveProviderRegistry);
     vi.mocked(getHltvLiveIndex).mockResolvedValue({ eventIds: ['2397001'] });
-    vi.mocked(getOpenGraphPreview).mockResolvedValue({
+    vi.mocked(getOpenGraphPreview).mockResolvedValue(makeHltvPreview({
       url: candidates[0]!.item.link,
-      title: null,
-      description: null,
-      image: null,
-      video: null,
-      siteName: null,
-      type: null,
-      providerData: {
-        provider: 'hltv',
-        snapshot: {
-          startsAt: null,
-          teams: null,
-          status: 'scheduled',
-          score: null,
-          currentMap: null,
-          completedMaps: null,
-          playerStats: null,
-          teamSides: null,
-        },
-      },
-    });
+    }, { status: 'scheduled' }));
 
     await expect(hltv.check(candidates, new AbortController().signal)).resolves.toMatchObject({
       updates: [{ status: 'offline' }],

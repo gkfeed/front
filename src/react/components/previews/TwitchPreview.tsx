@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
+import { PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { TwitchChat } from './TwitchChat';
 import { useTheaterDialog } from './useTheaterDialog';
@@ -58,30 +59,19 @@ export function TwitchPreview({
   }
 
   return (
-    <>
-      <div className="reader-card__preview-trigger-wrap">
-        <button
-          type="button"
-          ref={triggerRef}
-          className="reader-card__preview-trigger"
-          aria-label={t('preview.playTwitch', { channel })}
-          onClick={() => {
-            setIsPlayerOpen(true);
-            setIsTheaterOpen(true);
-          }}
-        />
-        {preview ? (
-          <div className="reader-card__preview">
-            <img
-              src={preview.src}
-              alt={preview.alt}
-              referrerPolicy="no-referrer"
-              onError={onPreviewError}
-            />
-          </div>
-        ) : null}
-      </div>
-    </>
+    <div className="reader-card__preview-trigger-wrap">
+      <button
+        type="button"
+        ref={triggerRef}
+        className="reader-card__preview-trigger"
+        aria-label={t('preview.playTwitch', { channel })}
+        onClick={() => {
+          setIsPlayerOpen(true);
+          setIsTheaterOpen(true);
+        }}
+      />
+      <PlayerPreviewPoster preview={preview} onError={onPreviewError} />
+    </div>
   );
 }
 

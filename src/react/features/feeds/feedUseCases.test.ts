@@ -1,3 +1,4 @@
+import { makeOpenGraphPreview } from '../../../../dev/previewTestFixtures';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { OpenGraphPreview } from '../../../../shared/previewContracts';
@@ -498,14 +499,5 @@ function createPorts(preview = createOpenGraphPreview('Feed')): {
 }
 
 function createOpenGraphPreview(title: string): OpenGraphPreview {
-  return {
-    url: 'https://example.com',
-    title,
-    description: null,
-    image: null,
-    video: null,
-    siteName: null,
-    type: null,
-    providerData: null,
-  };
+  return makeOpenGraphPreview({ url: 'https://example.com', title });
 }

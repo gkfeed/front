@@ -14,15 +14,17 @@ import {
   type BoundedStream,
 } from './boundedStreamReader.js';
 
+export type HtmlBodyReadOptions = {
+  maxBytes?: number;
+  encoding?: string;
+  stopAfterHead?: boolean;
+  truncateAtLimit?: boolean;
+  context?: RequestExecutionContext;
+};
+
 export async function readLimitedBody(
   response: PublicHttpResponse,
-  options: {
-    maxBytes?: number;
-    encoding?: string;
-    stopAfterHead?: boolean;
-    truncateAtLimit?: boolean;
-    context?: RequestExecutionContext;
-  } = {},
+  options: HtmlBodyReadOptions = {},
 ): Promise<string> {
   const maxBytes = options.maxBytes ?? MAX_RESPONSE_BYTES;
   const body = getDecodedBody(response.body, response.headers['content-encoding']);
@@ -42,13 +44,14 @@ export async function readLimitedBytes(
   response: PublicHttpResponse,
   maximumBytes: number,
   context?: RequestExecutionContext,
+  tooLarge = imageTooLarge,
 ): Promise<Uint8Array> {
   const body = getDecodedBody(response.body, response.headers['content-encoding']);
-  rejectDeclaredLength(response, maximumBytes, imageTooLarge);
+  rejectDeclaredLength(response, maximumBytes, tooLarge);
   return readWithContext(response, body, context, () => readBoundedBytes(
     body as BoundedStream,
     maximumBytes,
-    imageTooLarge,
+    tooLarge,
     () => destroyBody(response, body),
   ));
 }
@@ -62,14 +65,12 @@ export async function readLimitedJson(
     context?: RequestExecutionContext;
   },
 ): Promise<unknown> {
-  const body = getDecodedBody(response.body, response.headers['content-encoding']);
-  rejectDeclaredLength(response, options.maximumBytes, options.tooLarge);
-  const buffer = await readWithContext(response, body, options.context, () => readBoundedBytes(
-    body as BoundedStream,
+  const buffer = await readLimitedBytes(
+    response,
     options.maximumBytes,
+    options.context,
     options.tooLarge,
-    () => destroyBody(response, body),
-  ));
+  );
   try {
     return JSON.parse(Buffer.from(buffer).toString('utf8'));
   } catch {
@@ -77,7 +78,7 @@ export async function readLimitedJson(
   }
 }
 
-export const MAX_RESPONSE_BYTES = 1_000_000;
+const MAX_RESPONSE_BYTES = 1_000_000;
 export const MAX_METADATA_RESPONSE_BYTES = 256_000;
 export const MAX_IMAGE_RESPONSE_BYTES = 10_000_000;
 
@@ -112,7 +113,7 @@ function readWithContext<T>(
   if (!context) return read();
 
   const abortError = new PublicHttpError(
-    context && isRequestDeadlineExceeded(context) ? 'timeout' : 'aborted',
+    isRequestDeadlineExceeded(context) ? 'timeout' : 'aborted',
   );
   const abort = () => destroyBody(response, body, abortError);
   if (context.signal.aborted) {
