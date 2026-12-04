@@ -1,6 +1,5 @@
 import { createFeedUseCases } from '../features/feeds/feedUseCases';
 import type { AuthApplicationPort } from '../features/featurePorts';
-import { createPreviewUseCases } from '../features/preview/previewUseCases';
 import {
   createFeed as createFeedRequest,
   createFeedFromUrl as createFeedFromUrlRequest,
@@ -29,7 +28,30 @@ import {
   writeFeedItemsCache,
 } from '../services/feedItemsCache';
 
+type PreviewUseCases = {
+  loadArticle: typeof getArticle;
+  loadArticleSummary: typeof getArticleSummary;
+  loadOpenGraphPreview: typeof getOpenGraphPreview;
+  loadTikTokComments: typeof fetchTikTokComments;
+  loadYoutubeComments: typeof fetchYoutubeComments;
+  loadYoutubeTimecodes: typeof fetchYoutubeTimecodes;
+  loadRemotePreview: typeof loadRemotePreviewRequest;
+  reprioritizeRemotePreview?: typeof reprioritizeRemotePreview;
+  getCachedRemotePreview?: typeof getCachedRemotePreview;
+};
+
 export function createFeatureComposition() {
+  const preview: PreviewUseCases = {
+    loadArticle: getArticle,
+    loadArticleSummary: getArticleSummary,
+    loadOpenGraphPreview: getOpenGraphPreview,
+    loadTikTokComments: fetchTikTokComments,
+    loadYoutubeComments: fetchYoutubeComments,
+    loadYoutubeTimecodes: fetchYoutubeTimecodes,
+    loadRemotePreview: loadRemotePreviewRequest,
+    reprioritizeRemotePreview,
+    getCachedRemotePreview,
+  };
   return {
     auth: auth satisfies AuthApplicationPort,
     feeds: createFeedUseCases({
@@ -60,17 +82,7 @@ export function createFeatureComposition() {
         delete: deleteFeedItemsCache,
       },
     }),
-    preview: createPreviewUseCases({
-      getArticle,
-      getArticleSummary,
-      fetchTikTokComments,
-      fetchYoutubeComments,
-      fetchYoutubeTimecodes,
-      getOpenGraphPreview,
-      loadRemotePreview: loadRemotePreviewRequest,
-      reprioritizeRemotePreview,
-      getCachedRemotePreview,
-    }),
+    preview,
   } as const;
 }
 

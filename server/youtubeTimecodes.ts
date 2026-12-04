@@ -2,7 +2,8 @@ import type { RequestExecutionContext } from './application/requestExecutionCont
 import { PreviewError } from './preview/errors.js';
 import { isRecord } from '../shared/valueGuards.js';
 import type { YoutubeTimecode, YoutubeTimecodesPreview } from '../shared/youtubeContracts.js';
-import { fetchYoutubeText, parseAssignedJson, parseYoutubeVideoId } from './youtubeComments.js';
+import { findAllByKey, parseAssignedJson, runsText, thumbnailUrl } from './youtubeData.js';
+import { fetchYoutubeWatchPage, getYoutubeWatchUrl } from './youtubeWatchPage.js';
 
 const TIMECODE_LIMIT = 200;
 
@@ -10,13 +11,10 @@ export async function fetchYoutubeTimecodes(
   input: string,
   context?: RequestExecutionContext,
 ): Promise<YoutubeTimecodesPreview> {
-  const videoId = parseYoutubeVideoId(input);
-  const watchUrl = new URL('https://www.youtube.com/watch');
-  watchUrl.searchParams.set('v', videoId);
-  watchUrl.searchParams.set('hl', 'en');
+  const watchUrl = getYoutubeWatchUrl(input);
 
   try {
-    const html = await fetchYoutubeText(watchUrl, context);
+    const html = await fetchYoutubeWatchPage(watchUrl, context);
     const playerResponse = parseAssignedJson(html, 'ytInitialPlayerResponse');
     const initialData = parseAssignedJson(html, 'ytInitialData');
     return { timecodes: parseYoutubeTimecodes([playerResponse, initialData]) };
@@ -35,7 +33,7 @@ export function parseYoutubeTimecodes(value: unknown): YoutubeTimecode[] {
     return [{
       title,
       seconds: Math.floor(milliseconds / 1000),
-      thumbnailUrl: thumbnailUrl(candidate.thumbnail),
+      thumbnailUrl: chapterThumbnailUrl(candidate.thumbnail),
     }];
   });
   const markers = findAllByKey(value, 'macroMarkersListItemRenderer').flatMap((candidate) => {
@@ -45,7 +43,7 @@ export function parseYoutubeTimecodes(value: unknown): YoutubeTimecode[] {
     return title && seconds !== null ? [{
       title,
       seconds,
-      thumbnailUrl: thumbnailUrl(candidate.thumbnail),
+      thumbnailUrl: chapterThumbnailUrl(candidate.thumbnail),
     }] : [];
   });
   const unique = new Map<number, YoutubeTimecode>();
@@ -61,40 +59,14 @@ export function parseYoutubeTimecodes(value: unknown): YoutubeTimecode[] {
     .slice(0, TIMECODE_LIMIT);
 }
 
-function findAllByKey(value: unknown, key: string): unknown[] {
-  const found: unknown[] = [];
-  const visit = (candidate: unknown) => {
-    if (Array.isArray(candidate)) {
-      candidate.forEach(visit);
-      return;
-    }
-    if (!isRecord(candidate)) return;
-    Object.entries(candidate).forEach(([candidateKey, nested]) => {
-      if (candidateKey === key) found.push(nested);
-      visit(nested);
-    });
-  };
-  visit(value);
-  return found;
-}
-
-function runsText(value: unknown): string {
-  if (!isRecord(value)) return '';
-  if (typeof value.simpleText === 'string') return value.simpleText.trim();
-  if (!Array.isArray(value.runs)) return '';
-  return value.runs.map((run) => isRecord(run) && typeof run.text === 'string' ? run.text : '').join('').trim();
-}
-
 function numericValue(value: unknown): number | null {
   const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function thumbnailUrl(value: unknown): string | null {
-  if (!isRecord(value) || !Array.isArray(value.thumbnails)) return null;
-  const thumbnail = value.thumbnails.at(-1);
-  if (!isRecord(thumbnail) || typeof thumbnail.url !== 'string') return null;
-  return thumbnail.url.startsWith('//') ? `https:${thumbnail.url}` : thumbnail.url;
+function chapterThumbnailUrl(value: unknown): string | null {
+  const url = thumbnailUrl(value);
+  return url?.startsWith('//') ? `https:${url}` : url;
 }
 
 function parseDisplayedTime(value: string): number | null {

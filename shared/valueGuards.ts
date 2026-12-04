@@ -7,3 +7,13 @@ export function getStringProperty(value: unknown, property: string): string | nu
   const propertyValue = value[property];
   return typeof propertyValue === 'string' ? propertyValue : null;
 }
+
+export function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+export function isStringPair(value: unknown): value is [string, string] {
+  return Array.isArray(value)
+    && value.length === 2
+    && value.every((part) => typeof part === 'string');
+}

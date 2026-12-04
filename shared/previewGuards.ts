@@ -1,6 +1,6 @@
 import type { OpenGraphPreview } from './previewContracts.js';
 import { isOpenGraphProviderData } from './providerData.js';
-import { isRecord } from './valueGuards.js';
+import { isNullableString, isRecord } from './valueGuards.js';
 
 export function isOpenGraphPreview(value: unknown): value is OpenGraphPreview {
   if (!isRecord(value)) return false;
@@ -11,8 +11,4 @@ export function isOpenGraphPreview(value: unknown): value is OpenGraphPreview {
       .every(isNullableString)
     && (object.releaseDate === undefined || isNullableString(object.releaseDate))
     && isOpenGraphProviderData(object.providerData);
-}
-
-function isNullableString(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
 }
