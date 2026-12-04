@@ -7,6 +7,11 @@ import type {
 import type { FeedInput } from '../types';
 import { FeedTypePicker } from './FeedTypePicker';
 
+const URL_ERROR_KEYS: Record<string, string> = {
+  boosty: 'creator.validBoostyUrl',
+  soundcloud: 'creator.validSoundCloudUrl',
+};
+
 export function FeedCreatorFields({
   fields,
   feed,
@@ -30,7 +35,7 @@ export function FeedCreatorFields({
         <FeedCreatorField
           {...field}
           key={field.id}
-          errorKey={field.id === 'url' && feed.type === 'soundcloud' ? 'creator.validSoundCloudUrl' : field.errorKey}
+          errorKey={(field.id === 'url' && URL_ERROR_KEYS[feed.type]) || field.errorKey}
           value={feed[field.id]}
           invalid={submitted && !isFeedFieldValid(field.id)}
           disabled={isSaving}

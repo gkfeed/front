@@ -93,6 +93,7 @@ const en = {
     titlePlaceholder: 'Product updates',
     validUrl: 'Enter a valid feed URL.',
     validSoundCloudUrl: 'Enter a SoundCloud profile URL or its /tracks page.',
+    validBoostyUrl: 'Enter a Boosty author page URL, such as https://boosty.to/2hidden.',
     titleRequired: 'Enter a feed title.',
     typeRequired: 'Select a feed type.',
     detectingType: 'Detecting...',

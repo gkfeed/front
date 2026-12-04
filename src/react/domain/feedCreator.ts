@@ -60,6 +60,7 @@ export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boole
   if (!value) return false;
 
   if (field !== 'url') return true;
+  if (feed.type === 'boosty') return getBoostyAuthorName(value) !== null;
   if (feed.type === 'soundcloud') return getSoundCloudProfileName(value) !== null;
   return isValidFeedUrl(value);
 }
@@ -82,6 +83,7 @@ export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type
   const url = normalizeLazyFeedUrl(value);
 
   if (parseYoutubeChannelUrl(url)?.channelId) return { type: 'yt', url };
+  if (getBoostyAuthorName(url)) return { type: 'boosty', url };
   if (getSoundCloudProfileName(url)) return { type: 'soundcloud', url };
   try {
     const parsed = new URL(url);
@@ -103,7 +105,7 @@ export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type
 }
 
 export function inferFeedTitleFromUrl(value: string): string | null {
-  const profileName = inferInstagramFeedTitleFromUrl(value) ?? getSoundCloudProfileName(value);
+  const profileName = inferInstagramFeedTitleFromUrl(value) ?? getBoostyAuthorName(value) ?? getSoundCloudProfileName(value);
   if (profileName) return profileName;
 
   try {
@@ -117,6 +119,11 @@ export function inferFeedTitleFromUrl(value: string): string | null {
   } catch {
     return null;
   }
+}
+
+export function getBoostyAuthorName(value: string): string | null {
+  // Match the supplied path before URL parsing can remove dot segments or an explicit port.
+  return /^https?:\/\/(?:www\.)?boosty\.to\/([a-z0-9_-][a-z0-9_.-]*)\/?(?:[?#].*)?$/i.exec(value.trim())?.[1] ?? null;
 }
 
 export function getSoundCloudProfileName(value: string): string | null {

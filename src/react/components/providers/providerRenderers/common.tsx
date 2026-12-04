@@ -81,7 +81,8 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
   const { t } = useTranslation();
   const { item, description } = facts;
   const title = getCardTitle(facts, displayHostname);
-  const titleContent = facts.provider === 'generic' && facts.hostname === 'soundcloud.com'
+  const linkTitle = facts.provider === 'generic' && (facts.hostname === 'soundcloud.com' || facts.hostname === 'boosty.to');
+  const titleContent = linkTitle
     ? <a href={item.link} target="_blank" rel="noreferrer">{title}</a>
     : title;
 

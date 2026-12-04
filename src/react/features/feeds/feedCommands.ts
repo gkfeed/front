@@ -1,5 +1,6 @@
 import type { SessionUser, FeedInput } from '../../types';
 import {
+  getBoostyAuthorName,
   getSoundCloudProfileName,
   inferFeedSourceFromLazyUrl,
   inferFeedTitleFromUrl,
@@ -19,13 +20,14 @@ export function createFeedCommandUseCases(
   queryPort: FeedQueryPort,
 ) {
   async function suggestFeedType(url: string, title: string, signal?: AbortSignal): Promise<FeedTypeSuggestion> {
+    if (getBoostyAuthorName(url)) return { type: 'boosty', confidence: 1 };
     if (getSoundCloudProfileName(url)) return { type: 'soundcloud', confidence: 1 };
     return metadataPort.getFeedTypeSuggestion(url, title, signal);
   }
 
   async function suggestFeedTitle(url: string, signal?: AbortSignal): Promise<string | null> {
-    const instagramTitle = inferInstagramFeedTitleFromUrl(url);
-    if (instagramTitle) return instagramTitle;
+    const profileTitle = inferInstagramFeedTitleFromUrl(url) ?? getBoostyAuthorName(url);
+    if (profileTitle) return profileTitle;
 
     try {
       const preview = await metadataPort.getOpenGraphPreview(url, signal);
@@ -88,6 +90,11 @@ export function createFeedCommandUseCases(
 
     if (inferredSource.type === 'liveball') {
       await port.createFeed({ ...inferredSource, title: 'Liveball' }, user);
+      return;
+    }
+
+    if (inferredSource.type === 'boosty') {
+      await port.createFeed({ ...inferredSource, title: getBoostyAuthorName(inferredSource.url) ?? 'Boosty' }, user);
       return;
     }
 

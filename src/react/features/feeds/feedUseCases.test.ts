@@ -326,6 +326,20 @@ describe('feed use cases', () => {
     expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
   });
 
+  it('creates a Boosty author subscription from a URL without remote detection or metadata', async () => {
+    const ports = createPorts();
+    const feeds = createFeedUseCases(ports);
+    const url = 'http://www.boosty.to/A-b_c.d/?ref=share';
+    expect(await feeds.suggestFeedType(url, '')).toEqual({ type: 'boosty', confidence: 1 });
+    expect(await feeds.suggestFeedTitle(url)).toBe('A-b_c.d');
+    await feeds.saveFeed({ title: '', type: 'web', url }, 'lazy', user);
+
+    expect(ports.commandPort.createFeed).toHaveBeenCalledWith({ title: 'A-b_c.d', type: 'boosty', url }, user);
+    expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
+    expect(ports.metadataPort.getFeedTypeSuggestion).not.toHaveBeenCalled();
+    expect(ports.metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
+  });
+
   it.each(['lazy', 'extended'] as const)('resolves handle URLs before %s creation and preserves tabs', async (mode) => {
     for (const tab of ['', '/videos', '/shorts', '/streams']) {
       const ports = createPorts(createOpenGraphPreview('Channel title'));
