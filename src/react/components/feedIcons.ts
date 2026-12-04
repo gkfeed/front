@@ -1,4 +1,5 @@
 import type { Feed } from '../types';
+import { EPIC_FREE_GAMES_FEED } from '../../../shared/feedTypes';
 
 export interface FeedTypeIcon {
   label: string;
@@ -6,6 +7,7 @@ export interface FeedTypeIcon {
 }
 
 const FEED_TYPE_ICONS: Record<string, FeedTypeIcon> = {
+  [EPIC_FREE_GAMES_FEED.type]: { label: 'Epic Games Store feed type', path: 'M12 5c4 0 8 3 12 8 4-5 8-8 12-8a7 7 0 0 1 6 11h3v11h-3v16H6V27H3V16h3a7 7 0 0 1 6-11Zm0 4a3.5 3.5 0 0 0 0 7h8c-3-4-6-7-8-7Zm24 0c-2 0-5 3-8 7h8a3.5 3.5 0 0 0 0-7ZM7 20v3h15v-3H7Zm19 0v3h15v-3H26ZM10 27v12h12V27H10Zm16 0v12h12V27H26Z' },
   instagram: { label: 'Instagram feed type', path: 'M16 2h16c7.7 0 14 6.3 14 14v16c0 7.7-6.3 14-14 14H16C8.3 46 2 39.7 2 32V16C2 8.3 8.3 2 16 2Zm0 5C11.1 7 7 11.1 7 16v16c0 4.9 4.1 9 9 9h16c4.9 0 9-4.1 9-9V16c0-4.9-4.1-9-9-9H16Zm8 9.5A7.5 7.5 0 1 1 24 31a7.5 7.5 0 0 1 0-15Zm0 5A2.5 2.5 0 1 0 24 26a2.5 2.5 0 0 0 0-5Zm10.8-7.8a3 3 0 1 1-3 3a3 3 0 0 1 3-3Z' },
   rss: { label: 'RSS feed type', path: 'M8 8c17.7 0 32 14.3 32 32h-7C33 26.2 21.8 15 8 15V8Zm0 13c10.5 0 19 8.5 19 19h-7c0-6.6-5.4-12-12-12v-7Zm5 10a5 5 0 1 1 0 10a5 5 0 0 1 0-10Z' },
   soundcloud: { label: 'SoundCloud feed type', path: 'M3 25h3v8H3zm5-5h3v16H8zm5-3h3v19h-3zm5 3h3v16h-3zm5-6a12 12 0 0 1 18 10 6 6 0 0 1 0 12H23z' },

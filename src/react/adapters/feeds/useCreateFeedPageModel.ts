@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { EPIC_FREE_GAMES_FEED } from '../../../../shared/feedTypes';
 import {
   EMPTY_FEED,
+  getEpicFreeGamesFeed,
   getFeedCreatorFields,
   isFeedFieldValid,
   isValidFeedUrl,
@@ -29,6 +31,21 @@ export function useCreateFeedPageModel() {
   const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
 
   function updateFeed(field: keyof FeedInput, value: string) {
+    setSaveStatus('idle');
+    if (field === 'url' || field === 'type') setDetectionStatus({ state: 'idle' });
+
+    const preset = field === 'url'
+      ? getEpicFreeGamesFeed(value)
+      : field === 'type' && value === EPIC_FREE_GAMES_FEED.type ? EPIC_FREE_GAMES_FEED : null;
+    if (preset) {
+      const needsTitle = !feed.title.trim() || feed.title === generatedTitle.current;
+      if (needsTitle) generatedTitle.current = preset.title;
+      latestUrl.current = preset.url;
+      manualTypeUrl.current = preset.url;
+      setFeed({ ...preset, title: needsTitle ? preset.title : feed.title });
+      return;
+    }
+
     if (field === 'title') generatedTitle.current = null;
     if (field === 'type') manualTypeUrl.current = latestUrl.current;
     if (field === 'url') {
@@ -42,15 +59,14 @@ export function useCreateFeedPageModel() {
     setFeed((current) => ({
       ...current,
       [field]: value,
+      ...(field === 'url' && current.type === EPIC_FREE_GAMES_FEED.type ? { type: EMPTY_FEED.type } : {}),
       ...(clearGeneratedTitle ? { title: '' } : {}),
     }));
-    setSaveStatus('idle');
-    if (field === 'url' || field === 'type') setDetectionStatus({ state: 'idle' });
   }
 
   useEffect(() => {
     const url = feed.url.trim();
-    if (!isValidFeedUrl(url)) return;
+    if (!isValidFeedUrl(url) || url === EPIC_FREE_GAMES_FEED.url) return;
     const controller = new AbortController();
     const title = feed.title.trim();
     const timeoutId = window.setTimeout(() => {
@@ -58,7 +74,7 @@ export function useCreateFeedPageModel() {
         setDetectionStatus({ state: 'detecting' });
         void feeds.suggestFeedType(url, title, controller.signal).then((suggestion) => {
           if (controller.signal.aborted || latestUrl.current !== url || manualTypeUrl.current === url) return;
-          if (suggestion.confidence < 0.35) {
+          if (suggestion.confidence < 0.35 || suggestion.type === EPIC_FREE_GAMES_FEED.type) {
             setDetectionStatus({ state: 'uncertain' });
             return;
           }

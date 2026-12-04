@@ -1,5 +1,6 @@
 import type { SessionUser, FeedInput } from '../../types';
 import {
+  getEpicFreeGamesFeed,
   getSoundCloudProfileName,
   inferFeedSourceFromLazyUrl,
   inferFeedTitleFromUrl,
@@ -77,6 +78,12 @@ export function createFeedCommandUseCases(
       if (!exists('stories')) {
         await port.createFeed({ ...instagramFeed, type: 'stories' }, user);
       }
+      return;
+    }
+
+    const epicFeed = getEpicFreeGamesFeed(normalizedFeed.url);
+    if (epicFeed) {
+      await port.createFeed(epicFeed, user);
       return;
     }
 
