@@ -66,6 +66,17 @@ const cases: PolicyCase[] = [
     visible: 'https://example.com/video.mp4',
   },
   {
+    name: 'Reddit post image replaces a stale feed crop',
+    item: feedItem({
+      link: 'https://www.reddit.com/r/omarchy/comments/1wtbciv/post/',
+      text: '<img src="https://external-preview.redd.it/stale.jpg">',
+    }),
+    remotePreview: openGraphRemote({ image: 'https://preview.redd.it/p7ddkf7cwgsh1.jpg' }),
+    request: 'open-graph',
+    preview: 'https://preview.redd.it/p7ddkf7cwgsh1.jpg',
+    visible: 'https://preview.redd.it/p7ddkf7cwgsh1.jpg',
+  },
+  {
     name: 'Rezka requests its original despite a local thumbnail',
     item: feedItem({
       link: 'https://hdrezka.me/films/drama/123-story.html',
@@ -107,6 +118,28 @@ const cases: PolicyCase[] = [
     request: 'open-graph',
     preview: 'https://example.com/match.jpg',
     visible: 'https://example.com/match.jpg',
+  },
+  {
+    name: 'Liveball requests match data despite a local image',
+    item: feedItem({
+      link: 'https://liveball.sx/match/1635710',
+      text: '<img src="https://example.com/match.jpg">',
+    }),
+    request: 'open-graph',
+    preview: 'https://example.com/match.jpg',
+    visible: 'https://example.com/match.jpg',
+  },
+  {
+    name: 'YouTube requests the original title despite a local thumbnail',
+    item: feedItem({
+      link: 'https://www.youtube.com/watch?v=abc123xyz',
+      title: 'YT: Example Channel',
+      text: 'Translated video title',
+    }),
+    request: 'open-graph',
+    preview: 'https://i.ytimg.com/vi/abc123xyz/maxresdefault.jpg',
+    visible: 'https://i.ytimg.com/vi/abc123xyz/maxresdefault.jpg',
+    fallback: 'https://i.ytimg.com/vi/abc123xyz/mqdefault.jpg',
   },
   {
     name: 'TikTok embed needs no remote request',

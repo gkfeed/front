@@ -3,10 +3,10 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { TFunction } from 'i18next';
 
 import { getRequestErrorMessage } from '../../presentation/requestErrorMessage';
-import { getFeedItems } from '../../services/feeds';
+import { getAllFeeds, getFeedItems } from '../../services/feeds';
 import { readLiveCandidateCatalog, writeLiveCandidateCatalog } from '../../services/liveCandidateCatalog';
 import { useAuth } from '../../state/useAuth';
-import { catalogCandidates, deduplicateLiveEvents, mergeCandidates } from '../../features/live/liveCatalog';
+import { catalogCandidates, deduplicateLiveEvents, mergeCandidates, retainCandidatesFromFeeds } from '../../features/live/liveCatalog';
 import type { LiveCandidate, LiveEvent, LiveProviderRuntime } from '../../domain/liveEvents';
 
 const REFRESH_INTERVAL_MS = 60_000;
@@ -18,8 +18,8 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
   t: TFunction,
   providers: readonly Provider[],
 ) {
-  const { credentials } = useAuth();
-  const username = credentials?.username ?? '';
+  const { user } = useAuth();
+  const username = user?.name ?? '';
   const [candidates, setCandidates] = useState<LiveCandidate[]>([]);
   const candidatesRef = useRef<LiveCandidate[]>([]);
   const [events, setEvents] = useState<Record<string, LiveEvent>>({});
@@ -31,30 +31,45 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
   const [lastSuccessfulAt, setLastSuccessfulAt] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [clock, setClock] = useState(Date.now());
-  const cycleRunning = useRef(false);
+  const cycleRunning = useRef<AbortSignal | null>(null);
+  const activeController = useRef<AbortController | null>(null);
+  const previousUsername = useRef<string | null>(null);
   const scanCyclePending = useRef(false);
+  const manualRefreshPending = useRef(false);
   const initialScanRunning = useRef(true);
   const newestItemIdRef = useRef<number | null>(null);
   const lastReconciledAtRef = useRef<number | null>(null);
   const lastDiscoveryAtRef = useRef(0);
   const activePlayback = useRef(new Set<string>());
   const lastChecked = useRef(new Map<string, number>());
-  const cycleRef = useRef<(signal?: AbortSignal) => Promise<void>>(async () => {});
+  const cycleRef = useRef<(signal: AbortSignal) => Promise<void>>(async () => {});
 
   const setCandidateState = useCallback((next: LiveCandidate[]) => {
     candidatesRef.current = next;
     setCandidates(next);
   }, []);
+  const commitCandidates = useCallback((next: LiveCandidate[]) => {
+    setCandidateState(next);
+    const keys = new Set(next.map((candidate) => candidate.key));
+    setEvents((current) => {
+      const retained = Object.fromEntries(Object.entries(current).filter(([key]) => keys.has(key)));
+      eventsRef.current = retained;
+      return retained;
+    });
+    for (const key of lastChecked.current.keys()) {
+      if (!keys.has(key)) lastChecked.current.delete(key);
+    }
+  }, [setCandidateState]);
 
-  const runCycle = useCallback(async (signal = new AbortController().signal) => {
-    if (cycleRunning.current || signal.aborted) return;
-    cycleRunning.current = true;
+  const runCycle = useCallback(async (signal: AbortSignal) => {
+    if (cycleRunning.current === signal || signal.aborted) return;
+    cycleRunning.current = signal;
     setRefreshing(true);
     let successfulUpdates = 0;
     try {
       if (
         !initialScanRunning.current
-        && credentials
+        && user
         && username
         && Date.now() - lastDiscoveryAtRef.current >= REFRESH_INTERVAL_MS
       ) {
@@ -65,7 +80,8 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
           const previousNewestItemId = newestItemIdRef.current;
           let previousCount = 0;
           if (fullReconciliation) setScanComplete(false);
-          const items = await getFeedItems(credentials, undefined, signal, (loadedItems) => {
+          const items = await getFeedItems(user, undefined, signal, (loadedItems) => {
+            if (signal.aborted) return false;
             const page = loadedItems.slice(previousCount);
             previousCount = loadedItems.length;
             setScannedItems(loadedItems.length);
@@ -74,15 +90,17 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
               || !page.some((item) => item.id === previousNewestItemId);
           }, 100);
           if (signal.aborted) return;
+          const activeFeedIds = new Set((await getAllFeeds(user, signal)).map((feed) => feed.id));
+          if (signal.aborted) return;
           const discovered = catalogCandidates(items, providers);
-          const nextCandidates = fullReconciliation
+          const nextCandidates = retainCandidatesFromFeeds(fullReconciliation
             ? discovered
             : mergeIncrementalCandidates(
               discovered,
               candidatesRef.current,
               getNewItemCount(items, previousNewestItemId),
-            );
-          setCandidateState(nextCandidates);
+            ), activeFeedIds);
+          commitCandidates(nextCandidates);
           newestItemIdRef.current = items[0]?.id ?? previousNewestItemId;
           if (fullReconciliation) {
             lastReconciledAtRef.current = Date.now();
@@ -92,7 +110,9 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
             candidates: nextCandidates,
             lastReconciledAt: lastReconciledAtRef.current,
             newestItemId: newestItemIdRef.current,
-          });
+            providerIds: providers.map((provider) => provider.id),
+          }, signal);
+          if (signal.aborted) return;
           lastDiscoveryAtRef.current = Date.now();
           setScanError('');
           markEmptyProvidersHealthy(nextCandidates, providers, setProviderStates);
@@ -103,6 +123,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
           }
         }
       }
+      if (signal.aborted) return;
       await Promise.all(providers.map(async (provider) => {
         const providerCandidates = candidatesRef.current.filter((candidate) => candidate.providerId === provider.id);
         if (providerCandidates.length === 0) {
@@ -110,17 +131,20 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
           return;
         }
         const scheduled = scheduleProviderCandidates(provider, providerCandidates, eventsRef.current, lastChecked.current);
+        // Failed attempts must also rotate out of the next dormant batch.
+        const attemptedAt = Date.now();
+        for (const candidate of scheduled) lastChecked.current.set(candidate.key, attemptedAt);
         try {
           const result = await provider.check(scheduled, signal);
           if (signal.aborted) return;
           const checkedAt = Date.now();
           successfulUpdates += result.updates.length;
-          for (const update of result.updates) lastChecked.current.set(update.key, checkedAt);
           setEvents((current) => {
+            if (signal.aborted) return current;
             const next = { ...current };
             for (const update of result.updates) {
               if (update.status === 'live' && update.data) {
-                const candidate = providerCandidates.find((value) => value.key === update.key);
+                const candidate = candidatesRef.current.find((value) => value.key === update.key);
                 if (candidate) next[update.key] = { candidate, data: update.data, checkedAt };
               } else if (provider.preserveEndedPlayback && activePlayback.current.has(update.key) && next[update.key]) {
                 next[update.key] = { ...next[update.key], checkedAt, ended: true };
@@ -143,51 +167,96 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
       }));
       if (!signal.aborted && successfulUpdates > 0) setLastSuccessfulAt(Date.now());
     } finally {
-      cycleRunning.current = false;
+      if (cycleRunning.current === signal) cycleRunning.current = null;
       if (!signal.aborted) setRefreshing(false);
-      if (!signal.aborted && scanCyclePending.current) {
-        scanCyclePending.current = false;
-        queueMicrotask(() => void cycleRef.current(signal));
+      if (!signal.aborted) {
+        const manualRefresh = manualRefreshPending.current;
+        manualRefreshPending.current = false;
+        if (manualRefresh) lastDiscoveryAtRef.current = 0;
+        if (scanCyclePending.current || manualRefresh) {
+          scanCyclePending.current = false;
+          queueMicrotask(() => void cycleRef.current(signal));
+        }
       }
     }
-  }, [credentials, providers, scanComplete, setCandidateState, t, username]);
+  }, [commitCandidates, user, providers, scanComplete, t, username]);
   cycleRef.current = runCycle;
 
   useEffect(() => {
-    if (!credentials || !username) return;
+    if (!user || !username) return;
     const controller = new AbortController();
+    activeController.current = controller;
     const { signal } = controller;
-    candidatesRef.current = [];
-    eventsRef.current = {};
-    setCandidates([]);
-    setEvents({});
-    setProviderStates(Object.fromEntries(providers.map((provider) => [provider.id, 'loading'])));
+    manualRefreshPending.current = false;
+    const enabledProviderIds = new Set(providers.map((provider) => provider.id));
+    const sameAccount = previousUsername.current === username;
+    previousUsername.current = username;
+    const retainedEvents = sameAccount ? Object.fromEntries(Object.entries(eventsRef.current)
+      .filter(([, event]) => enabledProviderIds.has(event.candidate.providerId))) : {};
+    candidatesRef.current = sameAccount
+      ? candidatesRef.current.filter((candidate) => enabledProviderIds.has(candidate.providerId)) : [];
+    eventsRef.current = retainedEvents;
+    setCandidates(candidatesRef.current);
+    setEvents(retainedEvents);
+    setProviderStates((current) => Object.fromEntries(providers.map((provider) => [
+      provider.id, sameAccount ? current[provider.id] ?? 'loading' : 'loading',
+    ])));
     setScannedItems(0);
     setScanComplete(false);
     setScanError('');
     setLastSuccessfulAt(null);
-    activePlayback.current.clear();
-    lastChecked.current.clear();
+    if (!sameAccount) {
+      activePlayback.current.clear();
+      lastChecked.current.clear();
+    } else {
+      for (const key of activePlayback.current) if (!retainedEvents[key]) activePlayback.current.delete(key);
+      const retainedKeys = new Set(candidatesRef.current.map((candidate) => candidate.key));
+      for (const key of lastChecked.current.keys()) if (!retainedKeys.has(key)) lastChecked.current.delete(key);
+    }
     initialScanRunning.current = true;
     newestItemIdRef.current = null;
     lastReconciledAtRef.current = null;
     lastDiscoveryAtRef.current = 0;
+    scanCyclePending.current = false;
+    setRefreshing(false);
+
+    const keepEnabledCandidates = (values: readonly LiveCandidate[]) => (
+      values.filter((candidate) => enabledProviderIds.has(candidate.providerId))
+    );
+
+    if (providers.length === 0) {
+      initialScanRunning.current = false;
+      setScanComplete(true);
+      void writeLiveCandidateCatalog(username, {
+        candidates: [],
+        lastReconciledAt: Date.now(),
+        newestItemId: null,
+        providerIds: [],
+      }, signal);
+      return () => {
+        controller.abort();
+        if (activeController.current === controller) activeController.current = null;
+      };
+    }
 
     void (async () => {
       const cached = await readLiveCandidateCatalog(username);
       if (signal.aborted) return;
       newestItemIdRef.current = cached?.newestItemId ?? null;
-      lastReconciledAtRef.current = cached?.lastReconciledAt ?? null;
-      if (cached?.candidates.length) {
-        setCandidateState(cached.candidates);
+      const fullReconciliation = !cached?.lastReconciledAt
+        || Date.now() - cached.lastReconciledAt >= RECONCILE_INTERVAL_MS
+        || providers.some((provider) => !cached.providerIds?.includes(provider.id));
+      lastReconciledAtRef.current = fullReconciliation ? null : cached?.lastReconciledAt ?? null;
+      const cachedCandidates = keepEnabledCandidates(cached?.candidates ?? []);
+      if (cachedCandidates.length) {
+        setCandidateState(cachedCandidates);
         void cycleRef.current(signal);
       }
-      const fullReconciliation = !cached?.lastReconciledAt
-        || Date.now() - cached.lastReconciledAt >= RECONCILE_INTERVAL_MS;
       const newestItemId = cached?.newestItemId ?? null;
       let previousCount = 0;
       try {
-        const items = await getFeedItems(credentials, undefined, signal, (loadedItems) => {
+        const items = await getFeedItems(user, undefined, signal, (loadedItems) => {
+          if (signal.aborted) return false;
           const page = loadedItems.slice(previousCount);
           previousCount = loadedItems.length;
           setScannedItems(loadedItems.length);
@@ -195,19 +264,21 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
             candidatesRef.current,
             catalogCandidates(page, providers, loadedItems.length - page.length),
           ));
-          if (cycleRunning.current) scanCyclePending.current = true;
+          if (cycleRunning.current === signal) scanCyclePending.current = true;
           else void cycleRef.current(signal);
           return fullReconciliation || newestItemId === null || !page.some((item) => item.id === newestItemId);
         }, 100);
         if (signal.aborted) return;
-        const finalCandidates = fullReconciliation
+        const activeFeedIds = new Set((await getAllFeeds(user, signal)).map((feed) => feed.id));
+        if (signal.aborted) return;
+        const finalCandidates = retainCandidatesFromFeeds(fullReconciliation
           ? catalogCandidates(items, providers)
           : mergeIncrementalCandidates(
             catalogCandidates(items, providers),
-            cached?.candidates ?? [],
+            cachedCandidates,
             getNewItemCount(items, newestItemId),
-          );
-        setCandidateState(finalCandidates);
+          ), activeFeedIds);
+        commitCandidates(finalCandidates);
         const lastReconciledAt = fullReconciliation ? Date.now() : cached?.lastReconciledAt ?? null;
         await writeLiveCandidateCatalog(username, {
           candidates: finalCandidates,
@@ -215,7 +286,8 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
           newestItemId: fullReconciliation
             ? items[0]?.id ?? null
             : items[0]?.id ?? cached?.newestItemId ?? null,
-        });
+          providerIds: providers.map((provider) => provider.id),
+        }, signal);
         if (signal.aborted) return;
         newestItemIdRef.current = fullReconciliation
           ? items[0]?.id ?? null
@@ -225,7 +297,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
         initialScanRunning.current = false;
         setScanComplete(true);
         markEmptyProvidersHealthy(finalCandidates, providers, setProviderStates);
-        if (cycleRunning.current) scanCyclePending.current = true;
+        if (cycleRunning.current === signal) scanCyclePending.current = true;
         else void cycleRef.current(signal);
       } catch (error) {
         if (signal.aborted) return;
@@ -252,10 +324,11 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       controller.abort();
+      if (activeController.current === controller) activeController.current = null;
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [credentials, providers, setCandidateState, t, username]);
+  }, [commitCandidates, user, providers, setCandidateState, t, username]);
 
   const onPlaybackChange = useCallback((key: string, isOpen: boolean) => {
     if (isOpen) {
@@ -319,7 +392,16 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     scanError,
     lastSuccessfulAt,
     refreshing,
-    refresh: () => void cycleRef.current(),
+    refresh: () => {
+      const signal = activeController.current?.signal;
+      if (!signal || signal.aborted || providers.length === 0) return;
+      if (cycleRunning.current === signal) {
+        manualRefreshPending.current = true;
+        return;
+      }
+      lastDiscoveryAtRef.current = 0;
+      void cycleRef.current(signal);
+    },
     onPlaybackChange,
     hasFreshEvents: sections.some((section) => section.events.some((event) => !event.ended)),
   };

@@ -1,8 +1,12 @@
-import { useState, type RefObject } from 'react';
+import { useCallback, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { useYoutubeResource } from '../../hooks/useYoutubeResource';
+import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { YoutubeComments } from './YoutubeComments';
+import { YoutubeTimecodes } from './YoutubeTimecodes';
 import { useYoutubePlayerController } from './useYoutubePlayerController';
 import { sendPlaybackRate } from './youtubePlayerProtocol';
 
@@ -18,56 +22,46 @@ type YoutubePlayerProps = {
   shellRef: RefObject<HTMLDivElement | null>;
 };
 
-export function YoutubePlayer(props: YoutubePlayerProps) {
-  const { iframeRef, isResumeAvailable, resume } = useYoutubePlayerController({
-    isDoubleSpeed: props.isDoubleSpeed,
-    onPlaybackStateChange: props.onPlaybackStateChange,
-    resumePosition: props.resumePosition,
-    shellRef: props.shellRef,
-    videoId: props.videoId,
-  });
-  const togglePlaybackSpeed = () => {
-    sendPlaybackRate(iframeRef.current, props.isDoubleSpeed ? 1 : 2);
-    props.onTogglePlaybackSpeed();
-  };
-
-  return (
-    <YoutubePlayerView
-      {...props}
-      iframeRef={iframeRef}
-      isResumeAvailable={isResumeAvailable}
-      onResume={resume}
-      onTogglePlaybackSpeed={togglePlaybackSpeed}
-    />
-  );
-}
-
-type YoutubePlayerViewProps = YoutubePlayerProps & {
-  iframeRef: RefObject<HTMLIFrameElement | null>;
-  isResumeAvailable: boolean;
-  onResume: () => void;
-};
-
-export function YoutubePlayerView({
+export function YoutubePlayer({
   videoId,
   title,
   isTheaterOpen,
   isDoubleSpeed,
   resumePosition,
+  onPlaybackStateChange,
   onToggleTheater,
   onTogglePlaybackSpeed,
   shellRef,
-  iframeRef,
-  isResumeAvailable,
-  onResume,
-}: YoutubePlayerViewProps) {
+}: YoutubePlayerProps) {
+  const [isPlayerUnavailable, setIsPlayerUnavailable] = useState(false);
+  const markPlayerUnavailable = useCallback(() => setIsPlayerUnavailable(true), []);
+  const { currentTime, iframeRef, seekTo } = useYoutubePlayerController({
+    isDoubleSpeed,
+    onPlaybackStateChange,
+    onPlayerUnavailable: markPlayerUnavailable,
+    resumePosition,
+    shellRef,
+    videoId,
+  });
+  const togglePlaybackSpeed = () => {
+    sendPlaybackRate(iframeRef.current, isDoubleSpeed ? 1 : 2);
+    onTogglePlaybackSpeed();
+  };
   const { t } = useTranslation();
-  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [openPanel, setOpenPanel] = useState<'comments' | 'timecodes' | null>(null);
+  const { preview } = useFeatureUseCases();
+  const { result } = useYoutubeResource(videoId, !isPlayerUnavailable, preview.loadYoutubeTimecodes);
+  const timecodes = result?.timecodes;
+  const isCommentsOpen = openPanel === 'comments';
+  const isTimecodesOpen = openPanel === 'timecodes';
   const parameters = new URLSearchParams({
-    autoplay: resumePosition === null ? '1' : '0',
+    autoplay: '1',
     rel: '0',
     enablejsapi: '1',
   });
+  if (resumePosition !== null) {
+    parameters.set('start', String(Math.floor(resumePosition)));
+  }
 
   return (
     <TheaterPlayerShell
@@ -75,25 +69,30 @@ export function YoutubePlayerView({
       isTheaterOpen={isTheaterOpen}
       onToggleTheater={onToggleTheater}
       shellRef={shellRef}
-      aside={isCommentsOpen ? <YoutubeComments videoId={videoId} isOpen /> : undefined}
-      toolbar={(
+      aside={!isPlayerUnavailable && isCommentsOpen
+        ? <YoutubeComments videoId={videoId} />
+        : !isPlayerUnavailable && isTimecodesOpen
+          ? <YoutubeTimecodes currentTime={currentTime} videoId={videoId} onSeek={seekTo} timecodes={timecodes ?? []} />
+          : undefined}
+      toolbar={!isPlayerUnavailable ? (
         <>
-          {isResumeAvailable && resumePosition !== null ? (
-            <button
-              type="button"
-              className="reader-card__resume-toggle"
-              aria-label={t('preview.continueVideo', { position: formatYoutubeTime(resumePosition) })}
-              onClick={onResume}
-            >
-              {t('preview.continueVideo', { position: formatYoutubeTime(resumePosition) })}
-            </button>
-          ) : null}
+          {timecodes && timecodes.length > 0 ? <button
+            type="button"
+            className="reader-card__timecodes-toggle"
+            aria-label={isTimecodesOpen ? t('youtubeTimecodes.hide') : t('youtubeTimecodes.show')}
+            aria-pressed={isTimecodesOpen}
+            aria-controls={`youtube-timecodes-${videoId}`}
+            onClick={() => setOpenPanel((panel) => panel === 'timecodes' ? null : 'timecodes')}
+          >
+            <span aria-hidden="true">⌁</span>
+            {t('youtubeTimecodes.timecodes')}
+          </button> : null}
           <button
             type="button"
             className="reader-card__speed-toggle"
             aria-label={t('preview.playbackSpeed', { speed: isDoubleSpeed ? '2x' : '1x' })}
             aria-pressed={isDoubleSpeed}
-            onClick={onTogglePlaybackSpeed}
+            onClick={togglePlaybackSpeed}
           >
             {isDoubleSpeed ? '2x' : '1x'}
           </button>
@@ -103,33 +102,36 @@ export function YoutubePlayerView({
             aria-label={isCommentsOpen ? t('youtubeComments.hide') : t('youtubeComments.show')}
             aria-pressed={isCommentsOpen}
             aria-controls={`youtube-comments-${videoId}`}
-            onClick={() => setIsCommentsOpen((value) => !value)}
+            onClick={() => setOpenPanel((panel) => panel === 'comments' ? null : 'comments')}
           >
             <span aria-hidden="true">☰</span>
             {t('youtubeComments.comments')}
           </button>
         </>
-      )}
+      ) : undefined}
     >
-      <iframe
-        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${parameters}`}
-        title={title || t('preview.youtubePlayer')}
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-        ref={iframeRef}
-      />
+      {isPlayerUnavailable ? (
+        <div className="reader-card__media-error" role="alert">
+          <strong>{t('preview.youtubeEmbedUnavailable')}</strong>
+          <span>{t('preview.youtubeEmbedError')}</span>
+          <a
+            href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t('preview.watchOnYoutube')} <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      ) : (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${parameters}`}
+          title={title || t('preview.youtubePlayer')}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          ref={iframeRef}
+        />
+      )}
     </TheaterPlayerShell>
   );
-}
-
-function formatYoutubeTime(seconds: number): string {
-  const totalSeconds = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const remainingSeconds = totalSeconds % 60;
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-  }
-  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
 }

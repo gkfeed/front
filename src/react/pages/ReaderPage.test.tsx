@@ -10,7 +10,7 @@ import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './Read
 
 vi.mock('../services/feeds');
 vi.mock('../state/useAuth', () => {
-  const auth = { credentials: { username: 'reader', password: 'secret' } };
+  const auth = { user: { id: 1, name: 'reader' } };
   return { useAuth: () => auth };
 });
 
@@ -21,6 +21,18 @@ afterEach(() => {
 });
 
 describe('ReaderPage', () => {
+  it.each(['review', 'scroll'])('ignores the retained TikTok hide setting when its plugin is disabled in %s mode', async (view) => {
+    vi.mocked(getFeedItems).mockResolvedValue([
+      ...ITEMS,
+      { id: 12, feedId: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'Disabled TikTok', text: '' },
+    ]);
+    renderReader(`/reader?view=${view}`, 'show', undefined, 'desc', true, new Set(['tiktok']));
+
+    expect(await screen.findByRole('heading', { name: 'Disabled TikTok' })).toBeTruthy();
+    expect(document.querySelector('iframe')).toBeNull();
+    if (view === 'review') expect(screen.getByText('3 remaining')).toBeTruthy();
+  });
+
   it('shows the shared authentication message and keeps retry for 403', async () => {
     vi.mocked(getFeedItems)
       .mockRejectedValueOnce(createStatusError('forbidden', 403))
@@ -39,9 +51,11 @@ describe('ReaderPage', () => {
     renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reset kept items' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
 
     expect(await screen.findByText('Second story')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reset kept items' })).toBeTruthy();
     expect(deleteFeedItemById).not.toHaveBeenCalled();
     expect(screen.getByText('1 remaining')).toBeTruthy();
   });
@@ -67,6 +81,30 @@ describe('ReaderPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
 
     expect(await screen.findByText('You’ve reviewed everything')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reset kept items' })).toBeTruthy();
+  });
+
+  it('waits for synchronization before declaring a partial review complete', async () => {
+    let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
+    let finishLoad: ((items: typeof ITEMS) => void) | undefined;
+    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+      publishProgress = onProgress;
+      return new Promise((resolve) => { finishLoad = resolve; });
+    });
+    renderReader();
+
+    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    act(() => publishProgress?.([ITEMS[0]]));
+    expect(await screen.findByText('First story')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /keep/i }));
+    fireEvent.click(screen.getByRole('button', { name: /keep/i }));
+
+    act(() => publishProgress?.(ITEMS));
+    expect(screen.queryByText('You’ve reviewed everything')).toBeNull();
+    expect(await screen.findByText('Second story')).toBeTruthy();
+
+    await act(async () => finishLoad?.(ITEMS));
+    expect(screen.getByText('Second story')).toBeTruthy();
   });
 
   it('restores the review queue after the page is reloaded', async () => {
@@ -90,12 +128,12 @@ describe('ReaderPage', () => {
     renderReader();
 
     await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('New story')).toBeTruthy();
+    expect(await screen.findByText('Second story')).toBeTruthy();
     expect(screen.queryByText('First story')).toBeNull();
     expect(screen.getByText('2 remaining')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
-    expect(await screen.findByText('Second story')).toBeTruthy();
+    expect(await screen.findByText('New story')).toBeTruthy();
   });
 
   it('does not add partial snapshot cards to a restored queue', async () => {
@@ -136,10 +174,11 @@ describe('ReaderPage', () => {
     expect(screen.queryByText('Story 110')).toBeNull();
 
     await act(async () => finishLoad?.(allItems));
-    expect(await screen.findByText('Story 110')).toBeTruthy();
+    expect(await screen.findByText('Story 98')).toBeTruthy();
     await waitFor(() => expect(JSON.parse(storage.get(storageKey) ?? '')).toEqual({
       version: 1,
-      pendingIds: [110, 109, 108, 107, 106, 105, 104, 103, 102, 101, 100, 99, 98, 97, 96, 95],
+      itemOrder: 'desc',
+      pendingIds: [98, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101, 100, 99, 97, 96, 95],
       revisitIds: [],
       keptItemIds: [],
     }));
@@ -157,8 +196,10 @@ describe('ReaderPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset kept items' }));
 
     expect(await screen.findByText('First story')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reset kept items' })).toBeNull();
     expect(JSON.parse(storage.get(getReviewStateStorageKey('reader')) ?? '')).toEqual({
       version: 1,
+      itemOrder: 'desc',
       pendingIds: [11, 10],
       revisitIds: [],
       keptItemIds: [],
@@ -166,7 +207,7 @@ describe('ReaderPage', () => {
     expect(getFeedItems).toHaveBeenCalledOnce();
   });
 
-  it('starts with the newest item when a refresh finds several new items', async () => {
+  it('keeps the current card when a refresh finds several new items', async () => {
     stubLocalStorage();
     const newItems = [
       {
@@ -195,8 +236,10 @@ describe('ReaderPage', () => {
     renderReader();
 
     await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('Newest story')).toBeTruthy();
+    expect(await screen.findByText('First story')).toBeTruthy();
     expect(screen.queryByText('New story')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /keep/i }));
+    expect(await screen.findByText('Newest story')).toBeTruthy();
   });
 
   it('keeps the current item with a', async () => {
@@ -210,7 +253,7 @@ describe('ReaderPage', () => {
     expect(deleteFeedItemById).not.toHaveBeenCalled();
   });
 
-  it('keeps the current queue unchanged while cursor pages are partial', async () => {
+  it('adds later cursor pages while keeping the current card stable', async () => {
     const firstPage = [
       { ...ITEMS[0], id: 20, title: 'Current page item' },
       { ...ITEMS[1], id: 19, title: 'Stable selected item' },
@@ -235,7 +278,7 @@ describe('ReaderPage', () => {
     act(() => publishProgress?.([...firstPage, nextPageItem]));
     expect(screen.getByText('Stable selected item')).toBeTruthy();
     expect(screen.queryByText('Current page item')).toBeNull();
-    expect(screen.getByText('1 remaining')).toBeTruthy();
+    expect(screen.getByText('2 remaining')).toBeTruthy();
 
     await act(async () => finishLoad?.([...firstPage, nextPageItem]));
     expect(screen.getByText('Stable selected item')).toBeTruthy();
@@ -261,7 +304,8 @@ describe('ReaderPage', () => {
     act(() => publishProgress?.(ITEMS));
     expect(screen.queryByText('Second story')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
-    expect(await screen.findByText('You’ve reviewed everything')).toBeTruthy();
+    expect(screen.queryByText('You’ve reviewed everything')).toBeNull();
+    expect(await screen.findByText('Second story')).toBeTruthy();
 
     await act(async () => failLoad?.(new Error('Later page failed')));
 
@@ -321,7 +365,7 @@ describe('ReaderPage', () => {
     fireEvent.keyDown(window, { key: 'd' });
 
     expect(await screen.findByText('Second story')).toBeTruthy();
-    expect(deleteFeedItemById).toHaveBeenCalledWith(11, { username: 'reader', password: 'secret' });
+    expect(deleteFeedItemById).toHaveBeenCalledWith(11, { id: 1, name: 'reader' });
   });
 
   it('does not act on the old arrow shortcuts', async () => {
@@ -335,6 +379,29 @@ describe('ReaderPage', () => {
     expect(screen.getByText('First story')).toBeTruthy();
     expect(screen.queryByText('Second story')).toBeNull();
     expect(deleteFeedItemById).not.toHaveBeenCalled();
+  });
+
+  it.each(['a', 'd'])('suspends the %s review shortcut while a theater dialog is open', async (key) => {
+    vi.mocked(getFeedItems).mockResolvedValue([
+      { id: 20, feedId: 4, link: 'https://twitch.tv/some_channel', title: 'Stream', text: '' },
+      ITEMS[1],
+    ]);
+    vi.mocked(deleteFeedItemById).mockResolvedValue();
+    renderReader();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Play some_channel on Twitch' }));
+    const control = screen.getByRole('button', { name: 'Show Twitch chat' });
+    control.focus();
+    fireEvent.keyDown(control, { key });
+
+    expect(screen.getByRole('dialog', { name: 'some_channel Twitch player' })).toBeTruthy();
+    expect(screen.queryByText('Second story')).toBeNull();
+    expect(deleteFeedItemById).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(control, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(window, { key });
+    expect(await screen.findByText('Second story')).toBeTruthy();
   });
 
   it('switches to a continuous view of all feed items', async () => {
@@ -354,6 +421,33 @@ describe('ReaderPage', () => {
     expect(await screen.findByText('Second story')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
     expect(await screen.findByText('First story')).toBeTruthy();
+  });
+
+  it.each(['complete', 'failed'])('waits to apply a changed saved order and resumes after %s synchronization', async (outcome) => {
+    const storage = stubLocalStorage();
+    storage.set(getReviewStateStorageKey('reader'), JSON.stringify({
+      version: 1, itemOrder: 'desc', pendingIds: [11, 10], revisitIds: [], keptItemIds: [],
+    }));
+    let publishProgress!: NonNullable<Parameters<typeof getFeedItems>[3]>;
+    let finish!: (items: typeof ITEMS) => void;
+    let fail!: (error: Error) => void;
+    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+      publishProgress = onProgress!;
+      return new Promise((resolve, reject) => { finish = resolve; fail = reject; });
+    });
+    renderReader('/reader', 'show', undefined, 'asc');
+    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    act(() => publishProgress(ITEMS));
+    expect(screen.getByRole('status', { name: 'Loading feed items' })).toBeTruthy();
+    expect(screen.queryByText('You’ve reviewed everything')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'First story' })).toBeNull();
+
+    await act(async () => {
+      if (outcome === 'complete') finish(ITEMS);
+      else fail(new Error('Later page failed'));
+    });
+    expect(await screen.findByRole('heading', { name: 'Second story' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'First story' })).toBeNull();
   });
 
   it('removes NSFW items from Review and the remaining count in hide mode', async () => {
@@ -408,7 +502,7 @@ describe('ReaderPage', () => {
     expect(screen.getByRole('button', { name: 'Delete item' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Scroll view' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open original' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Show comments' })).toHaveLength(1);
+    expect(await screen.findAllByRole('button', { name: 'Show comments' })).toHaveLength(1);
   });
 
   it('can reload after reaching the end of the queue', async () => {

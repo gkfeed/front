@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import '../../styles/feed-card.css';
+import { STEAM_WISHLIST_FEED } from '../../../shared/feedTypes';
 import type { Feed } from '../types';
 import { getFeedIcon } from './feedIcons';
 
 function FeedContent({ feed, actionCopyKey }: { feed: Feed; actionCopyKey: 'feed.openDetails' | 'feed.details' }) {
   const { t } = useTranslation();
   const feedIcon = getFeedIcon(feed);
-  const displayUrl = feed.type === 'steam:wishlist' ? feed.url.split('?')[0] : feed.url;
+  const displayUrl = feed.type === STEAM_WISHLIST_FEED.type ? feed.url.split('?')[0] : feed.url;
   return (
     <>
       <span

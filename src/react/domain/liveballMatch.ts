@@ -9,4 +9,3 @@ export function parseLiveballMatch(item: FeedItem) {
   if (!match) return null;
   return { home: match[1].trim(), away: match[2].trim(), competition: match[3]?.trim() };
 }
-

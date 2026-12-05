@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getMatreshkaVideoIdFromUrl,
   getSasflixPublicationIdFromUrl,
+  getYoutubeVideoIdFromUrl,
   isHltvMatchUrl,
   isInstagramMediaUrl,
   isLiquipediaMatchUrl,
@@ -10,11 +11,63 @@ import {
   isRedditVideoUrl,
   isTikTokVideoUrl,
   isVkHost,
+  isYoutubeVideoUrl,
+  normalizeShikimoriAnimeUrl,
+  normalizeVkWallPostUrl,
 } from './urlRules.js';
 
 const url = (value: string) => new URL(value);
 
 describe('shared URL rules', () => {
+  it.each([
+    '/animes/59135-class-no-daikirai?episode=6#news',
+    'https://shikimori.one/animes/59135-class-no-daikirai?episode=6#news',
+    'http://www.shikimori.one/animes/59135-class-no-daikirai?episode=6#news',
+    'https://shikimori.io/animes/59135-class-no-daikirai?episode=6#news',
+  ])('uses the current Shikimori host for anime URL %s', (value) => {
+    expect(normalizeShikimoriAnimeUrl(value))
+      .toBe('https://shikimori.io/animes/59135-class-no-daikirai?episode=6#news');
+  });
+
+  it.each([
+    '/animes/59135',
+    '/animes/59135?episode=6',
+    '/animes/59135#news',
+  ])('resolves a relative Shikimori anime URL %s', (value) => {
+    expect(normalizeShikimoriAnimeUrl(value)).toBe(`https://shikimori.io${value}`);
+  });
+
+  it.each([
+    'not a URL',
+    '/animes/not-an-id',
+    '//example.com/animes/59135',
+    'https://example.com/animes/59135',
+    'https://shikimori.one.example.com/animes/59135',
+    'https://shikimori.one/mangas/59135',
+    'ftp://shikimori.one/animes/59135',
+    'https://user:password@shikimori.one/animes/59135',
+    'https://shikimori.one:8080/animes/59135',
+  ])('leaves unrelated or unsupported Shikimori URL %s unchanged', (value) => {
+    expect(normalizeShikimoriAnimeUrl(value)).toBe(value);
+  });
+
+  it.each([
+    ['https://youtu.be/abc123xyz', 'abc123xyz'],
+    ['https://www.youtube.com/watch?v=abc123xyz', 'abc123xyz'],
+    ['https://m.youtube.com/shorts/abc123xyz', 'abc123xyz'],
+  ])('recognizes YouTube video URL %s', (value, videoId) => {
+    expect(getYoutubeVideoIdFromUrl(url(value))).toBe(videoId);
+    expect(isYoutubeVideoUrl(url(value))).toBe(true);
+  });
+
+  it.each([
+    'https://youtube.com.example.org/watch?v=abc123xyz',
+    'ftp://youtube.com/watch?v=abc123xyz',
+    'https://www.youtube.com/@creator',
+  ])('rejects non-video YouTube URL %s', (value) => {
+    expect(isYoutubeVideoUrl(url(value))).toBe(false);
+  });
+
   it.each([
     'https://www.tiktok.com/@creator/video/123',
     'https://m.tiktok.com/v/123',
@@ -35,6 +88,7 @@ describe('shared URL rules', () => {
   it.each([
     'https://v.redd.it/abc123',
     'https://v.redd.it/abc123/DASH_720.mp4?source=fallback',
+    'https://v.redd.it/abc123/HLSPlaylist.m3u8?a=token&v=1',
   ])('recognizes Reddit video URL %s', (value) => {
     expect(isRedditVideoUrl(url(value))).toBe(true);
   });
@@ -42,6 +96,7 @@ describe('shared URL rules', () => {
   it.each([
     'https://v.redd.it.example.org/abc123',
     'https://v.redd.it/abc123/DASHPlaylist.mpd',
+    'https://v.redd.it/abc123/other.m3u8',
     'ftp://v.redd.it/abc123',
     'https://i.redd.it/abc123.jpg',
   ])('rejects non-video Reddit URL %s', (value) => {
@@ -82,6 +137,23 @@ describe('shared URL rules', () => {
     ['vk.com.example.org', false],
   ])('keeps VK host boundaries for %s', (hostname, expected) => {
     expect(isVkHost(hostname)).toBe(expected);
+  });
+
+  it('uses vk.com for VK wall posts and preserves their query and fragment', () => {
+    expect(normalizeVkWallPostUrl('https://vk.ru/wall-50883936_828158?foo=bar#reply'))
+      .toBe('https://vk.com/wall-50883936_828158?foo=bar#reply');
+    expect(normalizeVkWallPostUrl('http://m.vk.ru/wall-1_2/'))
+      .toBe('https://vk.com/wall-1_2/');
+  });
+
+  it.each([
+    'https://vk.ru/video_ext.php?oid=-1&id=2',
+    'https://vk.ru/profile',
+    'https://vk.ru.example.org/wall-1_2',
+    'https://user@vk.ru/wall-1_2',
+    'invalid URL',
+  ])('leaves non-wall or untrusted VK URLs unchanged: %s', (value) => {
+    expect(normalizeVkWallPostUrl(value)).toBe(value);
   });
 
   it.each([

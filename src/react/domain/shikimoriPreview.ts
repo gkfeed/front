@@ -1,5 +1,7 @@
 import { normalizeHostname } from '../../../shared/urlRules';
 
+export { normalizeShikimoriAnimeUrl } from '../../../shared/urlRules';
+
 const SHIKIMORI_HOSTS = new Set(['shikimori.io', 'shikimori.one']);
 const MUSHOKU_TENSEI_III_POSTER =
   'https://mushokutensei.jp/wp-content/uploads/2026/05/260519_MT3_KV_web-724x1024.jpg';

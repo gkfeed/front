@@ -7,15 +7,11 @@ export function classifyRequestError(error: unknown): RequestErrorKind {
   return 'other';
 }
 
-export function isAuthenticationError(error: unknown): boolean {
-  return classifyRequestError(error) === 'authentication';
-}
-
 export function isNotFoundError(error: unknown): boolean {
   return classifyRequestError(error) === 'not-found';
 }
 
-function getErrorStatus(error: unknown): number | null {
+export function getErrorStatus(error: unknown): number | null {
   if (typeof error !== 'object' || error === null) return null;
   const status = (error as { status?: unknown }).status;
   return typeof status === 'number' && Number.isInteger(status) ? status : null;

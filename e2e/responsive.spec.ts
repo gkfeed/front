@@ -1,43 +1,32 @@
 import { expect, test } from '@playwright/test';
+import { mockSession } from './mockSession';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
+
+test.beforeEach(async ({ page }) => {
+  await mockNoItemChanges(page);
+});
 
 test('VK media and copy use more of the mobile viewport', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'iphone');
 
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v1/get_items?**', (route) => route.fulfill({
-    json: {
-      items: [{
-        id: 20,
-        feed_id: 4,
-        link: 'https://vk.com/wall-123_456',
-        title: 'VK community',
-        text: '<img src="https://example.com/vk-card.jpg"><br>Story copy',
-      }],
-      next_cursor: null,
-    },
-  }));
-  await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-    json: {
-      url: 'https://vk.com/wall-123_456',
-      title: 'VK community',
-      description: 'Story copy',
-      image: 'https://example.com/vk-card.jpg',
-      video: null,
-      siteName: 'VK',
-      type: 'article',
-      providerData: null,
-    },
-  }));
-  await page.route('https://example.com/vk-card.jpg', (route) => route.fulfill({
-    contentType: 'image/svg+xml',
-    body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#07f"/></svg>',
-  }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      'gkfeed.credentials',
-      JSON.stringify({ username: 'automation', password: 'secret' }),
-    );
+  await mockItemSnapshot(page, [{
+    id: 20,
+    feed_id: 4,
+    link: 'https://vk.com/wall-123_456',
+    title: 'VK community',
+    text: '<img src="https://example.com/vk-card.jpg"><br>Story copy',
+  }]);
+  await mockOpenGraphPreview(page, {
+    url: 'https://vk.com/wall-123_456',
+    title: 'VK community',
+    description: 'Story copy',
+    image: 'https://example.com/vk-card.jpg',
+    siteName: 'VK',
+    type: 'article',
   });
+  await mockSolidImage(page, 'https://example.com/vk-card.jpg', 640, 360, '#07f');
+  await mockSession(page);
 
   await page.goto('/reader');
   const card = page.locator('.reader-card--vk');
@@ -79,12 +68,7 @@ test('VK media and copy use more of the mobile viewport', async ({ page }, testI
 
 test('authenticated feed shell fits the target viewport', async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      'gkfeed.credentials',
-      JSON.stringify({ username: 'automation', password: 'secret' }),
-    );
-  });
+  await mockSession(page);
 
   await page.goto('/');
 
@@ -97,18 +81,13 @@ test('authenticated feed shell fits the target viewport', async ({ page }) => {
 test('collapsed TikTok controls stay beside the video in iPad landscape fullscreen', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 683 });
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v1/get_items?**', (route) => route.fulfill({
-    json: {
-      items: [{
-        id: 20,
-        feed_id: 4,
-        link: 'https://www.tiktok.com/@creator/video/123',
-        title: 'Short video',
-        text: '',
-      }],
-      next_cursor: null,
-    },
-  }));
+  await mockItemSnapshot(page, [{
+    id: 20,
+    feed_id: 4,
+    link: 'https://www.tiktok.com/@creator/video/123',
+    title: 'Short video',
+    text: '',
+  }]);
   await page.route('https://www.tiktok.com/player/**', (route) => route.fulfill({
     contentType: 'text/html',
     body: '<!doctype html><title>TikTok player</title>',
@@ -121,12 +100,7 @@ test('collapsed TikTok controls stay beside the video in iPad landscape fullscre
       creatorAvatarUrl: null,
     },
   }));
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      'gkfeed.credentials',
-      JSON.stringify({ username: 'automation', password: 'secret' }),
-    );
-  });
+  await mockSession(page);
   await page.goto('/reader');
 
   const player = page.locator('.reader-card__preview--tiktok');

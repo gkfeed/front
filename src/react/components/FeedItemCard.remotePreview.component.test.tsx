@@ -1,23 +1,36 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getArticlePreview, getPreview, item } from './FeedItemCard.component.testUtils';
+import { getArticlePreview, getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard remote and feed previews', () => {
-  it('opens an article preview inside the site when its cover is clicked', async () => {
+  it.each([null, 'https://example.com/cover.jpg'])('shows a SoundCloud track description and permalink with cover %s', async (image) => {
+    const link = 'https://soundcloud.com/vgetnyl/ivycraft-tajp-trek';
+    const title = 'Ivycraft';
+    const text = 'Track description from the feed.';
     getPreview.mockResolvedValue({
+      url: link, title, description: null, image, video: null, siteName: 'SoundCloud', type: 'music.song', providerData: null,
+    });
+
+    render(<FeedItemCard item={{ ...item, link, title, text }} />);
+
+    const heading = await screen.findByRole('heading', { name: title });
+    expect(within(heading).getByRole('link').getAttribute('href')).toBe(link);
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it('opens an article preview inside the site when its cover is clicked', async () => {
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://trashbox.ru/link/cloudflare-os',
       title: 'Cloudflare OS',
       description: 'Описание статьи',
       image: 'https://trashbox.ru/images/cloudflare.webp',
-      video: null,
       siteName: 'Trashbox.ru',
       type: 'article',
-      providerData: null,
-    });
+    }));
     getArticlePreview.mockResolvedValue({
       url: 'https://trashbox.ru/link/cloudflare-os',
       title: 'Cloudflare OS',
@@ -43,17 +56,14 @@ describe('FeedItemCard remote and feed previews', () => {
     );
   });
 
-  it('shows generated Reddit cards without duplicating their content', async () => {
-    getPreview.mockResolvedValue({
+  it('shows the Reddit post title beneath a generated preview', async () => {
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.reddit.com/r/neovim/comments/abc123/post/',
       title: 'Reddit post',
-      description: null,
       image: '/bff/reddit-preview-image?url=encoded',
-      video: null,
       siteName: 'Reddit',
       type: 'website',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -67,20 +77,21 @@ describe('FeedItemCard remote and feed previews', () => {
     expect(screen.queryByText('reddit.com')).toBeNull();
     expect(screen.queryByText('Feed #2')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Duplicated Reddit title' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Reddit post' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Reddit post' }).getAttribute('href'))
+      .toBe('https://www.reddit.com/r/neovim/comments/abc123/post/');
     expect(screen.queryByText(/read original/i)).toBeNull();
   });
 
   it('renders Reddit-hosted videos from Open Graph metadata', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.reddit.com/r/example/comments/abc123/post/',
       title: 'Reddit video',
-      description: null,
       image: '/bff/reddit-preview-image?url=encoded',
       video: 'https://v.redd.it/video123',
       siteName: 'Reddit',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -93,6 +104,34 @@ describe('FeedItemCard remote and feed previews', () => {
     expect(video.getAttribute('src')).toBe('https://v.redd.it/video123');
     expect(video.getAttribute('poster')).toBe('/bff/reddit-preview-image?url=encoded');
     expect(video.closest('.reader-card--reddit-preview')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Reddit video' })).toBeTruthy();
+    fireEvent.error(video);
+    expect(screen.getByRole('heading', { name: 'Reddit video' })).toBeTruthy();
+    expect(screen.getByAltText('Video preview for Reddit video')).toBeTruthy();
+  });
+
+  it('replaces stale Reddit feed media with an image-sized deleted-post message without a title', async () => {
+    const link = 'https://www.reddit.com/r/omarchy/comments/abc123/post/';
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
+      url: link,
+      siteName: 'Reddit',
+      providerData: { provider: 'reddit', status: 'deleted' },
+    }));
+
+    render(<FeedItemCard item={{
+      ...item,
+      link,
+      title: 'Omarchy now enforces Kill sudo?',
+      text: '<img src="https://share.redd.it/preview/post/abc123">',
+    }} />);
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Post deleted');
+    expect(screen.getByRole('link', { name: link }).getAttribute('href')).toBe(link);
+    expect(screen.queryByRole('heading', { name: 'Omarchy now enforces Kill sudo?' })).toBeNull();
+    expect(document.querySelector('.reader-card__copy')).toBeNull();
+    expect(document.querySelector('.reader-card--image-preview.reader-card--reddit-deleted')).toBeTruthy();
+    expect(document.querySelector('.reader-card img, .reader-card video, [data-preview-preloader]')).toBeNull();
+    expect(document.querySelector('.reader-card--reddit-preview')).toBeNull();
   });
 
   it('does not call the BFF when the feed content contains an image', () => {
@@ -104,16 +143,25 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('replaces a small Rezka feed image with the original remote cover', async () => {
-    getPreview.mockResolvedValue({
+    const remotePreview = makeOpenGraphPreview({
       url: 'https://rezka.ag/films/drama/123-story.html',
       title: 'Story',
-      description: null,
+      description: 'История о втором шансе',
       image: 'https://static.hdrezka.ac/covers/original.jpg',
-      video: null,
       siteName: 'HDrezka',
       type: 'video.movie',
-      providerData: null,
+      providerData: {
+        provider: 'rezka' as const,
+        details: [
+          { label: 'Рейтинги', value: 'IMDb: 8.1 (217 644) Кинопоиск: 7.90 (103 999)' },
+          { label: 'Страна', value: 'Россия' },
+          { label: 'Жанр', value: 'Комедия, Драма' },
+          { label: 'Дата выхода', value: '26 октября 2026 года' },
+        ],
+      },
     });
+    let resolvePreview!: (value: typeof remotePreview) => void;
+    getPreview.mockReturnValue(new Promise((resolve) => { resolvePreview = resolve; }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -121,13 +169,25 @@ describe('FeedItemCard remote and feed previews', () => {
       text: '<img src="https://static.hdrezka.ac/covers/thumbnail.jpg">',
     }} />);
 
-    expect(screen.getByAltText('Preview for Story').getAttribute('src'))
+    expect((await screen.findByAltText('Preview for Story')).getAttribute('src'))
       .toBe('https://static.hdrezka.ac/covers/thumbnail.jpg');
+    await act(async () => resolvePreview(remotePreview));
     await waitFor(() => expect(document.querySelector('[data-preview-preloader]')).toBeTruthy());
     fireEvent.load(document.querySelector('[data-preview-preloader]')!);
     expect(screen.getByAltText('Preview for Story').getAttribute('src'))
       .toBe('https://static.hdrezka.ac/covers/original.jpg');
     expect(screen.getByAltText('Preview for Story').closest('.reader-card--rezka')).toBeTruthy();
+    expect(screen.getByText('История о втором шансе')).toBeTruthy();
+    expect(screen.queryByText('Страна')).toBeNull();
+    expect(screen.queryByText('Россия')).toBeNull();
+    expect(screen.getByRole('list', { name: 'Жанр' })).toBeTruthy();
+    const ratings = within(screen.getByRole('list', { name: 'Рейтинги' })).getAllByRole('listitem');
+    expect(ratings.map((badge) => badge.textContent)).toEqual(['IMDb 8.1', 'Кинопоиск 7.90']);
+    expect(ratings[0]?.classList.contains('reader-card__rezka-badge--imdb')).toBe(true);
+    expect(ratings[1]?.classList.contains('reader-card__rezka-badge--kinopoisk')).toBe(true);
+    expect(screen.getByText('26 октября 2026 года').previousElementSibling?.textContent).toBe('Story');
+    expect(screen.getByText('Драма')).toBeTruthy();
+    expect(screen.getByText('Комедия')).toBeTruthy();
     expect(getPreview).toHaveBeenCalledWith(
       'https://hdrezka.me/films/drama/123-story.html',
       expect.any(AbortSignal),
@@ -139,16 +199,15 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('replaces a cropped VK feed image while keeping the channel and post description', async () => {
-    getPreview.mockResolvedValue({
+    const remotePreview = makeOpenGraphPreview({
       url: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
-      description: null,
       image: 'https://example.com/vk-original.jpg',
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
     });
+    let resolvePreview!: (value: typeof remotePreview) => void;
+    getPreview.mockReturnValue(new Promise((resolve) => { resolvePreview = resolve; }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -157,9 +216,10 @@ describe('FeedItemCard remote and feed previews', () => {
       text: '<p>Новый пост сообщества</p><img src="https://example.com/vk-cropped.jpg">',
     }} />);
 
-    const visibleImage = screen.getByAltText('Preview for Рифмы и Панчи');
+    const visibleImage = await screen.findByAltText('Preview for Рифмы и Панчи');
     expect(visibleImage.getAttribute('src'))
       .toBe('https://example.com/vk-cropped.jpg');
+    await act(async () => resolvePreview(remotePreview));
     await waitFor(() => expect(document.querySelector('[data-preview-preloader]')).toBeTruthy());
     expect(screen.getByAltText('Preview for Рифмы и Панчи')).toBe(visibleImage);
     expect(visibleImage.getAttribute('src')).toBe('https://example.com/vk-cropped.jpg');
@@ -186,17 +246,97 @@ describe('FeedItemCard remote and feed previews', () => {
       .toBe('https://example.com/vk-cropped.jpg');
   });
 
+  it('shows every VK feed photo in a carousel and keeps the post link', async () => {
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
+      url: 'https://vk.com/wall-187455013_1261115',
+      title: 'League of Legends: Wild Rift',
+      image: 'https://example.com/original-first.jpg',
+      siteName: 'VK',
+      type: 'article',
+    }));
+
+    render(<FeedItemCard item={{
+      ...item,
+      link: 'https://vk.com/wall-187455013_1261115',
+      title: 'League of Legends: Wild Rift',
+      text: '<img src="https://example.com/first.jpg"><img src="https://example.com/second.jpg"><img src="https://example.com/third.jpg">',
+    }} />);
+
+    const image = screen.getByAltText('Preview for League of Legends: Wild Rift (1/3)');
+    expect(image.getAttribute('src')).toBe('https://example.com/first.jpg');
+    expect(document.querySelector('.reader-card__vk-carousel-link')?.getAttribute('href'))
+      .toBe('https://vk.com/wall-187455013_1261115');
+
+    await waitFor(() => expect(document.querySelector('[data-preview-preloader]')).toBeTruthy());
+    fireEvent.load(document.querySelector('[data-preview-preloader]')!);
+    expect(image.getAttribute('src')).toBe('https://example.com/original-first.jpg');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(screen.getByAltText('Preview for League of Legends: Wild Rift (2/3)').getAttribute('src'))
+      .toBe('https://example.com/second.jpg');
+    screen.getByRole('button', { name: 'Next slide' }).focus();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByAltText('Preview for League of Legends: Wild Rift (3/3)').getAttribute('src'))
+      .toBe('https://example.com/third.jpg');
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByAltText('Preview for League of Legends: Wild Rift (2/3)').getAttribute('src'))
+      .toBe('https://example.com/second.jpg');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+    expect(screen.getByAltText('Preview for League of Legends: Wild Rift (1/3)').getAttribute('src'))
+      .toBe('https://example.com/original-first.jpg');
+  });
+
+  it('shows VK photos supplied by remote metadata when the feed has one image', async () => {
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
+      url: 'https://vk.com/wall-1_2',
+      title: 'VK album',
+      image: 'https://example.com/first.jpg',
+      siteName: 'VK',
+      type: 'article',
+      providerData: {
+        provider: 'vk',
+        images: ['https://example.com/first.jpg', 'https://example.com/second.jpg'],
+      },
+    }));
+
+    render(<FeedItemCard item={{ ...item, link: 'https://vk.com/wall-1_2' }} />);
+    expect(await screen.findByAltText('Preview for VK album (1/2)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(screen.getByAltText('Preview for VK album (2/2)').getAttribute('src'))
+      .toBe('https://example.com/second.jpg');
+  });
+
+  it('keeps the feed photo when VK original fails to load', async () => {
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
+      url: 'https://vk.com/wall-1_2',
+      title: 'VK album',
+      image: 'https://example.com/broken.jpg',
+      siteName: 'VK',
+      type: 'article',
+    }));
+    render(<FeedItemCard item={{
+      ...item,
+      link: 'https://vk.com/wall-1_2',
+      text: '<img src="https://example.com/feed-first.jpg"><img src="https://example.com/second.jpg">',
+    }} />);
+
+    await waitFor(() => expect(document.querySelector('[data-preview-preloader]')).toBeTruthy());
+    fireEvent.error(document.querySelector('[data-preview-preloader]')!);
+    expect(screen.getByAltText('Preview for VK album (1/2)').getAttribute('src'))
+      .toBe('https://example.com/feed-first.jpg');
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    expect(screen.getByAltText('Preview for VK album (2/2)').getAttribute('src'))
+      .toBe('https://example.com/second.jpg');
+  });
+
   it('shows the VK channel but not a generic remote description', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       description: 'Описание публикации',
-      image: null,
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -214,16 +354,13 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('shows feed text for a VK post without media', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       description: 'ВКонтакте — универсальное средство для общения',
-      image: null,
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -239,17 +376,37 @@ describe('FeedItemCard remote and feed previews', () => {
     expect(screen.queryByRole('link', { name: /Open original/i })).toBeNull();
   });
 
+  it('shows a deleted-post preview for a missing VK wall post', async () => {
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
+      url: 'https://vk.ru/wall-45277565_394259',
+      providerData: { provider: 'vk', status: 'deleted' },
+    }));
+
+    render(<FeedItemCard item={{
+      ...item,
+      link: 'https://vk.com/wall-45277565_394259',
+      title: '36 студия | Русские комментарии NFL,NHL,MLB,NBA',
+      text: '<p>Старый текст удалённого поста</p>',
+    }} />);
+
+    const deletedPreview = await screen.findByRole('link', { name: 'Post deleted' });
+    expect(deletedPreview.getAttribute('href')).toBe('https://vk.com/wall-45277565_394259');
+    expect(deletedPreview.closest('.reader-card--vk-deleted')).toBeTruthy();
+    expect(screen.getByRole('heading', {
+      name: '36 студия | Русские комментарии NFL,NHL,MLB,NBA',
+    })).toBeTruthy();
+    expect(screen.queryByText('Старый текст удалённого поста')).toBeNull();
+  });
+
   it('renders VK images in a media-first card', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       description: 'Описание публикации',
       image: 'https://example.com/vk-cover.jpg',
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -285,7 +442,7 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('plays a VK wall video through the first-party proxy', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.ru/wall-28905875_36129480',
       title: 'Рифмы и Панчи',
       description: 'Описание ролика',
@@ -293,8 +450,7 @@ describe('FeedItemCard remote and feed previews', () => {
       video: 'https://vk.ru/video_ext.php?oid=-28905875&id=456404323&hash=secret',
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,

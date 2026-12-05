@@ -3,12 +3,12 @@ import { getVkVideoPreview } from './vkPreview';
 import { isVkImageHost, parseUrl } from './feedItemUrls';
 import { getShikimoriHighQualityImageUrl } from './shikimoriPreview';
 
-export function getEmbeddedPreview(html: string, title: string): FeedItemPreview | null {
+export function getEmbeddedPreview(html: string, title: string, allowVkEmbed = true): FeedItemPreview | null {
   if (!html || typeof DOMParser === 'undefined') return null;
 
   const document = new DOMParser().parseFromString(html, 'text/html');
   const frameSource = document.querySelector('iframe')?.getAttribute('src');
-  if (frameSource) {
+  if (frameSource && allowVkEmbed) {
     const frameUrl = parseUrl(frameSource);
     const vkVideoPreview = frameUrl ? getVkVideoPreview(frameUrl, title) : null;
     if (vkVideoPreview) return vkVideoPreview;
@@ -26,13 +26,18 @@ export function getEmbeddedPreview(html: string, title: string): FeedItemPreview
     };
   }
 
-  const source = document.querySelector('img')?.getAttribute('src');
-  const normalizedSource = source ? normalizeImageSource(source) : null;
-  if (!normalizedSource || !isSafeImageSource(normalizedSource)) return null;
+  const imageUrls = [...document.querySelectorAll('img')]
+    .map((image) => image.getAttribute('src'))
+    .filter((source): source is string => Boolean(source))
+    .map(normalizeImageSource)
+    .filter(isSafeImageSource)
+    .filter((source, index, sources) => sources.indexOf(source) === index);
+  if (!imageUrls.length) return null;
 
   return {
-    src: normalizedSource,
+    src: imageUrls[0]!,
     alt: { kind: 'item', title: title || null },
+    ...(imageUrls.length > 1 ? { imageUrls } : {}),
   };
 }
 

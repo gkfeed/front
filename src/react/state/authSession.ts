@@ -1,57 +1,70 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { AuthUseCases } from '../features/auth/authUseCaseFactory';
-import type { Credentials } from '../types';
+import type { AuthApplicationPort } from '../features/featurePorts';
+import type { Credentials, SessionUser } from '../types';
 import type { AuthContextValue, AuthStatus } from './authContext';
-import {
-  readStoredCredentials,
-  removeStoredCredentials,
-  writeStoredCredentials,
-} from './authStorage';
+import { removeStoredCredentials } from './authStorage';
 
 interface AuthSessionState {
-  credentials: Credentials | null;
+  user: SessionUser | null;
   status: AuthStatus;
 }
 
-export function useAuthSession(authUseCases: AuthUseCases): AuthContextValue {
-  const [storedCredentials] = useState(readStoredCredentials);
-  const [session, setSession] = useState<AuthSessionState>(() => ({
-    credentials: null,
-    status: storedCredentials ? 'checking' : 'anonymous',
-  }));
+export function useAuthSession(auth: AuthApplicationPort): AuthContextValue {
+  const operation = useRef<AbortController | null>(null);
+  const [session, setSession] = useState<AuthSessionState>({ user: null, status: 'checking' });
 
-  useEffect(() => {
-    if (!storedCredentials) return;
-
-    let active = true;
-    authUseCases.restoreAuthentication(storedCredentials, removeStoredCredentials).then((credentials) => {
-      if (!active) return;
-      setSession({ credentials, status: 'authenticated' });
-    }).catch(() => {
-      if (!active) return;
-      setSession({ credentials: null, status: 'anonymous' });
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [authUseCases, storedCredentials]);
-
-  const authenticate = useCallback(async (credentials: Credentials) => {
-    await authUseCases.authenticateCredentials(credentials, writeStoredCredentials);
-    setSession({ credentials, status: 'authenticated' });
-  }, [authUseCases]);
-
-  const clearCredentials = useCallback(() => {
-    removeStoredCredentials();
-    setSession({ credentials: null, status: 'anonymous' });
+  const run = useCallback(async (action: (signal: AbortSignal) => Promise<SessionUser | null>) => {
+    if (operation.current) throw new DOMException('Session request already in progress', 'InvalidStateError');
+    const controller = new AbortController();
+    operation.current = controller;
+    try {
+      const user = await action(controller.signal);
+      controller.signal.throwIfAborted();
+      setSession({ user, status: user ? 'authenticated' : 'anonymous' });
+      return user;
+    } finally {
+      if (operation.current === controller) operation.current = null;
+    }
   }, []);
 
-  return useMemo(() => ({
-    credentials: session.credentials,
-    status: session.status,
-    authenticate,
-    clearCredentials,
-  }), [authenticate, clearCredentials, session]);
+  const restore = useCallback(async () => {
+    try {
+      return Boolean(await run(auth.restoreSession));
+    } catch (error) {
+      if (!(error instanceof DOMException && (error.name === 'AbortError' || error.name === 'InvalidStateError'))) {
+        setSession({ user: null, status: 'restore-error' });
+      }
+      return false;
+    }
+  }, [auth, run]);
+
+  useEffect(() => {
+    removeStoredCredentials();
+    void restore();
+    return () => {
+      operation.current?.abort();
+      operation.current = null;
+    };
+  }, [restore]);
+
+  const retryRestore = useCallback(() => {
+    setSession({ user: null, status: 'checking' });
+    return restore();
+  }, [restore]);
+
+  const authenticate = useCallback(async (credentials: Credentials) => {
+    await run((signal) => auth.loginWithPassword(credentials, signal));
+  }, [auth, run]);
+  const authenticateWithPasskey = useCallback(async () => {
+    await run(auth.loginWithPasskey);
+  }, [auth, run]);
+  const logout = useCallback(async () => {
+    await run(async (signal) => {
+      await auth.logoutSession(signal);
+      return null;
+    });
+  }, [auth, run]);
+
+  return { ...session, authenticate, authenticateWithPasskey, canUsePasskey: auth.canUsePasskey(), retryRestore, logout };
 }

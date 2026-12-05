@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { useAsyncLoad } from '../../hooks/useAsyncLoad';
+import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { useAuth } from '../../state/useAuth';
 import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 import { getRequestErrorMessage } from '../../presentation/requestErrorMessage';
@@ -8,13 +8,13 @@ import { getRequestErrorMessage } from '../../presentation/requestErrorMessage';
 type Translator = (key: string) => string;
 
 export function useFeedsList(t: Translator) {
-  const { credentials } = useAuth();
+  const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const load = useCallback(
-    (signal: AbortSignal) => feeds.loadFeeds(credentials, signal),
-    [credentials, feeds],
+    (signal: AbortSignal) => feeds.loadFeeds(user, signal),
+    [user, feeds],
   );
-  const { result: loadedFeeds = [], error, isLoading, retry } = useAsyncLoad(load);
+  const { result: loadedFeeds = [], error, isLoading, retry } = useAsyncResource(load);
 
   return {
     feeds: loadedFeeds,

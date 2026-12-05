@@ -1,32 +1,40 @@
 import { useTranslation } from 'react-i18next';
 
 import { useFeedPriority } from '../state/useFeedPriority';
+import { SettingsChoices } from './SettingsChoices';
+
+const priorityOptions = [
+  { value: true, labelKey: 'settings.enabled' },
+  { value: false, labelKey: 'settings.disabled' },
+] as const;
 
 export function FeedPriorityPicker() {
   const { t } = useTranslation();
-  const { isEnabled, setEnabled } = useFeedPriority();
+  const {
+    isManualEnabled,
+    isAutomaticEnabled,
+    setManualEnabled,
+    setAutomaticEnabled,
+  } = useFeedPriority();
 
   return (
-    <div className="settings-menu__section">
-      <span className="settings-menu__section-title">{t('settings.feedPrioritization')}</span>
-      <span className="settings-menu__content-description">
-        {t('settings.feedPrioritizationDescription')}
-      </span>
-      <div className="settings-menu__reader-options">
-        {([true, false] as const).map((enabled) => (
-          <button
-            className="settings-menu__reader-option"
-            data-selected={enabled === isEnabled || undefined}
-            key={String(enabled)}
-            type="button"
-            role="menuitemradio"
-            aria-checked={enabled === isEnabled}
-            onClick={() => setEnabled(enabled)}
-          >
-            {t(enabled ? 'settings.enabled' : 'settings.disabled')}
-          </button>
-        ))}
-      </div>
-    </div>
+    <>
+      <SettingsChoices
+        variant="reader"
+        options={priorityOptions}
+        title={t('settings.manualFeedPrioritization')}
+        description={t('settings.manualFeedPrioritizationDescription')}
+        value={isManualEnabled}
+        onSelect={setManualEnabled}
+      />
+      <SettingsChoices
+        variant="reader"
+        options={priorityOptions}
+        title={t('settings.automaticFeedPrioritization')}
+        description={t('settings.automaticFeedPrioritizationDescription')}
+        value={isAutomaticEnabled}
+        onSelect={setAutomaticEnabled}
+      />
+    </>
   );
 }

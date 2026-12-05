@@ -6,34 +6,61 @@ import { parseLiveballMatch } from '../domain/liveballMatch';
 import type { FeedItemCardModel } from './useFeedItemCardModel';
 import { localizeFeedItemPreview } from './previewLocalization';
 import { FeedItemCardProviderContent } from './providers/FeedItemCardProviderContent';
+import { StandardCopy } from './providers/providerRenderers/common';
+import { TelegramPost, isTelegramPost } from './TelegramPost';
+import { PluginRenderBoundary } from './PluginRenderBoundary';
 
 export function FeedItemCardContent({
   facts,
+  sourceTitle,
   onOpenArticle,
 }: {
   facts: FeedItemCardModel;
+  sourceTitle?: string;
   onOpenArticle?: () => void;
 }) {
   const { t } = useTranslation();
-  const liveballMatch = parseLiveballMatch(facts.item);
+  if (isTelegramPost(facts.item.link)) return <TelegramPost item={facts.item} sourceTitle={sourceTitle} />;
+  const liveballMatch = facts.provider === 'liveball' ? parseLiveballMatch(facts.item) : null;
   if (liveballMatch) return <LiveballMatch item={facts.item} match={liveballMatch} snapshot={getLiveballSnapshot(facts.openGraphPreview?.providerData)} />;
   const localizedPreview = facts.visiblePreview
     ? localizeFeedItemPreview(facts.visiblePreview, t)
     : null;
 
+  const displayHostname = facts.hostname ?? t('feed.item');
+  const genericFacts: FeedItemCardModel = {
+    ...facts,
+    provider: 'generic',
+    simpleImage: false,
+    visiblePreview: null,
+    description: null,
+    canReadArticle: false,
+  };
+  const sharedProps = { facts: genericFacts, localizedPreview: null, displayHostname };
+
   return (
-    <FeedItemCardProviderContent
-      facts={facts}
-      localizedPreview={localizedPreview}
-      displayHostname={facts.hostname ?? t('feed.item')}
-      previewPlaceholder={(
-        <div
-          className="reader-card__preview-placeholder"
-          role="status"
-          aria-label={t('preview.loading')}
-        />
+    <PluginRenderBoundary
+      key={`${facts.provider}:${facts.item.id}`}
+      pluginId={facts.provider}
+      fallback={(
+        <>
+          <StandardCopy {...sharedProps} />
+        </>
       )}
-      onOpenArticle={onOpenArticle}
-    />
+    >
+      <FeedItemCardProviderContent
+        facts={facts}
+        localizedPreview={localizedPreview}
+        displayHostname={displayHostname}
+        previewPlaceholder={(
+          <div
+            className="reader-card__preview-placeholder"
+            role="status"
+            aria-label={t('preview.loading')}
+          />
+        )}
+        onOpenArticle={onOpenArticle}
+      />
+    </PluginRenderBoundary>
   );
 }

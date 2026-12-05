@@ -1,8 +1,3 @@
-.settings-menu {
-  position: relative;
-  justify-self: end;
-}
-
 .settings-menu__trigger {
   display: grid;
   width: 44px;
@@ -17,7 +12,7 @@
 }
 
 .settings-menu__trigger:hover,
-.settings-menu__trigger[aria-expanded="true"] {
+.settings-menu__trigger--active {
   border-color: color-mix(in oklch, var(--color-ink-inverse) 44%, var(--color-border));
   background: color-mix(in oklch, var(--color-page) 68%, var(--color-border));
 }
@@ -30,39 +25,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
-  transition: transform var(--ease);
-}
-
-.settings-menu__trigger[aria-expanded="true"] .settings-menu__gear {
-  transform: rotate(28deg);
-}
-
-.settings-menu__panel {
-  position: absolute;
-  inset: calc(100% + 9px) 0 auto auto;
-  z-index: 20;
-  width: min(304px, calc(100vw - 30px));
-  padding: 12px;
-  border: 1px solid var(--color-input-border);
-  border-radius: 18px;
-  background: var(--color-input-surface);
-  color: var(--color-ink-strong);
-  box-shadow: 0 22px 54px rgb(0 0 0 / 0.28);
-}
-
-.settings-menu__heading {
-  display: grid;
-  gap: 2px;
-  padding: 2px 3px 11px;
-}
-
-.settings-menu__heading strong {
-  font-size: 0.95rem;
-}
-
-.settings-menu__heading span {
-  color: var(--color-muted);
-  font-size: 0.76rem;
 }
 
 .settings-menu__section {
@@ -88,6 +50,10 @@
 .settings-menu__trigger:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
+}
+
+a.settings-menu__trigger {
+  text-decoration: none;
 }
 
 @media (max-width: 760px) {

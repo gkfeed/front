@@ -14,10 +14,18 @@ type FeedItemMediaProps = {
   preview: LocalizedFeedItemPreview;
   isShortVideo: boolean;
   isTikTok: boolean;
+  isSpotify?: boolean;
   hltvImageScore: [string, string] | null;
   onPreviewError: () => void;
   overlay?: ReactNode;
   imagePresentation?: ImagePresentationProfile;
+  spotifyReleaseDate?: SpotifyReleaseDateOverlay;
+};
+
+type SpotifyReleaseDateOverlay = {
+  dateTime: string;
+  text: string;
+  ariaLabel: string;
 };
 
 export function FeedItemMedia({
@@ -26,10 +34,12 @@ export function FeedItemMedia({
   preview,
   isShortVideo,
   isTikTok,
+  isSpotify = false,
   hltvImageScore,
   onPreviewError,
   overlay,
   imagePresentation = 'standard',
+  spotifyReleaseDate,
 }: FeedItemMediaProps) {
   if (preview.type === 'video') {
     return (
@@ -55,7 +65,7 @@ export function FeedItemMedia({
     );
   }
 
-  const spotifyEmbed = getSpotifyEmbed(href);
+  const spotifyEmbed = isSpotify ? getSpotifyEmbed(href) : null;
   if (spotifyEmbed) {
     return (
       <SpotifyPlaylistPreview
@@ -66,6 +76,7 @@ export function FeedItemMedia({
         imageAlt={preview.alt}
         title={hostname}
         onPreviewError={onPreviewError}
+        releaseDate={spotifyReleaseDate}
       />
     );
   }

@@ -3,19 +3,29 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { FeedPriorityContext } from '../state/feedPriorityContext';
+import { FeedPriorityContext, type FeedPriorityValue } from '../state/feedPriorityContext';
 import { FeedPriorityControls } from './FeedPriorityControls';
+
+function createContextValue(overrides: Partial<FeedPriorityValue> = {}) {
+  return {
+    isManualEnabled: true,
+    isAutomaticEnabled: true,
+    priorities: {},
+    changePriority: vi.fn(),
+    setManualEnabled: vi.fn(),
+    setAutomaticEnabled: vi.fn(),
+    ...overrides,
+  };
+}
 
 describe('FeedPriorityControls', () => {
   it('changes the priority assigned to the current item feed id', () => {
     const changePriority = vi.fn();
     render(
-      <FeedPriorityContext value={{
-        isEnabled: true,
+      <FeedPriorityContext value={createContextValue({
         priorities: { 7: -1 },
         changePriority,
-        setEnabled: vi.fn(),
-      }}>
+      })}>
         <FeedPriorityControls feedId={7} />
       </FeedPriorityContext>,
     );
@@ -29,14 +39,13 @@ describe('FeedPriorityControls', () => {
     expect(changePriority).toHaveBeenNthCalledWith(2, 7, 1);
   });
 
-  it('is hidden when feed prioritization is disabled', () => {
+  it('is hidden when manual feed prioritization is disabled', () => {
     const { container } = render(
-      <FeedPriorityContext value={{
-        isEnabled: false,
+      <FeedPriorityContext value={createContextValue({
+        isManualEnabled: false,
+        isAutomaticEnabled: true,
         priorities: { 7: -1 },
-        changePriority: vi.fn(),
-        setEnabled: vi.fn(),
-      }}>
+      })}>
         <FeedPriorityControls feedId={7} />
       </FeedPriorityContext>,
     );

@@ -7,19 +7,9 @@ import { isRedirect, parsePublicHttpUrl } from './publicUrlPolicy.js';
 
 const DEFAULT_MAX_REDIRECTS = 5;
 
-export {
-  MAX_IMAGE_RESPONSE_BYTES,
-  MAX_METADATA_RESPONSE_BYTES,
-  MAX_RESPONSE_BYTES,
-  readLimitedBody,
-  readLimitedBytes,
-  readLimitedJson,
-  responseTooLarge,
-} from './bodyAdapters.js';
-export { isRedirect, parsePublicHttpUrl, safeDecodeURIComponent } from './publicUrlPolicy.js';
-
 export interface PublicResponseOptions {
   accept: string;
+  acceptEncoding?: string;
   userAgent: string;
   invalidRedirectMessage: string;
   tooManyRedirectsMessage: string;
@@ -43,6 +33,7 @@ export async function fetchPublicResponse(
     try {
       const headers = {
         accept: options.accept,
+        ...(options.acceptEncoding ? { 'accept-encoding': options.acceptEncoding } : {}),
         'user-agent': options.userAgent,
       };
       response = context

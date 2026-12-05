@@ -1,38 +1,35 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPreview, item } from './FeedItemCard.component.testUtils';
+import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 import { MatreshkaPreview } from './previews/MatreshkaPreview';
 
 describe('Matreshka player', () => {
   it('shows the video title and channel separately', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://matreshka.tv/video/LHAN5jgduhC',
       title: 'Защищаю Братишкина от уставшего дедпи47',
-      description: null,
       image: 'https://c4-images.cmtv.ru/video/channel/LHAN5jgduhC/1280x720_preview.png',
-      video: null,
       siteName: 'Matreshka',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
       link: 'https://matreshka.tv/video/LHAN5jgduhC',
-      title: 'Видео канала Стас Ай как дорого - Защищаю Братишкина от уставшего дедпи47',
+      title: 'МатрёшкаТВ — дом для видеоавторов и их сообществ - БОДИ ПОЗИТИВ НА ДИКОМ ЗАПАДЕ',
     }} />);
 
     expect(await screen.findByRole('heading', {
-      name: 'Защищаю Братишкина от уставшего дедпи47',
+      name: 'БОДИ ПОЗИТИВ НА ДИКОМ ЗАПАДЕ',
     })).toBeTruthy();
-    expect(screen.getByText('Стас Ай как дорого')).toBeTruthy();
-    expect(screen.queryByText(/Видео канала/)).toBeNull();
+    expect(screen.getByText('МатрёшкаТВ')).toBeTruthy();
+    expect(screen.queryByText(/дом для видеоавторов/)).toBeNull();
     expect(screen.getByRole('button', {
-      name: 'Play Matreshka video Защищаю Братишкина от уставшего дедпи47',
+      name: 'Play Matreshka video БОДИ ПОЗИТИВ НА ДИКОМ ЗАПАДЕ',
     })).toBeTruthy();
   });
 
@@ -84,7 +81,7 @@ describe('Matreshka player', () => {
     expect(screen.queryByRole('button', { name: /Playback speed/ })).toBeNull();
   });
 
-  it('shows a decoded high-quality stream frame over the Open Graph fallback', () => {
+  it('shows a decoded high-quality stream frame over the Open Graph fallback', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe');
     const onPreviewError = vi.fn();
     const fallback = 'https://c4-images.cmtv.ru/video/channel/video/user-cover/1280x720.jpg';
@@ -101,7 +98,7 @@ describe('Matreshka player', () => {
     const image = screen.getByAltText('Matreshka video preview');
     expect(image.getAttribute('src')).toBe(fallback);
     const video = container.querySelector('video')!;
-    expect(video.getAttribute('src')).toContain('/master.m3u8');
+    await waitFor(() => expect(video.getAttribute('src')).toContain('/master.m3u8'));
     expect(video.classList.contains('reader-card__matreshka-frame--ready')).toBe(false);
 
     fireEvent.loadedMetadata(video);

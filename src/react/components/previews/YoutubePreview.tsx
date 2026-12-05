@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { formatYoutubeTimecode } from '../../services/youtubeTimecodes';
+
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { useYoutubePreviewSession } from './useYoutubePreviewSession';
 import { YoutubePlayer } from './YoutubePlayer';
@@ -56,13 +58,30 @@ export function YoutubePreview({
             }}
             onError={onPreviewError}
           />
+          {session.resumeProgress ? (
+            <div
+              className="reader-card__preview-progress"
+              role="img"
+              aria-label={t('preview.continueVideo', {
+                position: formatYoutubeTimecode(session.resumeProgress.position),
+              })}
+            >
+              <div
+                className="reader-card__preview-progress-fill"
+                style={{ width: `${progressPercent(session.resumeProgress)}%` }}
+              />
+              <span className="reader-card__preview-progress-label">
+                {t('preview.continueVideo', {
+                  position: formatYoutubeTimecode(session.resumeProgress.position),
+                })}
+              </span>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
   );
 }
-
-export { YoutubePlayerView } from './YoutubePlayer';
 
 function isYoutubeMissingThumbnail(image: HTMLImageElement): boolean {
   if (image.naturalWidth !== 120 || image.naturalHeight !== 90) return false;
@@ -72,4 +91,9 @@ function isYoutubeMissingThumbnail(image: HTMLImageElement): boolean {
   } catch {
     return !image.src.endsWith('/default.jpg');
   }
+}
+
+function progressPercent(progress: { position: number; duration: number }): number {
+  if (progress.duration <= 0) return 0;
+  return Math.min(100, Math.max(0, (progress.position / progress.duration) * 100));
 }

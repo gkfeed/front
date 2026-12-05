@@ -1,29 +1,84 @@
 import type { ServerResponse } from 'node:http';
 
+import { isHltvMatchUrl, isOneFootballMatchUrl } from '../../shared/urlRules.js';
 import { isTikTokPlaybackPreview, isTikTokCommentsPreview } from '../../shared/tiktokContracts.js';
-import { isYoutubeCommentsPreview } from '../../shared/youtubeContracts.js';
+import { isYoutubeCommentsPreview, isYoutubeTimecodesPreview } from '../../shared/youtubeContracts.js';
 import { isArticlePreview } from '../../shared/articleContracts.js';
 import { sendJson } from './httpResponse.js';
-import type { PreviewUseCases } from '../application/previewUseCases.js';
+import type { PreviewUseCases } from '../application/previewContracts.js';
 import {
   createDetachedRequestExecutionContext,
   type RequestExecutionContext,
 } from '../application/requestExecutionContext.js';
 import { getRequiredPreviewUrl } from './previewQuery.js';
 import { sendPreviewImage, sendPreviewVideo } from './previewResponse.js';
-import { bffRequestGate, type BffRequestGate } from './bffRequestGate.js';
+import {
+  bffRequestGate,
+  createBffRequestGate,
+  type BffRequestGate,
+} from './bffRequestGate.js';
 import { bffResultCache, type BffResultCache } from './bffResultCache.js';
+import { requireArticleSummaryKey, summarizeArticle } from '../articleSummary.js';
+import { suggestFeedType } from '../feedTypeSuggestion.js';
+import { isYoutubeChannelResolution } from '../../shared/youtubeChannel.js';
 
-type JsonPreviewUseCaseName = keyof Pick<PreviewUseCases, 'article' | 'openGraph' | 'liquipediaMatch' | 'tiktokPlayback' | 'tiktokComments' | 'youtubeComments'>;
+// HLS changes quality by overlapping playlist and byte-range requests. Keep
+// these transfers isolated from metadata previews and allow that short burst.
+const hlsMediaRequestGate = createBffRequestGate({
+  maxActive: 32,
+  maxActivePerClient: 8,
+  maxQueuedPerClient: 8,
+  rateLimit: 600,
+});
+const ARTICLE_CACHE_TTL_MS = 5 * 60_000;
 
-const JSON_PREVIEW_ROUTES: Record<string, JsonPreviewUseCaseName> = {
-  '/bff/article': 'article',
-  '/bff/open-graph': 'openGraph',
-  '/bff/liquipedia-match': 'liquipediaMatch',
-  '/bff/tiktok-playback': 'tiktokPlayback',
-  '/bff/tiktok-comments': 'tiktokComments',
-  '/bff/youtube-comments': 'youtubeComments',
+type JsonPreviewRoute = {
+  useCase: 'article' | 'openGraph' | 'liquipediaMatch' | 'tiktokPlayback'
+    | 'tiktokComments' | 'youtubeComments' | 'youtubeTimecodes' | 'youtubeChannel';
+  ttlMs: number | ((input: string) => number);
+  validate?: (value: unknown) => boolean;
 };
+
+const jsonPreviewRoutes = new Map<string, JsonPreviewRoute>([
+  ['/bff/article', {
+    useCase: 'article',
+    ttlMs: ARTICLE_CACHE_TTL_MS,
+    validate: isArticlePreview,
+  }],
+  ['/bff/open-graph', {
+    useCase: 'openGraph',
+    ttlMs: (input) => isLiveMatchInput(input) ? 0 : 60_000,
+  }],
+  ['/bff/liquipedia-match', {
+    useCase: 'liquipediaMatch',
+    ttlMs: 60_000,
+  }],
+  ['/bff/tiktok-playback', {
+    useCase: 'tiktokPlayback',
+    ttlMs: 0, // Signed media URLs must not outlive the request.
+    validate: isTikTokPlaybackPreview,
+  }],
+  ['/bff/tiktok-comments', {
+    useCase: 'tiktokComments',
+    ttlMs: 60_000,
+    validate: isTikTokCommentsPreview,
+  }],
+  ['/bff/youtube-comments', {
+    useCase: 'youtubeComments',
+    ttlMs: 60_000,
+    validate: isYoutubeCommentsPreview,
+  }],
+  ['/bff/youtube-timecodes', {
+    useCase: 'youtubeTimecodes',
+    ttlMs: 5 * 60_000,
+    validate: isYoutubeTimecodesPreview,
+  }],
+  ['/bff/youtube-channel', {
+    useCase: 'youtubeChannel',
+    ttlMs: 0, // Resolve the current owner when saving; handles can be reassigned.
+    validate: isYoutubeChannelResolution,
+  }],
+]);
 
 export async function routeBffRequest(
   requestUrl: URL,
@@ -36,55 +91,85 @@ export async function routeBffRequest(
   requestRange?: string,
 ): Promise<boolean> {
   const requestContext = context ?? createDetachedRequestExecutionContext();
-  if (requestUrl.pathname === '/bff/hltv-live') {
+  if (requestUrl.pathname === '/bff/article-summary') {
+    const input = getRequiredPreviewUrl(requestUrl);
+    const apiKey = requireArticleSummaryKey();
     const result = await requestGate.run(clientId, requestContext, () => (
-      resultCache.load(requestUrl.pathname, () => useCases.hltvLiveIndex(requestContext))
+      resultCache.load(`${requestUrl.pathname}:${input}`, async (sharedContext) => {
+        const article = await resultCache.load(`/bff/article:${input}`, (articleContext) => (
+          useCases.article(input, articleContext)
+        ), { context: sharedContext, ttlMs: ARTICLE_CACHE_TTL_MS });
+        if (!isArticlePreview(article)) throw new Error('Invalid article contract');
+        return summarizeArticle(article, sharedContext, apiKey);
+      }, { context: requestContext, ttlMs: 30 * 60_000, timeoutMs: 30_000 })
     ));
     sendJson(response, 200, result);
     return true;
   }
-  const useCaseName = JSON_PREVIEW_ROUTES[requestUrl.pathname];
-  if (useCaseName) {
-    await handleJsonPreview(
-      requestUrl,
-      response,
-      (input, context) => useCases[useCaseName](input, context),
-      requestContext,
-      clientId,
-      requestGate,
-      resultCache,
-      useCaseName === 'tiktokPlayback'
-        ? isTikTokPlaybackPreview
-        : useCaseName === 'tiktokComments'
-        ? isTikTokCommentsPreview
-        : useCaseName === 'youtubeComments'
-          ? isYoutubeCommentsPreview
-        : useCaseName === 'article'
-          ? isArticlePreview
-          : undefined,
-    );
+  if (requestUrl.pathname === '/bff/feed-type') {
+    const input = getRequiredPreviewUrl(requestUrl);
+    const title = requestUrl.searchParams.get('title')?.slice(0, 300);
+    const result = await requestGate.run(clientId, requestContext, () => (
+      resultCache.load(JSON.stringify([requestUrl.pathname, input, title ?? '']), (sharedContext) => (
+        suggestFeedType({ url: input, ...(title ? { title } : {}) }, sharedContext)
+      ), { context: requestContext, ttlMs: 5 * 60_000 })
+    ));
+    sendJson(response, 200, result);
+    return true;
+  }
+  if (requestUrl.pathname === '/bff/hltv-live') {
+    const result = await requestGate.run(clientId, requestContext, () => (
+      resultCache.load(requestUrl.pathname, (sharedContext) => useCases.hltvLiveIndex(sharedContext), {
+        context: requestContext,
+        ttlMs: 0,
+      })
+    ));
+    sendJson(response, 200, result);
+    return true;
+  }
+  const jsonRoute = jsonPreviewRoutes.get(requestUrl.pathname);
+  if (jsonRoute) {
+    const input = getRequiredPreviewUrl(requestUrl);
+    const ttlMs = typeof jsonRoute.ttlMs === 'function' ? jsonRoute.ttlMs(input) : jsonRoute.ttlMs;
+    const result = await requestGate.run(clientId, requestContext, () => (
+      resultCache.load<unknown>(`${requestUrl.pathname}:${input}`, (sharedContext) => (
+        useCases[jsonRoute.useCase](input, sharedContext)
+      ), { context: requestContext, ttlMs })
+    ));
+    if (jsonRoute.validate && !jsonRoute.validate(result)) throw new Error('Invalid preview contract');
+    sendJson(response, 200, result);
     return true;
   }
 
   if (requestUrl.pathname === '/bff/reddit-preview-image') {
     const input = getRequiredPreviewUrl(requestUrl);
     const image = await requestGate.run(clientId, requestContext, () => (
-      resultCache.load(`${requestUrl.pathname}:${input}`, () => (
-        useCases.redditPreviewImage(input, requestContext)
-      ))
+      resultCache.load(`${requestUrl.pathname}:${input}`, (sharedContext) => (
+        useCases.redditPreviewImage(input, sharedContext)
+      ), { context: requestContext, ttlMs: 5 * 60_000 })
     ));
     sendPreviewImage(response, image);
     return true;
   }
 
-  if (requestUrl.pathname === '/bff/vk-video') {
+  const { pathname } = requestUrl;
+  if (pathname === '/bff/tiktok-media' || pathname === '/bff/vk-video' || pathname === '/bff/sasflix-media') {
     const input = getRequiredPreviewUrl(requestUrl);
-    await requestGate.run(clientId, requestContext, async () => {
-      const source = await resultCache.load(`${requestUrl.pathname}:${input}`, () => (
-        useCases.vkVideoSource(input, requestContext)
-      ));
-      const video = await useCases.vkVideoStream(source, requestRange, requestContext);
-      await sendPreviewVideo(response, video);
+    await hlsMediaRequestGate.run(clientId, requestContext, async () => {
+      // Only the VK source lookup is cached; media bytes are streamed.
+      const loadMedia = async () => {
+        if (pathname === '/bff/vk-video') {
+          const source = await resultCache.load(`${pathname}:${input}`, (sharedContext) => (
+            useCases.vkVideoSource(input, sharedContext)
+          ), { context: requestContext, ttlMs: 60_000 });
+          return useCases.vkVideoStream(source, requestRange, requestContext);
+        }
+        const useCase = pathname === '/bff/tiktok-media' ? 'tiktokMedia' : 'sasflixMedia';
+        return useCases[useCase](input, requestRange, requestContext);
+      };
+      const media = await loadMedia();
+      requestContext.startStreaming?.();
+      await sendPreviewVideo(response, media);
     });
     return true;
   }
@@ -92,22 +177,11 @@ export async function routeBffRequest(
   return false;
 }
 
-async function handleJsonPreview(
-  requestUrl: URL,
-  response: ServerResponse,
-  load: (input: string, context: RequestExecutionContext) => Promise<unknown>,
-  context: RequestExecutionContext,
-  clientId: string,
-  requestGate: BffRequestGate,
-  resultCache: BffResultCache,
-  validate?: (value: unknown) => boolean,
-): Promise<void> {
-  const input = getRequiredPreviewUrl(requestUrl);
-  const result = await requestGate.run(clientId, context, () => (
-    requestUrl.pathname === '/bff/tiktok-playback'
-      ? load(input, context)
-      : resultCache.load(`${requestUrl.pathname}:${input}`, () => load(input, context))
-  ));
-  if (validate && !validate(result)) throw new Error('Invalid preview contract');
-  sendJson(response, 200, result);
+function isLiveMatchInput(input: string): boolean {
+  try {
+    const url = new URL(input);
+    return isHltvMatchUrl(url) || isOneFootballMatchUrl(url);
+  } catch {
+    return false;
+  }
 }

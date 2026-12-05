@@ -1,5 +1,7 @@
 import {
   useCallback,
+  useEffect,
+  useMemo,
   useRef,
   useState,
   type Dispatch,
@@ -11,6 +13,7 @@ import { EMPTY_REMOTE_PREVIEW } from '../domain/remotePreview';
 import { useFeatureUseCases } from '../state/useFeatureUseCases';
 import { useHltvLiveRefresh } from './useHltvLiveRefresh';
 import { useAsyncResource } from './useAsyncResource';
+import { usePageVisibility } from './usePageVisibility';
 import { usePreviewVisibility } from './usePreviewVisibility';
 
 type RemotePreviewStatus = 'idle' | 'pending' | 'loaded' | 'failed';
@@ -21,45 +24,66 @@ export function useFeedItemRemotePreview(
     enabled: boolean;
     source: RemotePreviewSource;
     livePreview: 'none' | 'hltv';
+    scopeKey?: string;
   },
 ) {
-  const { enabled, source, livePreview: livePreviewMode } = options;
+  const { enabled, source, livePreview: livePreviewMode, scopeKey = '' } = options;
   const { preview: previewUseCases } = useFeatureUseCases();
   const cardRef = useRef<HTMLElement>(null);
-  const isVisible = usePreviewVisibility(cardRef);
+  const isVisible = usePreviewVisibility(
+    cardRef,
+    '400px 0px',
+    livePreviewMode === 'hltv' ? 'continuous' : 'once',
+  );
+  const [hasBeenVisible, setHasBeenVisible] = useState(isVisible);
+  useEffect(() => {
+    if (isVisible) setHasBeenVisible(true);
+  }, [isVisible]);
+  const canLoadPreview = isVisible || hasBeenVisible;
+  const isPageVisible = usePageVisibility();
   const load = useCallback(
     (signal: AbortSignal) => source === 'none'
       ? Promise.resolve(EMPTY_REMOTE_PREVIEW)
       : previewUseCases.loadRemotePreview(url, source, signal),
     [previewUseCases, source, url],
   );
+  const previewKey = `${url}:${source}:${scopeKey}:${enabled}`;
+  const cachedCandidate = enabled && source !== 'none'
+    ? previewUseCases.getCachedRemotePreview?.(url, source)
+    : undefined;
+  const hasCachedPreview = Boolean(cachedCandidate);
+  const cachedOpenGraph = cachedCandidate?.openGraphPreview ?? null;
+  const cachedLiquipedia = cachedCandidate?.liquipediaMatch ?? null;
+  const cachedPreview = useMemo(() => hasCachedPreview
+    ? { openGraphPreview: cachedOpenGraph, liquipediaMatch: cachedLiquipedia }
+    : undefined, [hasCachedPreview, cachedOpenGraph, cachedLiquipedia]);
   const resource = useAsyncResource(load, {
-    enabled: enabled && isVisible,
-    key: `${url}:${source}`,
+    enabled: enabled && canLoadPreview,
+    key: previewKey,
   });
-  const previewKey = `${url}:${source}`;
   const [livePreview, setLivePreview] = useState<{
     key: string;
     value: RemotePreview;
   } | null>(null);
-  const preview = (livePreview?.key === previewKey ? livePreview.value : null)
+  const preview = !enabled ? EMPTY_REMOTE_PREVIEW : (livePreview?.key === previewKey ? livePreview.value : null)
     ?? resource.result
+    ?? cachedPreview
     ?? EMPTY_REMOTE_PREVIEW;
   const setPreview = useCallback<Dispatch<SetStateAction<RemotePreview>>>((update) => {
     setLivePreview((previous) => {
       const current = previous?.key === previewKey
         ? previous.value
-        : resource.result ?? EMPTY_REMOTE_PREVIEW;
+        : resource.result ?? cachedPreview ?? EMPTY_REMOTE_PREVIEW;
       const value = typeof update === 'function' ? update(current) : update;
       return { key: previewKey, value };
     });
-  }, [previewKey, resource.result]);
+  }, [previewKey, resource.result, cachedPreview]);
   const previewStatus: RemotePreviewStatus = !enabled
     ? 'idle'
-    : !isVisible
-      ? 'pending'
-      : resource.status === 'success'
-        ? 'loaded'
+    : resource.status === 'success' || cachedPreview
+      ? 'loaded'
+      : !canLoadPreview
+        ? 'pending'
         : resource.status === 'error'
           ? 'failed'
           : 'pending';
@@ -67,7 +91,7 @@ export function useFeedItemRemotePreview(
   useHltvLiveRefresh({
     url,
     enabled,
-    isVisible,
+    isVisible: isVisible && isPageVisible,
     isHltv: livePreviewMode === 'hltv',
     currentPreview: preview.openGraphPreview,
     setPreview,

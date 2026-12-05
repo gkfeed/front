@@ -11,11 +11,10 @@ export function useYoutubePlayerConnection({
   iframeRef,
   isDoubleSpeedRef,
   onPlaybackStateChangeRef,
-  onPlaybackStarted,
+  onPlayerUnavailable,
   persistProgress,
   playerRef,
   resumePosition,
-  resumeRequestedRef,
   sampleProgress,
   videoId,
 }: {
@@ -23,11 +22,10 @@ export function useYoutubePlayerConnection({
   iframeRef: RefObject<HTMLIFrameElement | null>;
   isDoubleSpeedRef: { current: boolean };
   onPlaybackStateChangeRef: { current: (isPlaying: boolean) => void };
-  onPlaybackStarted: () => void;
+  onPlayerUnavailable: () => void;
   persistProgress: (force: boolean, player: YoutubePlayer) => void;
   playerRef: { current: YoutubePlayer | null };
   resumePosition: number | null;
-  resumeRequestedRef: { current: boolean };
   sampleProgress: (player: YoutubePlayer) => void;
   videoId: string;
 }): void {
@@ -36,13 +34,13 @@ export function useYoutubePlayerConnection({
     if (!iframe) return;
     let isDisposed = false;
     let isPlayerAttached = false;
+    let readinessTimeout: number | undefined;
 
     const handleStateChange = (event: YoutubePlayerStateChangeEvent) => {
       if (isDisposed) return;
       onPlaybackStateChangeRef.current(event.data === 1);
       if (event.data === 1) {
         canPersistRef.current = true;
-        onPlaybackStarted();
       }
       if (event.data === 0 || event.data === 2) {
         persistProgress(true, event.target);
@@ -57,14 +55,23 @@ export function useYoutubePlayerConnection({
       void loadYoutubeIframeApi()
         .then((api) => {
           if (isDisposed || !iframe.isConnected) return;
+          readinessTimeout = window.setTimeout(() => {
+            if (!isDisposed) onPlayerUnavailable();
+          }, 10_000);
           const player = new api.Player(iframe, {
             events: {
+              onError: () => {
+                if (isDisposed) return;
+                window.clearTimeout(readinessTimeout);
+                onPlayerUnavailable();
+              },
               onReady: ({ target }) => {
                 if (isDisposed) return;
+                window.clearTimeout(readinessTimeout);
                 playerRef.current = target;
                 target.setPlaybackRate(isDoubleSpeedRef.current ? 2 : 1);
                 sampleProgress(target);
-                if (resumeRequestedRef.current && resumePosition !== null) {
+                if (resumePosition !== null) {
                   target.seekTo(resumePosition, true);
                   target.playVideo();
                 }
@@ -83,6 +90,7 @@ export function useYoutubePlayerConnection({
     attachPlayer();
     return () => {
       isDisposed = true;
+      window.clearTimeout(readinessTimeout);
       iframe.removeEventListener('load', attachPlayer);
       playerRef.current?.destroy();
       playerRef.current = null;
@@ -92,11 +100,10 @@ export function useYoutubePlayerConnection({
     iframeRef,
     isDoubleSpeedRef,
     onPlaybackStateChangeRef,
-    onPlaybackStarted,
+    onPlayerUnavailable,
     persistProgress,
     playerRef,
     resumePosition,
-    resumeRequestedRef,
     sampleProgress,
     videoId,
   ]);

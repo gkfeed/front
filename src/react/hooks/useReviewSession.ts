@@ -7,21 +7,25 @@ import {
   reviewSessionReducer,
   type ReviewPresentation,
 } from './reviewSession';
-import { getReviewStateStorageKey, readReviewState, writeReviewState } from './reviewStateStorage';
+import { getReviewStateStorageKey, readReviewItemOrder, readReviewState, writeReviewState } from './reviewStateStorage';
 
 export function useReviewSession({
   loadedItems,
   username,
   isSyncComplete,
+  isSnapshotComplete = isSyncComplete,
   isSyncFailed,
   itemOrder,
   nsfwMode,
   hideTikTokItems,
   feedPriorities,
+  interleaveFeeds = false,
+  priorityItemIds,
 }: ReviewPresentation & {
   loadedItems: FeedItem[] | undefined;
   username: string | null;
   isSyncComplete: boolean;
+  isSnapshotComplete?: boolean;
   isSyncFailed: boolean;
 }) {
   const storageKey = username ? getReviewStateStorageKey(username) : null;
@@ -30,8 +34,12 @@ export function useReviewSession({
     nsfwMode,
     hideTikTokItems,
     feedPriorities,
+    interleaveFeeds,
+    priorityItemIds,
   }), [
     feedPriorities,
+    interleaveFeeds,
+    priorityItemIds,
     hideTikTokItems,
     itemOrder,
     nsfwMode,
@@ -47,30 +55,33 @@ export function useReviewSession({
       type: 'sessionChanged',
       storageKey,
       restoredProgress: readReviewState(storageKey),
+      restoredItemOrder: readReviewItemOrder(storageKey),
     });
   }, [storageKey]);
 
+  // Apply priorities before a snapshot can choose its first current card.
   useEffect(() => {
-    dispatch({ type: 'snapshotChanged', items: loadedItems, isComplete: isSyncComplete });
-  }, [isSyncComplete, loadedItems, storageKey]);
+    dispatch({ type: 'presentationChanged', presentation });
+  }, [presentation]);
+
+  useEffect(() => {
+    dispatch({ type: 'snapshotChanged', items: loadedItems, isComplete: isSnapshotComplete });
+  }, [isSnapshotComplete, loadedItems, storageKey]);
 
   useEffect(() => {
     if (isSyncFailed) dispatch({ type: 'syncFailed' });
   }, [isSyncFailed, storageKey]);
 
   useEffect(() => {
-    dispatch({ type: 'presentationChanged', presentation });
-  }, [presentation]);
-
-  useEffect(() => {
     if (session.progressToPersist === null) return;
-    writeReviewState(storageKey, session.progressToPersist);
+    writeReviewState(storageKey, session.progressToPersist, session.presentation.itemOrder);
     dispatch({ type: 'persistenceCompleted', progress: session.progressToPersist });
-  }, [session.progressToPersist, storageKey]);
+  }, [session.presentation.itemOrder, session.progressToPersist, storageKey]);
 
   const activeReviewIds = useMemo(() => getActiveReviewIds(session), [session]);
 
   const keep = useCallback((id: number) => dispatch({ type: 'keep', id }), []);
+  const keepFeed = useCallback((id: number, feedId: number) => dispatch({ type: 'keepFeed', id, feedId }), []);
   const deleteItem = useCallback((id: number, title: string) => {
     dispatch({ type: 'delete', id, title });
   }, []);
@@ -89,9 +100,12 @@ export function useReviewSession({
 
   return {
     items: session.items,
+    currentItem: session.currentItem,
     reviewableIds: session.reviewableIds,
     activeReviewIds,
+    hasKeptItems: session.progress.keptItemIds.size > 0,
     keep,
+    keepFeed,
     deleteItem,
     deletionSucceeded,
     deletionFailed,

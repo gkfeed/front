@@ -3,21 +3,20 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPreview, item } from './FeedItemCard.component.testUtils';
+import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard media providers', () => {
   it('shows Spotify track metadata instead of the feed item label', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx',
       title: 'CLICK - Single by JISOO | Spotify',
       description: 'JISOO · AMORTAGE · Song · 2025',
       image: 'https://example.com/click.jpg',
-      video: null,
       siteName: 'Spotify',
       type: 'music.song',
-      providerData: null,
-    });
+      releaseDate: '2025-02-14',
+    }));
 
     const { container } = render(<FeedItemCard item={{
       ...item,
@@ -26,21 +25,22 @@ describe('FeedItemCard media providers', () => {
     }} />);
 
     expect(await screen.findByRole('heading', { name: 'JISOO - CLICK' })).toBeTruthy();
+    const releaseDate = screen.getByText('February 14, 2025');
+    expect(releaseDate.getAttribute('datetime')).toBe('2025-02-14');
+    expect(releaseDate.getAttribute('aria-label')).toBe('Released: February 14, 2025');
+    expect(releaseDate.closest('button')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Play JISOO - CLICK on Spotify' })).toBeTruthy();
     expect(container.querySelector('.reader-card')?.classList.contains('reader-card--spotify')).toBe(true);
   });
 
   it('replaces a Spotify playlist cover with the embed player when clicked', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://open.spotify.com/playlist/37i9dQZEVXbeUwP0nygk6B',
       title: 'Release Radar',
-      description: null,
       image: 'https://example.com/release-radar.jpg',
-      video: null,
       siteName: 'Spotify',
       type: 'music.playlist',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -65,16 +65,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('replaces a Spotify album cover with a large album embed', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx',
       title: 'Badcurt - Нокаут',
-      description: null,
       image: 'https://example.com/badcurt.jpg',
-      video: null,
       siteName: 'Spotify',
       type: 'music.album',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -94,16 +91,14 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('renders direct Open Graph video with its image as a poster', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: item.link,
       title: item.title,
-      description: null,
       image: 'https://example.com/poster.jpg',
       video: 'https://example.com/video.mp4',
       siteName: 'Example',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={item} />);
 
@@ -117,16 +112,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('sizes a direct video from its intrinsic aspect ratio', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: item.link,
       title: item.title,
-      description: null,
-      image: null,
       video: 'https://example.com/portrait.mp4',
       siteName: 'Example',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={item} />);
 
@@ -142,7 +134,7 @@ describe('FeedItemCard media providers', () => {
     expect(preview?.getAttribute('style')).toContain('aspect-ratio: 0.5625');
   });
 
-  it('autoplays muted on iPhone and offers a user gesture to enable sound', () => {
+  it('autoplays muted on iPhone and offers a user gesture to enable sound', async () => {
     vi.stubGlobal('navigator', {
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
       platform: 'iPhone',
@@ -155,20 +147,20 @@ describe('FeedItemCard media providers', () => {
       title: 'inst: creator',
     }} />);
 
-    const video = screen.getByLabelText('Video preview for inst: creator') as HTMLVideoElement;
+    const video = await screen.findByLabelText('Video preview for inst: creator') as HTMLVideoElement;
     expect(video.autoplay).toBe(true);
     expect(video.muted).toBe(true);
     expect(screen.getByRole('button', { name: 'Tap for sound' })).toBeTruthy();
   });
 
-  it('renders Instagram media as an identified short-video card', () => {
+  it('renders Instagram media as an identified short-video card', async () => {
     render(<FeedItemCard item={{
       ...item,
       link: 'https://files.catbox.moe/story.mp4',
       title: 'inst: marcian0chka',
     }} />);
 
-    const video = screen.getByLabelText('Video preview for inst: marcian0chka');
+    const video = await screen.findByLabelText('Video preview for inst: marcian0chka');
     const card = video.closest('.reader-card');
     expect(card?.classList.contains('reader-card--short-video')).toBe(true);
     expect(card?.classList.contains('reader-card--instagram')).toBe(true);
@@ -179,6 +171,35 @@ describe('FeedItemCard media providers', () => {
     expect(screen.queryByText('files.catbox.moe')).toBeNull();
     expect(screen.queryByText('Feed #2')).toBeNull();
     expect(screen.queryByText(/read original/i)).toBeNull();
+  });
+
+  it('shows the failed media URL when an Instagram preview cannot load', async () => {
+    const mediaUrl = 'https://files.catbox.moe/story.mp4';
+    render(<FeedItemCard item={{
+      ...item,
+      link: mediaUrl,
+      title: 'inst: marcian0chka',
+    }} />);
+
+    fireEvent.error(await screen.findByLabelText('Video preview for inst: marcian0chka'));
+
+    expect(screen.getByRole('alert').textContent).toContain('Media unavailable');
+    const failedMediaLink = screen.getByRole('link', { name: mediaUrl });
+    expect(failedMediaLink.getAttribute('href')).toBe(mediaUrl);
+  });
+
+  it('shows the item URL when an Instagram preview cannot be created', async () => {
+    const mediaUrl = 'https://www.instagram.com/reel/Unavailable123/';
+    getPreview.mockRejectedValue(new Error('Preview unavailable'));
+    render(<FeedItemCard item={{
+      ...item,
+      link: mediaUrl,
+      title: 'inst: marcian0chka',
+    }} />);
+
+    const failedMediaLink = await screen.findByRole('link', { name: mediaUrl });
+    expect(failedMediaLink.getAttribute('href')).toBe(mediaUrl);
+    expect(screen.getByRole('alert').textContent).toContain('Media unavailable');
   });
 
   it('renders an extensionless Instagram story download as a story card', () => {
@@ -229,16 +250,14 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('plays an Instagram Reel from the extracted media URL', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.instagram.com/reel/AbC_123/?igsh=example',
       title: 'Video',
-      description: null,
       image: 'https://example.com/poster.jpg',
       video: 'https://scontent.cdninstagram.com/reel.mp4?token=example',
       siteName: 'Instagram',
       type: 'video',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.instagram.com/reel/AbC_123/?igsh=example',
@@ -258,16 +277,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('shows the Instagram poster instead of an embed when the video URL is unavailable', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.instagram.com/p/DceBK9qkav0/',
       title: 'Video',
-      description: null,
       image: 'https://scontent.cdninstagram.com/poster.jpg',
-      video: null,
       siteName: 'Instagram',
       type: 'video',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.instagram.com/p/DceBK9qkav0/',
@@ -281,16 +297,13 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('keeps a photo from a universal Instagram post path as an image', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.instagram.com/p/example/',
       title: 'Photo',
-      description: null,
       image: 'https://example.com/photo.jpg',
-      video: null,
       siteName: 'Instagram',
       type: 'photo',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.instagram.com/p/example/',
@@ -308,16 +321,14 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('plays a video published under a universal Instagram post path', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.instagram.com/p/DcZUpIItbZu/',
       title: 'Video',
-      description: null,
       image: 'https://example.com/poster.jpg',
       video: 'https://scontent.cdninstagram.com/video.mp4?token=example',
       siteName: 'Instagram',
       type: 'video',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.instagram.com/p/DcZUpIItbZu/',
@@ -331,24 +342,22 @@ describe('FeedItemCard media providers', () => {
       .toBe('https://scontent.cdninstagram.com/video.mp4?token=example');
   });
 
-  it('renders TikTok’s static player without calling the Open Graph BFF', () => {
-    getPreview.mockResolvedValue({
+  it('renders TikTok’s static player without calling the Open Graph BFF', async () => {
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.tiktok.com/@creator/video/123',
       title: 'Creator video',
-      description: null,
       image: 'https://example.com/tiktok-poster.jpg',
       video: 'https://video.example.com/playback?id=123',
       siteName: 'TikTok',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.tiktok.com/@creator/video/123',
     }} />);
 
-    const player = screen.getByTitle('Video preview for Story');
+    const player = await screen.findByTitle('Video preview for Story');
     expect(player.tagName).toBe('IFRAME');
     expect(player.getAttribute('src')).toContain('/player/v1/123?');
     expect(screen.queryByText('tiktok.com')).toBeNull();
@@ -365,23 +374,20 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('uses TikTok’s autoplay player when Open Graph only provides a poster', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.tiktok.com/@creator/video/456',
       title: 'Creator video',
-      description: null,
       image: 'https://example.com/tiktok-poster.jpg',
-      video: null,
       siteName: 'TikTok',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
       link: 'https://www.tiktok.com/@creator/video/456',
     }} />);
 
-    const player = screen.getByTitle('Video preview for Story');
+    const player = await screen.findByTitle('Video preview for Story');
     expect(player.tagName).toBe('IFRAME');
     expect(player.getAttribute('allow')).toContain('autoplay');
     expect(player.getAttribute('src')).toContain('/player/v1/456?');
@@ -389,7 +395,7 @@ describe('FeedItemCard media providers', () => {
     expect(player.getAttribute('src')).toContain('muted=0');
   });
 
-  it('autoplays TikTok on iPhone and offers a user gesture to enable sound', () => {
+  it('autoplays TikTok on iPhone and offers a user gesture to enable sound', async () => {
     vi.stubGlobal('navigator', {
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
       platform: 'iPhone',
@@ -401,7 +407,7 @@ describe('FeedItemCard media providers', () => {
       link: 'https://www.tiktok.com/@creator/video/789',
     }} />);
 
-    expect(screen.getByTitle('Video preview for Story').getAttribute('src')).toContain('autoplay=1');
+    expect((await screen.findByTitle('Video preview for Story')).getAttribute('src')).toContain('autoplay=1');
     expect(screen.getByRole('button', { name: 'Tap for sound' })).toBeTruthy();
   });
 });

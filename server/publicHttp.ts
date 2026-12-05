@@ -12,7 +12,7 @@ import {
 } from './application/requestExecutionContext.js';
 
 export { PublicHttpError } from './publicHttpError.js';
-export { createPinnedLookup, isPrivateAddress, resolvePublicAddress } from './publicAddress.js';
+export { resolvePublicAddress } from './publicAddress.js';
 
 export function createPinnedHttpsAgent(
   address: { address: string; family: 4 | 6 },
@@ -31,6 +31,7 @@ export async function requestPublicHttp(
   input: URL,
   headers: Record<string, string>,
   context?: RequestExecutionContext,
+  { streamBody = false }: { streamBody?: boolean } = {},
 ): Promise<PublicHttpResponse> {
   const requestContext = context ?? createDetachedRequestExecutionContext();
   const address = await resolvePublicAddress(input, requestContext);
@@ -54,7 +55,17 @@ export async function requestPublicHttp(
       lookup: createPinnedLookup(address),
     } satisfies RequestOptions, (response) => {
       responseBody = response;
-      response.setTimeout(REMOTE_REQUEST_TIMEOUT_MS, () => {
+      if (streamBody) {
+        clearTimeout(totalTimeout);
+        // A downstream player can stop reading after filling its buffer. Do not
+        // mistake that backpressure for an upstream stall.
+        request.setTimeout(0);
+        response.on('pause', () => response.socket?.setTimeout(0));
+        response.on('resume', () => response.socket?.setTimeout(REMOTE_REQUEST_TIMEOUT_MS));
+      } else {
+        response.setTimeout(REMOTE_REQUEST_TIMEOUT_MS);
+      }
+      response.once('timeout', () => {
         response.destroy(new PublicHttpError('timeout'));
       });
       response.once('end', clearTotalTimeout);

@@ -6,19 +6,17 @@ import { getRedirectTarget } from '../../state/routes';
 import { useAuth } from '../../state/useAuth';
 
 export function useLoginPageModel() {
-  const { credentials, status, authenticate, clearCredentials } = useAuth();
+  const { user, status, authenticate, authenticateWithPasskey, canUsePasskey, retryRestore, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const redirectTo = getRedirectTarget(location.state);
   const onAuthenticated = useCallback(() => {
     navigate(redirectTo, { replace: true });
   }, [navigate, redirectTo]);
-  const loginForm = useLoginForm({ authenticate, onAuthenticated });
+  const retrySession = useCallback(async () => {
+    if (await retryRestore()) onAuthenticated();
+  }, [onAuthenticated, retryRestore]);
+  const loginForm = useLoginForm({ authenticate, authenticateWithPasskey, onAuthenticated });
 
-  return {
-    status,
-    savedUsername: credentials?.username ?? '',
-    clearCredentials,
-    loginForm,
-  };
+  return { user, status, retrySession, logout, loginForm, canUsePasskey };
 }

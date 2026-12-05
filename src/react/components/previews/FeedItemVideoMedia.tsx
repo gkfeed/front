@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { isAppleMobileDevice } from '../../domain/device';
 import { isTempfileUrl, parseUrl } from '../../domain/feedItemUrls';
 import { type SoundGestureLifecycle, useSoundGesture } from '../../hooks/useSoundGesture';
+import { tikTokMediaProxy } from '../../services/tiktokMediaUrl';
+import { useTikTokNormalization } from './useTikTokNormalization';
+import { TikTokNormalizeButton } from './TikTokNormalizeButton';
+import { tikTokDiagnostic, tikTokMediaDiagnostic } from '../../services/readerDiagnostics';
+import { useHlsVideo } from './useHlsVideo';
 
 type VideoPreview = LocalizedFeedItemPreview & { type: 'video' };
 type TempfileFallback = 'none' | 'image' | 'error';
@@ -15,6 +20,7 @@ export function FeedItemVideoMedia({
   isTikTok,
   onPreviewError,
   overlay,
+  diagnosticId,
   soundGesture: sharedSoundGesture,
 }: {
   preview: VideoPreview;
@@ -22,6 +28,7 @@ export function FeedItemVideoMedia({
   isTikTok: boolean;
   onPreviewError: () => void;
   overlay?: ReactNode;
+  diagnosticId?: string;
   soundGesture?: SoundGestureLifecycle;
 }) {
   const { t } = useTranslation();
@@ -29,17 +36,24 @@ export function FeedItemVideoMedia({
   const [duration, setDuration] = useState<number | null>(null);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [tempfileFallback, setTempfileFallback] = useState<TempfileFallback>('none');
+  const [hlsFallbackSrc, setHlsFallbackSrc] = useState<string | null>(null);
   const [readySource, setReadySource] = useState<string | null>(null);
+  const [slowMedia, setSlowMedia] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const normalization = useTikTokNormalization(videoRef);
   const hasAutoAppliedDoubleSpeed = useRef(false);
   const localSoundGesture = useSoundGesture(isAppleMobileDevice(), preview.src);
   const soundGesture = sharedSoundGesture ?? localSoundGesture;
+  const isHls = /\.m3u8(?:$|[?#])/i.test(preview.src) || hlsFallbackSrc === preview.src;
+  useHlsVideo({ enabled: isHls, src: preview.src, videoRef, onFatalError: onPreviewError });
 
-  useEffect(() => {
+  // Reset before cached media can dispatch metadata for the new source.
+  useLayoutEffect(() => {
     setAspectRatio(null);
     setDuration(null);
     setPlaybackRate(1);
     setTempfileFallback('none');
+    setSlowMedia(false);
     hasAutoAppliedDoubleSpeed.current = false;
     if (videoRef.current) videoRef.current.playbackRate = 1;
   }, [preview.src]);
@@ -49,6 +63,12 @@ export function FeedItemVideoMedia({
     const timeout = window.setTimeout(onPreviewError, 15_000);
     return () => window.clearTimeout(timeout);
   }, [isTikTok, duration, onPreviewError]);
+
+  useEffect(() => {
+    if (!isTikTok || readySource === preview.src) return undefined;
+    const timeout = window.setTimeout(() => setSlowMedia(true), 2_000);
+    return () => window.clearTimeout(timeout);
+  }, [isTikTok, preview.src, readySource]);
 
   const updateDuration = (video: HTMLVideoElement) => {
     const nextDuration = video.duration;
@@ -71,6 +91,11 @@ export function FeedItemVideoMedia({
   };
 
   const handlePreviewError = () => {
+    // VK's proxy can return either MP4 or HLS for the same embed URL.
+    if (!isHls && preview.src.startsWith('/bff/vk-video?')) {
+      setHlsFallbackSrc(preview.src);
+      return;
+    }
     if (isTempfileUrl(parseUrl(preview.src))) {
       setTempfileFallback('image');
       return;
@@ -123,7 +148,7 @@ export function FeedItemVideoMedia({
         <video
           key={preview.src}
           ref={videoRef}
-          src={preview.src}
+          src={isHls ? undefined : isTikTok ? tikTokMediaProxy(preview.src) : preview.src}
           poster={preview.poster}
           aria-label={preview.alt}
           autoPlay
@@ -132,18 +157,29 @@ export function FeedItemVideoMedia({
           muted={soundGesture.isMuted}
           playsInline
           preload="auto"
-          onLoadedData={() => setReadySource(preview.src)}
-          onPlaying={() => setReadySource(preview.src)}
+          onLoadedData={(event) => { if (diagnosticId) tikTokMediaDiagnostic('visible-loadeddata', diagnosticId, event.currentTarget); setReadySource(preview.src); }}
+          onPlaying={() => { if (diagnosticId) tikTokDiagnostic('visible-playing', diagnosticId); setReadySource(preview.src); }}
+          onWaiting={() => { if (diagnosticId) tikTokDiagnostic('visible-waiting', diagnosticId); }}
           onLoadedMetadata={(event) => {
+            if (diagnosticId) tikTokDiagnostic('visible-loadedmetadata', diagnosticId);
             updateDuration(event.currentTarget);
             const { videoHeight, videoWidth } = event.currentTarget;
             if (videoHeight > 0 && videoWidth > 0) setAspectRatio(videoWidth / videoHeight);
           }}
           onDurationChange={(event) => updateDuration(event.currentTarget)}
           onRateChange={(event) => setPlaybackRate(event.currentTarget.playbackRate)}
-          onError={handlePreviewError}
+          onError={() => { if (diagnosticId) tikTokDiagnostic('visible-media-error', diagnosticId); handlePreviewError(); }}
         />
       )}
+      {isTikTok && slowMedia && readySource !== preview.src ? (
+        <div className="reader-card__media-error reader-card__media-waiting" role="status">
+          <strong>{t('preview.videoLoadingSlow')}</strong>
+          {diagnosticId ? <a href={diagnosticId} target="_blank" rel="noreferrer">{t('reader.openOriginal')}</a> : null}
+        </div>
+      ) : null}
+      {isTikTok && tempfileFallback === 'none' ? (
+        <TikTokNormalizeButton enabled={normalization.enabled} onClick={normalization.toggle} />
+      ) : null}
       {isTikTok && duration !== null && duration > 60 ? (
         <button
           type="button"

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { useAsyncLoad } from '../../hooks/useAsyncLoad';
+import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { useAuth } from '../../state/useAuth';
 import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 import { isNotFoundError } from '../../domain/requestError';
@@ -15,24 +15,24 @@ export function useFeedPageModel(
   onDeleted: () => void,
   t: (key: string) => string,
 ) {
-  const { credentials } = useAuth();
+  const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [deleteState, setDeleteState] = useState<DeleteState>('idle');
   const feedId = parseFeedId(feedIdParam);
   const load = useCallback(
-    (signal: AbortSignal) => feeds.loadFeed(feedId, credentials, signal),
-    [credentials, feedId, feeds],
+    (signal: AbortSignal) => feeds.loadFeed(feedId, user, signal),
+    [user, feedId, feeds],
   );
   const {
     result: feed,
     status: asyncLoadStatus,
     error: loadError,
     retry: retryLoad,
-  } = useAsyncLoad(load);
+  } = useAsyncResource(load);
   const loadStatus: FeedLoadStatus = (feeds.isFeedNotFoundError(loadError)
     || isNotFoundError(loadError))
     ? 'not-found'
-    : asyncLoadStatus;
+    : asyncLoadStatus === 'idle' ? 'loading' : asyncLoadStatus;
   const loadErrorMessage = loadStatus === 'error'
     ? getRequestErrorMessage(loadError, t, 'feedDetails.loadError')
     : '';
@@ -44,12 +44,12 @@ export function useFeedPageModel(
     setDeleteState('deleting');
 
     try {
-      await feeds.deleteFeed(feedId, credentials);
+      await feeds.deleteFeed(feedId, user);
       onDeleted();
     } catch {
       setDeleteState('error');
     }
-  }, [credentials, feedId, feeds, isDeleting, onDeleted]);
+  }, [user, feedId, feeds, isDeleting, onDeleted]);
 
   const requestDelete = useCallback(() => {
     setDeleteState('confirming');

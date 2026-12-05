@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Profiler, Suspense, useEffect } from 'react';
+import { readerDiagnostic } from './react/services/readerDiagnostics';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -7,17 +8,22 @@ import { RequireAuth } from './react/components/RequireAuth';
 import { AppProviders } from './react/state/AppProviders';
 import { NsfwPreferencesProvider } from './react/state/NsfwPreferencesProvider';
 import { ReaderItemOrderPreferencesProvider } from './react/state/ReaderItemOrderPreferencesProvider';
-import { TikTokPreferencesProvider } from './react/state/TikTokPreferencesProvider';
+import { PluginSettingsProvider } from './react/state/PluginSettingsProvider';
+import { PluginPreferencesProvider } from './react/state/PluginPreferencesProvider';
 import { useAuth } from './react/state/useAuth';
+import { usePluginCatalogPolicy } from './react/hooks/usePluginCatalogPolicy';
 
 const FeedListPage = lazy(() => import('./react/pages/FeedListPage').then(({ FeedListPage: page }) => ({ default: page })));
+const FeedScoresPage = lazy(() => import('./react/pages/FeedScoresPage').then(({ FeedScoresPage: page }) => ({ default: page })));
 const CreateFeedPage = lazy(() => import('./react/pages/CreateFeedPage').then(({ CreateFeedPage: page }) => ({ default: page })));
 const FeedPage = lazy(() => import('./react/pages/FeedPage').then(({ FeedPage: page }) => ({ default: page })));
 const LoginPage = lazy(() => import('./react/pages/LoginPage').then(({ LoginPage: page }) => ({ default: page })));
 const LivePage = lazy(() => import('./react/pages/LivePage').then(({ LivePage: page }) => ({ default: page })));
 const ReaderPage = lazy(() => import('./react/pages/ReaderPage').then(({ ReaderPage: page }) => ({ default: page })));
+const SettingsPage = lazy(() => import('./react/pages/SettingsPage').then(({ SettingsPage: page }) => ({ default: page })));
 
 function RouteEffects() {
+  usePluginCatalogPolicy();
   const { pathname } = useLocation();
   const { status } = useAuth();
   const { t } = useTranslation();
@@ -38,19 +44,35 @@ function RouteEffects() {
   return null;
 }
 
-export function App() {
+export function App({ basename }: { basename?: string } = {}) {
   const { i18n, t } = useTranslation();
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    const supportsLongTask = typeof PerformanceObserver !== 'undefined'
+      && !!PerformanceObserver.supportedEntryTypes?.includes('longtask');
+    readerDiagnostic('browser-diagnostics', 'unknown', `longtask=${supportsLongTask}:firefox=${/Firefox\//.test(navigator.userAgent)}`);
+    if (!supportsLongTask) return undefined;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        readerDiagnostic('browser-long-task', 'unknown', `duration=${Math.round(entry.duration)}:start=${Math.round(performance.timeOrigin + entry.startTime)}`);
+      }
+    });
+    observer.observe({ entryTypes: ['longtask'] });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = i18n.language;
   }, [i18n, i18n.language]);
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <AppProviders>
         <NsfwPreferencesProvider>
-          <TikTokPreferencesProvider>
-            <ReaderItemOrderPreferencesProvider>
+          <PluginPreferencesProvider>
+            <PluginSettingsProvider>
+              <ReaderItemOrderPreferencesProvider>
               <RouteEffects />
               <a className="skip-link" href="#main">{t('app.skipToContent')}</a>
               <Navbar />
@@ -58,17 +80,24 @@ export function App() {
                 <Suspense fallback={<p className="ui-status" role="status">{t('app.loading')}</p>}>
                   <Routes>
                     <Route path="/" element={<RequireAuth><FeedListPage /></RequireAuth>} />
+                    <Route path="/scores" element={<RequireAuth><FeedScoresPage /></RequireAuth>} />
                     <Route path="/create" element={<RequireAuth><CreateFeedPage /></RequireAuth>} />
-                    <Route path="/reader" element={<RequireAuth><ReaderPage /></RequireAuth>} />
+                    <Route path="/reader" element={<RequireAuth>{import.meta.env.DEV ? (
+                      <Profiler id="reader" onRender={(_id, phase, actualDuration, baseDuration) => {
+                        readerDiagnostic('reader-render', 'unknown', `${phase}:actual=${Math.round(actualDuration)}:base=${Math.round(baseDuration)}`);
+                      }}><ReaderPage /></Profiler>
+                    ) : <ReaderPage />}</RequireAuth>} />
                     <Route path="/live" element={<RequireAuth><LivePage /></RequireAuth>} />
+                    <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/feed/:id" element={<RequireAuth><FeedPage /></RequireAuth>} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </Suspense>
               </main>
-            </ReaderItemOrderPreferencesProvider>
-          </TikTokPreferencesProvider>
+              </ReaderItemOrderPreferencesProvider>
+            </PluginSettingsProvider>
+          </PluginPreferencesProvider>
         </NsfwPreferencesProvider>
       </AppProviders>
     </BrowserRouter>

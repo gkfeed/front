@@ -11,6 +11,7 @@ const PREVIEW_HTTP_MAPPINGS: Record<string, PreviewHttpMapping> = {
   invalid_url: { status: 400, code: 'invalid_url' },
   invalid_tiktok_url: { status: 400, code: 'invalid_tiktok_url' },
   invalid_reddit_preview: { status: 400, code: 'invalid_reddit_preview' },
+  invalid_sasflix_media: { status: 400, code: 'invalid_sasflix_media' },
   invalid_vk_video: { status: 400, code: 'invalid_vk_video' },
   invalid_range: { status: 400, code: 'invalid_range' },
   invalid_liquipedia_match: { status: 400, code: 'invalid_liquipedia_match' },
@@ -23,6 +24,9 @@ const PREVIEW_HTTP_MAPPINGS: Record<string, PreviewHttpMapping> = {
   vk_video_unavailable: { status: 422, code: 'vk_video_unavailable' },
   unresolvable_host: { status: 422, code: 'unresolvable_host' },
   private_url: { status: 403, code: 'private_url' },
+  tiktok_post_unavailable: { status: 422, code: 'tiktok_post_unavailable' },
+  tiktok_rate_limited: { status: 503, code: 'tiktok_rate_limited' },
+  tiktok_upstream_timeout: { status: 504, code: 'tiktok_upstream_timeout' },
   preview_busy: { status: 429, code: 'preview_busy' },
   preview_rate_limited: { status: 429, code: 'preview_rate_limited' },
 };
@@ -36,8 +40,4 @@ export function toPreviewHttpError(error: PreviewError): HttpErrorResponse {
   };
 
   return { ...mapping, message: error.message };
-}
-
-export function statusForPreviewError(kind: string): number {
-  return PREVIEW_HTTP_MAPPINGS[kind]?.status ?? 502;
 }

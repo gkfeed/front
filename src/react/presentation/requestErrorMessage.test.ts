@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   classifyRequestError,
-  isAuthenticationError,
   isNotFoundError,
 } from '../domain/requestError';
 import { getRequestErrorMessage } from './requestErrorMessage';
@@ -18,7 +17,6 @@ describe('request error presentation', () => {
     const error = statusError(status);
 
     expect(classifyRequestError(error)).toBe('authentication');
-    expect(isAuthenticationError(error)).toBe(true);
     expect(isNotFoundError(error)).toBe(false);
     expect(getRequestErrorMessage(error, (key) => key, 'feed.loadError')).toBe('auth.sessionExpired');
   });
@@ -27,7 +25,6 @@ describe('request error presentation', () => {
     const error = statusError(404);
 
     expect(classifyRequestError(error)).toBe('not-found');
-    expect(isAuthenticationError(error)).toBe(false);
     expect(isNotFoundError(error)).toBe(true);
     expect(getRequestErrorMessage(error, (key) => key, 'feed.loadError')).toBe('feed.loadError');
   });

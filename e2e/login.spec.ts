@@ -1,48 +1,145 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 
 const CREDENTIALS = { username: 'automation', password: 'secret' };
+const USER = { id: 0, name: CREDENTIALS.username };
+const SESSION_COOKIE = 'gkfeed.session=fixture-session';
+const COOKIE_ATTRIBUTES = '; Path=/; HttpOnly; SameSite=Lax';
 
-async function mockFeedList(page: Page) {
-  const authorizationHeaders: string[] = [];
+async function mockCookieSession(context: BrowserContext) {
+  function signedIn(cookie: string | undefined) {
+    return cookie?.split('; ').includes(SESSION_COOKIE);
+  }
 
-  await page.route('**/api/v1/list', async (route: Route) => {
-    authorizationHeaders.push(route.request().headers().authorization ?? '');
-    await route.fulfill({ json: [] });
+  await context.route('**/api/v2/me', async (route) => {
+    const headers = await route.request().allHeaders();
+    expect(headers.authorization).toBeUndefined();
+    await (signedIn(headers.cookie) ? route.fulfill({ json: USER }) : route.fulfill({ status: 401 }));
   });
-
-  return authorizationHeaders;
+  await context.route('**/api/v2/sessions', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers().authorization).toBeUndefined();
+    expect(route.request().postDataJSON()).toEqual(CREDENTIALS);
+    await route.fulfill({
+      status: 201, json: USER,
+      headers: { 'Set-Cookie': SESSION_COOKIE + COOKIE_ATTRIBUTES },
+    });
+  });
+  await context.route('**/api/v2/sessions/current', async (route) => {
+    expect(route.request().method()).toBe('DELETE');
+    expect(signedIn((await route.request().allHeaders()).cookie)).toBe(true);
+    await route.fulfill({
+      status: 204,
+      headers: { 'Set-Cookie': 'gkfeed.session=; Max-Age=0' + COOKIE_ATTRIBUTES },
+    });
+  });
+  for (const [path, json] of [
+    ['**/api/v1/list', []],
+    ['**/api/v2/items/sync?*', { items: [], next_cursor: '', has_more: false, sync_cursor: 'fixture' }],
+  ] as const) {
+    await context.route(path, async (route) => {
+      const headers = await route.request().allHeaders();
+      expect(headers.authorization).toBeUndefined();
+      expect(signedIn(headers.cookie)).toBe(true);
+      await route.fulfill({ json });
+    });
+  }
 }
 
-async function clearSavedCredentials(page: Page) {
-  await page.addInitScript(() => {
-    window.localStorage.removeItem('gkfeed.credentials');
+test('migrates to a cookie session, reads protected data, restores on reload and logs out', async ({ browser, page, context, baseURL }) => {
+  await mockCookieSession(context);
+  const other = await browser.newContext({ baseURL });
+  try {
+    await mockCookieSession(other);
+    await other.addCookies([{ name: 'gkfeed.session', value: 'fixture-session', url: baseURL!, httpOnly: true }]);
+    const otherPage = await other.newPage();
+
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'previous-user', password: 'legacy' }));
+        sessionStorage.setItem('seeded', 'true');
+      }
+    });
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: 'Sign in to GKFEED' })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('gkfeed.credentials'))).toBeNull();
+
+    await page.getByLabel('Username').fill(CREDENTIALS.username);
+    await page.getByLabel('Password').fill(CREDENTIALS.password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Feed sources' })).toBeVisible();
+
+    const sync = page.waitForResponse('**/api/v2/items/sync?*');
+    await page.goto('/reader');
+    expect((await sync).status()).toBe(200);
+    expect(await page.evaluate(() => localStorage.getItem('gkfeed.credentials'))).toBeNull();
+    expect(await page.evaluate(() => document.cookie)).not.toContain('gkfeed.session');
+
+    await page.goto('/login');
+    await page.reload();
+    await expect(page.getByText('Logged in as')).toContainText(USER.name);
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await page.getByRole('button', { name: 'Yes, log out' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign in to GKFEED' })).toBeVisible();
+    expect((await context.cookies()).find((cookie) => cookie.name === 'gkfeed.session')).toBeUndefined();
+
+    await otherPage.goto('/login');
+    await expect(otherPage.getByText('Logged in as')).toContainText(USER.name);
+  } finally {
+    await other.close();
+  }
+});
+
+test('finishes passkey sign-in with a browser WebAuthn assertion', async ({ page, context, baseURL }) => {
+  await mockCookieSession(context);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2', transport: 'internal', hasResidentKey: true,
+      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
+    },
   });
-}
-
-test('signs in with valid credentials', async ({ page }) => {
-  const authorizationHeaders = await mockFeedList(page);
-  await clearSavedCredentials(page);
-  await page.goto('/login');
-
-  await expect(page).toHaveTitle(/Sign in to GKFEED \| GKFEED/);
-  await expect(page.getByRole('heading', { name: 'Sign in to GKFEED' })).toBeAttached();
-
-  await page.getByLabel('Username').fill(CREDENTIALS.username);
-  await page.getByLabel('Password').fill(CREDENTIALS.password);
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
-
-  await page.getByRole('button', { name: 'Sign in' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Feed sources' })).toBeVisible();
-  await expect.poll(() => authorizationHeaders.length).toBeGreaterThan(0);
-  expect(authorizationHeaders).toEqual(
-    expect.arrayContaining(['Basic YXV0b21hdGlvbjpzZWNyZXQ=']),
-  );
+  try {
+    const challenge = 'AQIDBAUGBwgJCgsMDQ4PEA';
+    const origin = baseURL!.replace('127.0.0.1', 'localhost');
+    await page.route('**/api/v2/sessions/passkey/begin', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      await route.fulfill({ json: { publicKey: { challenge, rpId: 'localhost', userVerification: 'required' } } });
+    });
+    await page.route('**/api/v2/sessions/passkey/finish', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      const assertion = route.request().postDataJSON();
+      expect(assertion).toMatchObject({
+        type: 'public-key',
+        response: { authenticatorData: expect.any(String), signature: expect.any(String) },
+      });
+      const clientData = JSON.parse(Buffer.from(assertion.response.clientDataJSON, 'base64url').toString());
+      expect(clientData).toMatchObject({ type: 'webauthn.get', challenge, origin });
+      await route.fulfill({
+        status: 201, json: USER,
+        headers: { 'Set-Cookie': SESSION_COOKIE + COOKIE_ATTRIBUTES },
+      });
+    });
+    await page.goto(origin + '/login');
+    await page.evaluate(async () => {
+      await navigator.credentials.create({ publicKey: {
+        rp: { id: 'localhost', name: 'Test RP' },
+        user: { id: new Uint8Array([1]), name: 'automation', displayName: 'Automation' },
+        challenge: new Uint8Array([2, 3, 4]),
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+      } });
+    });
+    await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
+    await expect(page.getByRole('heading', { name: 'Feed sources' })).toBeVisible();
+  } finally {
+    await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
+    await cdp.detach();
+  }
 });
 
 test('keeps the sign-in form readable and usable on a narrow screen', async ({ page }) => {
-  await mockFeedList(page);
-  await clearSavedCredentials(page);
+  await page.route('**/api/v2/me', (route) => route.fulfill({ status: 401 }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/login');
 
@@ -50,7 +147,7 @@ test('keeps the sign-in form readable and usable on a narrow screen', async ({ p
 
   const username = page.getByLabel('Username');
   const password = page.getByLabel('Password');
-  const submit = page.getByRole('button', { name: 'Sign in' });
+  const submit = page.getByRole('button', { name: 'Sign in', exact: true });
 
   for (const control of [username, password, submit]) {
     const box = await control.boundingBox();

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchTikTokPlayback } from '../../services/tiktokPlayback';
+import { BffHttpError } from '../../services/bffClient';
+import { fetchTikTokPlayback, getCachedTikTokPlayback } from '../../services/tiktokPlayback';
 import { TikTokPreview } from './TikTokPreview';
 
 vi.mock('../../services/tiktokPlayback');
@@ -23,6 +24,50 @@ function metadata(video: HTMLVideoElement, duration: number) {
 }
 
 describe('TikTok preview', () => {
+  it('renders a prefetched video on the first render without waiting for an effect', () => {
+    vi.mocked(getCachedTikTokPlayback).mockReturnValue({ videoUrl });
+    render(<TikTokPreview {...props} />);
+    expect(document.querySelector('video')?.getAttribute('src'))
+      .toBe(`/bff/tiktok-media?url=${encodeURIComponent(videoUrl)}`);
+    expect(fetchTikTokPlayback).not.toHaveBeenCalled();
+  });
+
+  it('retries a transient metadata failure while the card remains visible', async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetchTikTokPlayback).mockRejectedValueOnce(new BffHttpError('unavailable', 504, '/bff/tiktok-playback'))
+      .mockResolvedValueOnce({ videoUrl });
+    await act(async () => { render(<TikTokPreview {...props} />); });
+    expect(document.querySelector('iframe')).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(fetchTikTokPlayback).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('video')).not.toBeNull();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('shows a clear status immediately when TikTok reports a restricted post', async () => {
+    vi.mocked(fetchTikTokPlayback).mockRejectedValue(new BffHttpError('not accessible', 422, '/bff/tiktok-playback'));
+    render(<TikTokPreview {...props} />);
+    await waitFor(() => expect(screen.getByText('This TikTok is unavailable in the preview.')).toBeTruthy());
+    expect(screen.getByRole('link', { name: 'Open original' }).getAttribute('href')).toBe(props.href);
+    expect(fetchTikTokPlayback).toHaveBeenCalledOnce();
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(document.querySelector('.reader-card__tiktok-author-name')?.textContent).toBe('creator');
+  });
+
+  it('reports a slow load while allowing a later successful result', async () => {
+    vi.useFakeTimers();
+    let resolve!: (value: { videoUrl: string }) => void;
+    vi.mocked(fetchTikTokPlayback).mockImplementation(() => new Promise((done) => { resolve = done; }));
+    await act(async () => { render(<TikTokPreview {...props} />); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(screen.getByText('Video is taking longer than expected. Still trying to load it.')).toBeTruthy();
+    expect(document.querySelector('.reader-card__tiktok-author-name')?.textContent).toBe('creator');
+    expect(screen.getByRole('link', { name: 'Open original' })).toBeTruthy();
+    await act(async () => { resolve({ videoUrl }); });
+    expect(document.querySelector('video')).not.toBeNull();
+    expect(screen.queryByText('Video is taking longer than expected. Still trying to load it.')).toBeNull();
+  });
+
   it('renders photos instead of a black video and supports automatic and manual navigation', async () => {
     vi.useFakeTimers();
     vi.mocked(fetchTikTokPlayback).mockResolvedValue({
@@ -32,7 +77,7 @@ describe('TikTok preview', () => {
     const currentImage = () => document.querySelector('.reader-card__slide')?.getAttribute('src');
     expect(document.querySelector('video')).toBeNull();
     expect(document.querySelector('iframe')).toBeNull();
-    expect(document.querySelector('audio')?.src).toBe(videoUrl);
+    expect(document.querySelector('audio')?.getAttribute('src')).toBe(`/bff/tiktok-media?url=${encodeURIComponent(videoUrl)}`);
     expect(currentImage()).toContain('/1.jpeg');
     await act(async () => { vi.advanceTimersByTime(3000); });
     expect(currentImage()).toContain('/2.jpeg');
@@ -46,12 +91,24 @@ describe('TikTok preview', () => {
     expect(currentImage()).toContain('/2.jpeg');
   });
 
-  it('falls back when a slideshow image fails to load', async () => {
+  it('reports an unavailable slideshow image', async () => {
     vi.mocked(fetchTikTokPlayback).mockResolvedValue({ imageUrls: ['https://p.tiktokcdn.com/1.jpeg'] });
     render(<TikTokPreview {...props} />);
     await waitFor(() => expect(document.querySelector('.reader-card__slide')).not.toBeNull());
     fireEvent.error(document.querySelector('.reader-card__slide')!);
-    expect(document.querySelector('iframe')).not.toBeNull();
+    expect(screen.getByText('This TikTok is unavailable in the preview.')).toBeTruthy();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('keeps the resolved author on the unavailable placeholder after a media error', async () => {
+    vi.mocked(fetchTikTokPlayback).mockResolvedValue({ videoUrl, author: {
+      name: 'Author', username: 'creator', avatarUrl: 'https://example.com/avatar.jpg',
+    } });
+    render(<TikTokPreview {...props} />);
+    fireEvent.error(await getVideo());
+    expect(screen.getByText('This TikTok is unavailable in the preview.')).toBeTruthy();
+    expect(screen.getByText('Author')).toBeTruthy();
+    expect(document.querySelector('.reader-card__tiktok-author img')).not.toBeNull();
   });
 
   it('shows author details over the native player and tolerates a broken avatar', async () => {
@@ -68,6 +125,32 @@ describe('TikTok preview', () => {
     expect(document.querySelector('.reader-card__tiktok-author img')).toBeNull();
     expect(document.querySelector('video')).not.toBeNull();
     expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('enables and bypasses audio normalization only on request', async () => {
+    const input = { connect: vi.fn(), disconnect: vi.fn() };
+    const node = () => ({ connect: vi.fn().mockReturnThis(), threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, gain: { value: 0 } });
+    const destination = {};
+    const context = { createMediaElementSource: vi.fn(() => input), createDynamicsCompressor: vi.fn(node),
+      createGain: vi.fn(node), destination, state: 'running', close: vi.fn().mockResolvedValue(undefined) };
+    const AudioContextMock = vi.fn(function () { return context; });
+    vi.stubGlobal('AudioContext', AudioContextMock);
+    try {
+      vi.mocked(fetchTikTokPlayback).mockResolvedValue({ videoUrl });
+      render(<TikTokPreview {...props} />);
+      await getVideo();
+      const button = screen.getByRole('button', { name: 'Normalize audio' });
+      expect(button.getAttribute('aria-pressed')).toBe('false');
+      expect(AudioContextMock).not.toHaveBeenCalled();
+      fireEvent.click(button);
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      expect(input.connect).not.toHaveBeenLastCalledWith(destination);
+      fireEvent.click(button);
+      expect(button.getAttribute('aria-pressed')).toBe('false');
+      expect(input.connect).toHaveBeenLastCalledWith(destination);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('automatically doubles the rate when the speed control appears', async () => {
@@ -94,32 +177,46 @@ describe('TikTok preview', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('falls back to a single embed on media failure', async () => {
+  it('reports a native video failure immediately', async () => {
     vi.mocked(fetchTikTokPlayback).mockResolvedValue({ videoUrl });
     render(<TikTokPreview {...props} />);
     const video = await getVideo();
     metadata(video, 167);
     fireEvent.error(video);
     expect(document.querySelector('video')).toBeNull();
-    expect(document.querySelectorAll('iframe')).toHaveLength(1);
-    expect(document.querySelector('iframe')?.src).toBe(props.src);
+    expect(screen.getByText('This TikTok is unavailable in the preview.')).toBeTruthy();
+    expect(document.querySelector('iframe')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Double playback speed' })).toBeNull();
   });
 
-  it('falls back when the resolver fails', async () => {
+  it('shows an unavailable message when the resolver fails', async () => {
     vi.mocked(fetchTikTokPlayback).mockRejectedValue(new Error('Unavailable'));
     render(<TikTokPreview {...props} />);
-    await waitFor(() => expect(document.querySelector('iframe')).not.toBeNull());
+    await waitFor(() => expect(screen.getByText('This TikTok is unavailable in the preview.')).toBeTruthy());
     expect(document.querySelector('video')).toBeNull();
+    expect(document.querySelector('iframe')).toBeNull();
   });
 
-  it('falls back if native media never supplies metadata', async () => {
+  it('reports slow media while letting the video continue loading', async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetchTikTokPlayback).mockResolvedValue({ videoUrl });
+    await act(async () => { render(<TikTokPreview {...props} />); });
+    const video = document.querySelector('video')!;
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(screen.getByText('Video is taking longer than expected. Still trying to load it.')).toBeTruthy();
+    fireEvent.loadedData(video);
+    expect(screen.queryByText('Video is taking longer than expected. Still trying to load it.')).toBeNull();
+    expect(document.querySelector('video')).not.toBeNull();
+  });
+
+  it('reports a video that never supplies metadata', async () => {
     vi.useFakeTimers();
     vi.mocked(fetchTikTokPlayback).mockResolvedValue({ videoUrl });
     await act(async () => { render(<TikTokPreview {...props} />); });
     expect(document.querySelector('video')).not.toBeNull();
     await act(async () => { vi.advanceTimersByTime(15_000); });
-    expect(document.querySelector('iframe')).not.toBeNull();
+    expect(screen.getByText('This TikTok is unavailable in the preview.')).toBeTruthy();
+    expect(document.querySelector('iframe')).toBeNull();
   });
 
   it('aborts old requests and ignores their late results', async () => {
@@ -133,7 +230,7 @@ describe('TikTok preview', () => {
     const video = await getVideo();
     await act(async () => { resolveFirst({ videoUrl }); });
     expect(signal.aborted).toBe(true);
-    expect(video.src).toBe(`${videoUrl}?second`);
+    expect(video.getAttribute('src')).toBe(`/bff/tiktok-media?url=${encodeURIComponent(`${videoUrl}?second`)}`);
   });
 
   it('resets speed and duration on a new post', async () => {

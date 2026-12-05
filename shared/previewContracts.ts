@@ -19,6 +19,7 @@ export type {
   OneFootballMatchTeamPreview,
   OneFootballProviderData,
 } from './providerData/oneFootball.js';
+export type { VkProviderData } from './providerData/vk.js';
 export type { OpenGraphProviderData } from './providerData.js';
 
 export interface OpenGraphMetadata {
@@ -29,6 +30,7 @@ export interface OpenGraphMetadata {
   video: string | null;
   siteName: string | null;
   type: string | null;
+  releaseDate?: string | null;
 }
 
 export interface OpenGraphPreview extends OpenGraphMetadata {

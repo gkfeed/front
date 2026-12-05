@@ -5,12 +5,6 @@ import type {
 } from '../../../shared/previewContracts';
 import { requestBffJson } from './bffClient';
 
-export type {
-  LiquipediaMatchPreview,
-  LiquipediaMatchResult,
-  LiquipediaMatchTeam,
-} from '../../../shared/previewContracts';
-
 export async function getLiquipediaMatchPreview(
   url: string,
   signal?: AbortSignal,

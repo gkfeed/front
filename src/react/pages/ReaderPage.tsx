@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import '../../styles/reader.css';
 import { ReaderReview } from '../components/ReaderReview';
+import { ReaderProviderPreloader } from '../components/ReaderProviderPreloader';
 import { ReaderScroll } from '../components/ReaderScroll';
 import { ReaderFullscreenButton } from '../components/ReaderFullscreenButton';
 import {
@@ -13,12 +15,16 @@ export function ReaderPage() {
   const { t } = useTranslation();
   const {
     items,
+    sources,
     currentItem,
+    currentFeedScore,
     isLoading,
     isItemPending,
     loadFailed,
     failedDeletions,
     remainingCount,
+    activeReviewIds,
+    hasKeptItems,
     keepItem,
     deleteItem,
     recoverDeletion,
@@ -31,8 +37,16 @@ export function ReaderPage() {
     loadErrorMessage,
   } = useReaderPageModel(t);
 
+  // React development performance tracks serialize changed props. Never pass
+  // the full feed (including base64 bodies) across this preloading boundary.
+  const upcomingProviders = useMemo(() => activeReviewIds.slice(1, 4).flatMap((id) => {
+    const item = items.find((candidate) => candidate.id === id);
+    return item ? [{ id: item.id, link: item.link, title: item.title }] : [];
+  }), [activeReviewIds, items]);
+
   return (
     <>
+      <ReaderProviderPreloader enabled={mode === 'review'} upcoming={upcomingProviders} />
       <div className="reader__fullscreen-toolbar">
         <ReaderFullscreenButton enableKeyboardShortcut />
       </div>
@@ -54,7 +68,7 @@ export function ReaderPage() {
             <button type="button" className="ui-button--secondary" onClick={retryLoad}>{t('live.tryAgain')}</button>
           </div>
         ) : null}
-        {hasLoadedContent && items.length === 0 ? (
+        {hasLoadedContent && items.length === 0 && !(mode === 'review' && currentItem) ? (
           <div className="reader__state">
             <span className="reader__done-mark" aria-hidden="true">✓</span>
             <h2>{t('reader.caughtUp')}</h2>
@@ -66,7 +80,10 @@ export function ReaderPage() {
           <ReaderReview
             key={currentItem.id}
             item={currentItem}
+            feedScore={currentFeedScore}
+            sourceTitle={sources.find((source) => source.id === currentItem.feedId)?.title}
             remainingCount={remainingCount}
+            hasKeptItems={hasKeptItems}
             isDeleting={isItemPending(currentItem.id)}
             reviewPanelRef={reviewPanelRef}
             onKeep={keepItem}
@@ -80,9 +97,11 @@ export function ReaderPage() {
             <h2>{t('reader.reviewedEverything')}</h2>
             <p>{t('reader.switchToScroll')}</p>
             <div className="reader__state-actions">
-              <button type="button" className="reader__reset" aria-label={t('reader.resetKeptItems')} onClick={resetReview}>
-                {t('reader.reset')}
-              </button>
+              {hasKeptItems ? (
+                <button type="button" className="reader__reset" aria-label={t('reader.resetKeptItems')} onClick={resetReview}>
+                  {t('reader.reset')}
+                </button>
+              ) : null}
               <button type="button" className="ui-button--secondary" onClick={retryLoad}>
                 {t('reader.checkAgain')}
               </button>
@@ -90,7 +109,7 @@ export function ReaderPage() {
           </div>
         ) : null}
         {mode === 'scroll' && hasLoadedContent && items.length > 0 ? (
-          <ReaderScroll key={itemOrder} items={items} />
+          <ReaderScroll key={itemOrder} items={items} sources={sources} />
         ) : null}
       </section>
     </>

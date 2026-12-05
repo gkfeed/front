@@ -1,4 +1,4 @@
-import { isLiveballMatchUrl } from '../../../shared/urlRules';
+import { isInstagramMediaUrl } from '../../../shared/urlRules';
 import type { FeedItem } from '../types';
 import type {
   NsfwMode,
@@ -13,10 +13,10 @@ import type {
   FeedItemPreview,
   FeedItemProviderViewModel,
 } from './feedItemPreviewTypes';
-import { isRedditUrl, isRezkaUrl } from './feedItemUrls';
-import { isInstagramMediaUrl } from './instagramPreview';
 import { isNsfwLink } from './nsfw';
 import { getTikTokEmbedPreview } from './tiktokPreview';
+import { filterRemotePreviewForProvider } from './remotePreview';
+import { getRedditStatus } from '../../../shared/providerData/reddit';
 
 export type FeedItemRemotePreviewRequest = {
   source: Exclude<RemotePreviewSource, 'none'>;
@@ -48,6 +48,7 @@ export function resolveFeedItemPreviewPolicy({
   remotePreview: RemotePreview;
   previewFailures: number;
 }): FeedItemPreviewPolicy {
+  remotePreview = filterRemotePreviewForProvider(remotePreview, providerView.provider);
   const loading = getFeedItemProviderLoadingRules(providerView.provider);
   const isNsfw = isNsfwLink(item.link);
   const shouldBlurNsfw = isNsfw && nsfwMode === 'blur';
@@ -99,13 +100,14 @@ function shouldRequestRemotePreview(
     : null;
 
   return !shouldHideNsfw
-    && ((url && isLiveballMatchUrl(url))
-      || isRedditUrl(url)
+    && (providerView.provider === 'reddit'
+      || providerView.provider === 'liveball'
       || providerView.provider === 'vk'
-      || isRezkaUrl(url)
+      || providerView.provider === 'rezka'
       || (providerView.provider === 'instagram' && Boolean(url && isInstagramMediaUrl(url)))
       || providerView.provider === 'sasflix'
       || providerView.provider === 'onefootball'
+      || providerView.provider === 'youtube'
       || !(localPreview?.src && (!usesVkDescription || feedDescription)));
 }
 
@@ -121,18 +123,26 @@ function selectPreview(
 } {
   const { localPreview } = providerView;
   const localPreviewSource = localPreview?.src;
-  const isRezka = isRezkaUrl(providerView.url);
-  const isReddit = isRedditUrl(providerView.url);
+  const isRezka = providerView.provider === 'rezka';
+  const isReddit = providerView.provider === 'reddit';
+  if (isReddit && getRedditStatus(remotePreview.openGraphPreview?.providerData) === 'deleted') {
+    return { preview: null, remoteItemPreview: null, tiktokEmbedPreview: null };
+  }
   const isVk = providerView.provider === 'vk';
-  const loadedRemotePreview = getRemoteFeedItemPreview(remotePreview.openGraphPreview, item.title);
+  const loadedRemotePreview = getRemoteFeedItemPreview(remotePreview.openGraphPreview, item.title, providerView.provider);
   const instagramVideoPreview = providerView.provider === 'instagram'
     && remotePreview.openGraphPreview?.type === 'video'
     ? loadedRemotePreview
     : null;
-  const prefersRemotePreview = isRezka || isVk;
+  const prefersRemotePreview = isRezka || isVk || isReddit;
   const remoteItemPreview = prefersRemotePreview && loadedRemotePreview && localPreviewSource
+    && !isReddit
     ? { ...loadedRemotePreview, fallbackSrc: localPreviewSource }
     : loadedRemotePreview;
+  if (isVk && remoteItemPreview && remoteItemPreview.type === undefined
+    && !remoteItemPreview.imageUrls && localPreview?.imageUrls) {
+    remoteItemPreview.imageUrls = [remoteItemPreview.src, ...localPreview.imageUrls.slice(1)];
+  }
   const tiktokEmbedPreview = previewMode === 'tiktok-embed'
     ? getTikTokEmbedPreview(item)
     : null;
@@ -142,9 +152,7 @@ function selectPreview(
       ? instagramVideoPreview
       : prefersRemotePreview
         ? remoteItemPreview ?? localPreview
-        : isReddit && remoteItemPreview?.type === 'video'
-          ? remoteItemPreview
-          : localPreview ?? remoteItemPreview;
+        : localPreview ?? remoteItemPreview;
 
   return { preview, remoteItemPreview, tiktokEmbedPreview };
 }

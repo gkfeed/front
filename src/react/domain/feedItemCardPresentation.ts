@@ -3,7 +3,6 @@ import {
   getFeedItemProviderLoadingRules,
 } from './feedItemProviderPresentation';
 import { resolveFeedItemPreviewPolicy } from './feedItemPreviewPolicy';
-import { isRedditUrl } from './feedItemUrls';
 import type {
   FeedItemPreview,
   FeedItemProviderViewModel,
@@ -16,14 +15,13 @@ import type {
   RemotePreview,
 } from './feedItemCardContracts';
 import type { FeedItem } from '../types';
+import { EPIC_STORE_ORIGIN } from '../../../shared/feedTypes';
 import { getHltvSnapshot } from '../../../shared/providerData/hltv';
 import { getOneFootballSnapshot } from '../../../shared/providerData/oneFootball';
+import { getVkStatus } from '../../../shared/providerData/vk';
+import { filterRemotePreviewForProvider } from './remotePreview';
 
 export type { FeedItemCardPresentation } from './feedItemCardContracts';
-
-export type {
-  FeedItemCardImagePreview,
-} from './feedItemCardContracts';
 
 export function buildFeedItemCardPresentation({
   item,
@@ -38,6 +36,7 @@ export function buildFeedItemCardPresentation({
   remotePreview: RemotePreview;
   previewFailures: number;
 }): FeedItemCardPresentation {
+  remotePreview = filterRemotePreviewForProvider(remotePreview, providerView.provider);
   const previewPolicy = resolveFeedItemPreviewPolicy({
     item,
     providerView,
@@ -87,9 +86,16 @@ function resolveMetadata({
   const loading = getFeedItemProviderLoadingRules(provider);
   const isHltv = loading.metadata === 'hltv';
   const hltvSnapshot = getHltvSnapshot(remotePreview.openGraphPreview?.providerData);
-  const description = loading.description === 'vk'
+  const isEpicGiveaway = providerView.url?.origin === EPIC_STORE_ORIGIN
+    && item.text.startsWith('Free from ');
+  const showsFeedDescription = loading.description === 'vk'
+    || isEpicGiveaway
+    || (provider === 'generic' && providerView.hostname === 'soundcloud.com');
+  const description = showsFeedDescription
     ? getFeedItemDescription(item.text, item.title)
-    : null;
+    : provider === 'rezka'
+      ? remotePreview.openGraphPreview?.description || getFeedItemDescription(item.text, item.title)
+      : null;
   // Prefer parsed match data over HLTV's generated screenshot, which can capture a 404 page.
   const hltvMatchTeams = isHltv && hltvSnapshot?.teams
     ? hltvSnapshot.teams
@@ -102,10 +108,10 @@ function resolveMetadata({
   const oneFootballSnapshot = getOneFootballSnapshot(remotePreview.openGraphPreview?.providerData);
 
   return {
-    ...resolveProviderViewModel(providerView, visiblePreview),
+    ...resolveProviderViewModel(providerView, visiblePreview, isEpicGiveaway),
     imagePreview: resolveImagePreview({
       isHltv,
-      isReddit: isRedditUrl(providerView.url),
+      isReddit: providerView.provider === 'reddit',
       visiblePreview,
       remotePreviewSource: remoteItemPreview?.src,
     }),
@@ -119,21 +125,27 @@ function resolveMetadata({
     hltvSnapshot,
     hltvImageScore,
     oneFootballSnapshot,
+    vkStatus: getVkStatus(remotePreview.openGraphPreview?.providerData),
   };
 }
 
 function resolveProviderViewModel(
   providerView: FeedItemProviderViewModel,
   visiblePreview: FeedItemPreview | null,
+  isEpicGiveaway: boolean,
 ): FeedItemProviderViewModel {
   switch (providerView.provider) {
     case 'generic':
     case 'onefootball':
-      return { ...providerView, simpleImage: isImagePreview(visiblePreview) };
+    case 'reddit':
+    case 'rezka':
+    case 'spotify':
+      return { ...providerView, simpleImage: !isEpicGiveaway && isImagePreview(visiblePreview) };
     case 'instagram':
       return { ...providerView, media: isImagePreview(visiblePreview) ? 'photo' : 'video' };
     case 'hltv':
     case 'liquipedia':
+    case 'liveball':
     case 'matreshka':
     case 'sasflix':
     case 'tiktok':

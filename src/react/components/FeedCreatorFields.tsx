@@ -1,42 +1,42 @@
 import { useTranslation } from 'react-i18next';
 
+import { STEAM_WISHLIST_FEED } from '../../../shared/feedTypes';
 import type {
   FeedCreatorFieldConfig,
+  FeedTypeDetectionStatus,
 } from '../domain/feedCreator';
 import type { FeedInput } from '../types';
 import { FeedTypePicker } from './FeedTypePicker';
 
 export function FeedCreatorFields({
-  id,
-  labelledBy,
   fields,
   feed,
-  urlHintKey,
   submitted,
   isSaving,
+  detectionStatus,
   isFeedFieldValid,
   updateFeed,
 }: {
-  id: string;
-  labelledBy: string;
   fields: readonly FeedCreatorFieldConfig[];
   feed: FeedInput;
-  urlHintKey?: string;
   submitted: boolean;
   isSaving: boolean;
+  detectionStatus: FeedTypeDetectionStatus;
   isFeedFieldValid: (field: keyof FeedInput) => boolean;
   updateFeed: (field: keyof FeedInput, value: string) => void;
 }) {
   return (
-    <div id={id} className="creator__fields" role="tabpanel" aria-labelledby={labelledBy}>
+    <div className="creator__fields">
       {fields.map((field) => (
         <FeedCreatorField
           {...field}
           key={field.id}
+          errorKey={field.id === 'url' && feed.type === 'soundcloud' ? 'creator.validSoundCloudUrl' : field.errorKey}
           value={feed[field.id]}
-          hintKey={field.id === 'url' ? urlHintKey : undefined}
+          hintKey={field.id === 'url' && feed.type === STEAM_WISHLIST_FEED.type ? 'creator.steamWishlistHint' : undefined}
           invalid={submitted && !isFeedFieldValid(field.id)}
           disabled={isSaving}
+          detectionStatus={detectionStatus}
           onChange={(value) => updateFeed(field.id, value)}
         />
       ))}
@@ -54,12 +54,14 @@ function FeedCreatorField({
   errorKey,
   invalid,
   disabled,
+  detectionStatus,
   onChange,
 }: FeedCreatorFieldConfig & {
   value: string;
   hintKey?: string;
   invalid: boolean;
   disabled: boolean;
+  detectionStatus: FeedTypeDetectionStatus;
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
@@ -80,6 +82,7 @@ function FeedCreatorField({
             errorId={errorId}
             onChange={onChange}
           />
+          <FeedTypeDetectionMessage status={detectionStatus} />
         </>
       ) : (
         <>
@@ -104,5 +107,23 @@ function FeedCreatorField({
       {hintKey ? <p id={hintId} className="field__hint">{t(hintKey)}</p> : null}
       {invalid ? <p id={errorId} className="field__error" role="alert">{t(errorKey)}</p> : null}
     </div>
+  );
+}
+
+function FeedTypeDetectionMessage({ status }: { status: FeedTypeDetectionStatus }) {
+  const { t } = useTranslation();
+  if (status.state === 'idle') return null;
+
+  const message = status.state === 'detecting'
+    ? t('creator.detectingType')
+    : status.state === 'success'
+    ? t('creator.typeDetected', { confidence: Math.round(status.confidence * 100) })
+    : status.state === 'uncertain'
+      ? t('creator.typeUncertain')
+      : t('creator.typeDetectionError');
+  return (
+    <p className={`creator__detection creator__detection--${status.state}`} role="status">
+      {message}
+    </p>
   );
 }

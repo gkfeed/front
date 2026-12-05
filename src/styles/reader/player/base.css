@@ -34,6 +34,45 @@
   border-radius: 0;
 }
 
+.reader-card--player:has(.reader-card__preview-progress) {
+  border-color: color-mix(in oklch, var(--color-accent) 55%, var(--color-card-border));
+}
+
+.reader-card--player:has(.reader-card__preview-progress) .reader-card__copy {
+  background: color-mix(in oklch, var(--color-accent) 20%, var(--color-card));
+}
+
+.reader-card__preview-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 8px;
+  background: rgb(255 255 255 / 35%);
+  box-shadow: 0 -1px 6px rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
+
+.reader-card__preview-progress-fill {
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.reader-card__preview-progress-label {
+  position: absolute;
+  bottom: 20px;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 82%);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
 .reader-card__player-shell {
   min-width: 0;
 }
@@ -56,6 +95,7 @@
 
 :is(
   .reader-card__resume-toggle,
+  .reader-card__timecodes-toggle,
   .reader-card__comments-toggle,
   .reader-card__speed-toggle,
   .reader-card__theater-toggle
@@ -90,6 +130,7 @@
 
 :is(
   .reader-card__resume-toggle,
+  .reader-card__timecodes-toggle,
   .reader-card__comments-toggle,
   .reader-card__speed-toggle,
   .reader-card__theater-toggle
@@ -105,6 +146,7 @@
 
 :is(
   .reader-card__resume-toggle,
+  .reader-card__timecodes-toggle,
   .reader-card__comments-toggle,
   .reader-card__speed-toggle,
   .reader-card__theater-toggle

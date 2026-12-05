@@ -5,9 +5,11 @@ import type { FeedCreatorSaveStatus } from './feedCreatorTypes';
 export function FeedCreatorActions({
   saveStatus,
   isSaving,
+  showSubmit,
 }: {
   saveStatus: FeedCreatorSaveStatus;
   isSaving: boolean;
+  showSubmit: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -20,9 +22,11 @@ export function FeedCreatorActions({
       >
         {getStatusMessage(saveStatus, t)}
       </span>
-      <button className="ui-primary-button creator__submit" type="submit" disabled={isSaving}>
-        {isSaving ? t('creator.savingButton') : t('creator.addButton')}
-      </button>
+      {showSubmit && (
+        <button className="ui-primary-button creator__submit" type="submit" disabled={isSaving}>
+          {isSaving ? t('creator.savingButton') : t('creator.addButton')}
+        </button>
+      )}
     </div>
   );
 }

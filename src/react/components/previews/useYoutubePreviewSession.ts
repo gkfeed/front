@@ -9,7 +9,7 @@ export function useYoutubePreviewSession(videoId: string) {
   const [isTheaterOpen, setIsTheaterOpen] = useState(false);
   const [isDoubleSpeed, setIsDoubleSpeed] = useState(true);
   const [resumeProgress, setResumeProgress] = useState(() => readYoutubeProgress(videoId));
-  const [isPlaying, setIsPlaying] = useState(() => resumeProgress === null);
+  const [isPlaying, setIsPlaying] = useState(true);
   const isPlayingRef = useRef(isPlaying);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
@@ -21,9 +21,8 @@ export function useYoutubePreviewSession(videoId: string) {
     setIsDoubleSpeed(true);
     const nextResumeProgress = readYoutubeProgress(videoId);
     setResumeProgress(nextResumeProgress);
-    const nextIsPlaying = nextResumeProgress === null;
-    isPlayingRef.current = nextIsPlaying;
-    setIsPlaying(nextIsPlaying);
+    isPlayingRef.current = true;
+    setIsPlaying(true);
   }, [videoId]);
 
   const handleTheaterChange = useCallback((isOpen: boolean) => {
@@ -35,6 +34,9 @@ export function useYoutubePreviewSession(videoId: string) {
   }, []);
   const handleTheaterKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key !== ' ' && event.code !== 'Space') return false;
+    const target = event.target instanceof Element ? event.target : document.activeElement;
+    if (target?.closest('a[href], button, input, select, textarea, [role="button"], [role="textbox"]')
+      || (target instanceof HTMLElement && target.isContentEditable)) return false;
     const iframe = playerRef.current?.querySelector<HTMLIFrameElement>('iframe') ?? null;
     if (document.activeElement === iframe) return false;
     event.preventDefault();
@@ -56,6 +58,7 @@ export function useYoutubePreviewSession(videoId: string) {
     isPlayerOpen,
     isTheaterOpen,
     isDoubleSpeed,
+    resumeProgress,
     resumePosition: resumeProgress?.position ?? null,
     triggerRef,
     playerRef,
