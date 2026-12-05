@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { getPreview, item } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
@@ -9,6 +9,48 @@ import { TwitchPreview } from './previews/TwitchPreview';
 import { applyTheme } from '../theme';
 
 describe('FeedItemCard Twitch player', () => {
+  it('keeps the previous thumbnail after a failed refresh and retries when the tab is visible', () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const onPreviewError = vi.fn();
+    try {
+      const { unmount } = render(<TwitchPreview
+        channel="some_channel"
+        preview={{
+          src: 'https://static-cdn.jtvnw.net/previews-ttv/live_user_some_channel-1920x1080.jpg',
+          alt: 'Stream preview',
+        }}
+        onPreviewError={onPreviewError}
+      />);
+
+      const image = screen.getByRole<HTMLImageElement>('img', { name: 'Stream preview' });
+      const initialSrc = image.src;
+      fireEvent.load(image);
+      act(() => { vi.advanceTimersByTime(5 * 60_000 - 1); });
+      expect(image.src).toBe(initialSrc);
+      act(() => { vi.advanceTimersByTime(1); });
+      const failedSrc = image.src;
+      expect(failedSrc).not.toBe(initialSrc);
+      fireEvent.error(image);
+      expect(image.src).toBe(initialSrc);
+      expect(onPreviewError).not.toHaveBeenCalled();
+
+      visibility.mockReturnValue('hidden');
+      fireEvent(document, new Event('visibilitychange'));
+      act(() => { vi.advanceTimersByTime(5 * 60_000); });
+      expect(image.src).toBe(initialSrc);
+
+      visibility.mockReturnValue('visible');
+      fireEvent(document, new Event('visibilitychange'));
+      expect(image.src).not.toBe(initialSrc);
+      expect(image.src).not.toBe(failedSrc);
+      unmount();
+    } finally {
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('shows the channel separately from the stream title and highlights mentions and commands', async () => {
     render(<FeedItemCard item={{
       ...item,
