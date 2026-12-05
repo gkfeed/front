@@ -87,6 +87,17 @@ const en = {
     decreasePriority: 'Decrease priority for feed #{{feedId}}',
   },
   creator: {
+    mode: {
+      label: 'How to add a feed',
+      preset: 'Ready-to-add feed',
+      url: 'By URL',
+    },
+    presets: {
+      heading: 'Ready-to-add feeds',
+      epicFreeGames: { name: 'Epic Games Store', description: 'Free games', title: 'Epic Games Store free games' },
+      liveball: { name: 'Liveball', description: 'Featured football match', title: 'Liveball' },
+      shikiOngoing: { name: 'Shiki', description: 'Ongoing anime', title: 'Shiki ongoing' },
+    },
     title: 'Title',
     type: 'Type',
     url: 'URL',

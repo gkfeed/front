@@ -1,6 +1,9 @@
 import type { FeedInput } from '../types';
+import { EPIC_FREE_GAMES_FEED, EPIC_STORE_ORIGIN } from '../../../shared/feedTypes';
 import { normalizeHostname } from '../../../shared/urlRules';
 import { parseYoutubeChannelUrl, permanentYoutubeChannelUrl } from '../../../shared/youtubeChannel';
+import { parseUrl } from './feedItemUrls';
+import { LIVEBALL_FEED } from './feedSubscriptionPresets';
 
 export type FeedCreatorMode = 'lazy' | 'extended';
 
@@ -64,11 +67,20 @@ export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boole
   return isValidFeedUrl(value);
 }
 
+export function getEpicFreeGamesFeed(value: string) {
+  const url = parseUrl(value);
+  if (url?.origin !== EPIC_STORE_ORIGIN || url.username || url.password) return null;
+
+  const canonicalUrl = url.origin + url.pathname.replace(/\/$/, '');
+  return canonicalUrl === EPIC_FREE_GAMES_FEED.url ? EPIC_FREE_GAMES_FEED : null;
+}
+
 export function trimFeed(feed: FeedInput): FeedInput {
+  const type = feed.type.trim();
   return {
     title: feed.title.trim(),
-    type: feed.type.trim(),
-    url: feed.url.trim(),
+    type,
+    url: type === EPIC_FREE_GAMES_FEED.type ? EPIC_FREE_GAMES_FEED.url : feed.url.trim(),
   };
 }
 
@@ -94,7 +106,7 @@ export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type
       && normalizeHostname(parsed.hostname) === 'liveball.sx'
       && !parsed.username && !parsed.password && !parsed.port
       && parsed.pathname === '/') {
-      return { type: 'liveball', url: 'https://liveball.sx/' };
+      return { type: LIVEBALL_FEED.type, url: LIVEBALL_FEED.url };
     }
   } catch {
     return null;

@@ -15,6 +15,86 @@ test.beforeEach(async ({ page }) => {
   await mockSession(page);
 });
 
+const presets = [
+  { title: 'Epic Games Store free games', type: 'epic:freegames', url: 'https://store.epicgames.com/en-US/free-games' },
+  { title: 'Liveball', type: 'liveball', url: 'https://liveball.sx/' },
+  { title: 'Shiki ongoing', type: 'shiki:ongoing', url: 'https://shikimori.one/' },
+];
+
+for (const preset of presets) {
+  test(`fills and saves the ${preset.title} preset without a typed URL`, async ({ page }) => {
+    const saved: unknown[] = [];
+    const lookups: string[] = [];
+    await page.route(/\/bff\/(feed-type|open-graph)\?/, (route) => {
+      lookups.push(route.request().url());
+      return route.fulfill({ status: 503 });
+    });
+    await page.route('**/api/v1/add', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      saved.push(route.request().postDataJSON());
+      await route.fulfill({ status: 201, body: '' });
+    });
+    await page.clock.install();
+    await page.goto('/create');
+
+    const url = page.getByLabel('URL', { exact: true });
+    await expect(url).toHaveCount(0);
+    const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
+    await shortcuts.getByRole('button', { name: preset.title, exact: true }).press('Enter');
+    await expect(url).toHaveValue(preset.url);
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue(preset.title);
+    await expect(page.getByRole('button', { name: `Type ${preset.title}`, exact: true })).toBeVisible();
+    await page.clock.runFor(600);
+    expect(lookups).toEqual([]);
+    expect(saved).toEqual([]);
+
+    await page.getByRole('button', { name: 'Add feed' }).click();
+    await expect(page.getByText('Feed source saved.')).toBeVisible();
+    await expect(url).toHaveCount(0);
+    expect(saved).toEqual([preset]);
+  });
+}
+
+test('switches presets and resumes URL detection after replacing the preset link', async ({ page }) => {
+  await page.goto('/create');
+  const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
+  await shortcuts.getByRole('button', { name: 'Liveball' }).click();
+  await shortcuts.getByRole('button', { name: 'Shiki ongoing' }).press('Space');
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Shiki ongoing');
+  await expect(page.getByLabel('URL', { exact: true })).toHaveValue('https://shikimori.one/');
+
+  const url = 'https://www.youtube.com/@sendependa_dio_games';
+  await page.getByLabel('URL', { exact: true }).fill(url);
+  await expect(page.getByRole('button', { name: 'Type YouTube' })).toBeVisible();
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Channel title');
+});
+
+test('switches modes with the keyboard and keeps each draft', async ({ page }) => {
+  await page.goto('/create');
+  const readyToAdd = page.getByRole('radio', { name: 'Ready-to-add feed' });
+  const byUrl = page.getByRole('radio', { name: 'By URL' });
+  const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
+  const url = page.getByLabel('URL', { exact: true });
+  await expect(readyToAdd).toBeChecked();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
+
+  await shortcuts.getByRole('button', { name: 'Liveball' }).click();
+  await readyToAdd.press('ArrowRight');
+  await expect(byUrl).toBeChecked();
+  await expect(shortcuts).toHaveCount(0);
+  await expect(url).toBeEmpty();
+  const manualUrl = 'https://www.youtube.com/@sendependa_dio_games';
+  await url.fill(manualUrl);
+  await expect(page.getByRole('button', { name: 'Type YouTube' })).toBeVisible();
+
+  await byUrl.press('ArrowLeft');
+  await expect(url).toHaveValue('https://liveball.sx/');
+  await expect(shortcuts.getByRole('button', { name: 'Liveball' })).toHaveAttribute('aria-pressed', 'true');
+  await readyToAdd.press('ArrowRight');
+  await expect(url).toHaveValue(manualUrl);
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Channel title');
+});
+
 for (const tab of ['videos', 'shorts', 'streams']) {
   test(`saves a YouTube handle as a permanent channel URL with /${tab}`, async ({ page }) => {
     const saved: unknown[] = [];
@@ -28,6 +108,7 @@ for (const tab of ['videos', 'shorts', 'streams']) {
       await route.fulfill({ json: { channelId: ID, url: `https://www.youtube.com/channel/${ID}/${tab}` } });
     });
     await page.goto('/create');
+    await page.getByText('By URL', { exact: true }).click();
     await page.getByLabel('URL', { exact: true }).fill(`https://www.youtube.com/@sendependa_dio_games/${tab}`);
     await expect(page.getByRole('button', { name: 'Type YouTube' })).toBeVisible();
     await page.getByLabel('Title', { exact: true }).fill('My games');
@@ -49,6 +130,7 @@ test('keeps the form after failed resolution and saves a corrected permanent URL
     await route.fulfill({ status: 502, json: { error: { code: 'upstream_error', message: 'The remote page returned HTTP 404' } } });
   });
   await page.goto('/create');
+  await page.getByText('By URL', { exact: true }).click();
   const input = 'https://www.youtube.com/@sendependa_dio/videos';
   await page.getByLabel('URL', { exact: true }).fill(input);
   await expect(page.getByRole('button', { name: 'Type YouTube' })).toBeVisible();
@@ -83,6 +165,7 @@ test('detects a SoundCloud tracks URL and saves it without calling the remote de
   });
 
   await page.goto('/create');
+  await page.getByText('By URL', { exact: true }).click();
   await page.getByLabel('URL', { exact: true }).fill(url);
   await expect(page.getByRole('button', { name: 'Type SoundCloud' })).toBeVisible();
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('vgetnyl');

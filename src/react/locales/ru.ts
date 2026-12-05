@@ -95,6 +95,17 @@ const ru = {
     decreasePriority: 'Понизить приоритет фида #{{feedId}}',
   },
   creator: {
+    mode: {
+      label: 'Способ добавления ленты',
+      preset: 'Готовая лента',
+      url: 'По ссылке',
+    },
+    presets: {
+      heading: 'Готовые ленты',
+      epicFreeGames: { name: 'Epic Games Store', description: 'Бесплатные игры', title: 'Бесплатные игры Epic Games Store' },
+      liveball: { name: 'Liveball', description: 'Главный футбольный матч', title: 'Liveball' },
+      shikiOngoing: { name: 'Шикимори', description: 'Онгоинги аниме', title: 'Онгоинги Шикимори' },
+    },
     title: 'Название',
     type: 'Тип',
     url: 'URL',

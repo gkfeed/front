@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   EMPTY_FEED,
+  getEpicFreeGamesFeed,
   getFeedCreatorFields,
   inferFeedTitleFromUrl,
   inferInstagramFeedTitleFromUrl,
@@ -105,5 +106,12 @@ describe('feed creator domain', () => {
   it('does not treat Instagram content and reserved paths as profile usernames', () => {
     expect(inferInstagramFeedTitleFromUrl('https://www.instagram.com/reel/ABC123/')).toBeNull();
     expect(inferInstagramFeedTitleFromUrl('https://www.instagram.com/explore/')).toBeNull();
+  });
+
+  it('only recognizes the US free games page on the Epic Games Store', () => {
+    expect(getEpicFreeGamesFeed('https://store.epicgames.com/en-US/free-games')?.type).toBe('epic:freegames');
+    expect(getEpicFreeGamesFeed('https://store.epicgames.com/en-US/p/example-game')).toBeNull();
+    expect(getEpicFreeGamesFeed('https://store.epicgames.com/de/free-games')).toBeNull();
+    expect(getEpicFreeGamesFeed('https://store.epicgames.com.example.com/en-US/free-games')).toBeNull();
   });
 });

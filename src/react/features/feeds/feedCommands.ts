@@ -1,5 +1,6 @@
 import type { SessionUser, FeedInput } from '../../types';
 import {
+  getEpicFreeGamesFeed,
   getSoundCloudProfileName,
   inferFeedSourceFromLazyUrl,
   inferFeedTitleFromUrl,
@@ -9,6 +10,7 @@ import {
   trimFeed,
   type FeedCreatorMode,
 } from '../../domain/feedCreator';
+import { LIVEBALL_FEED } from '../../domain/feedSubscriptionPresets';
 import type { FeedCommandPort, FeedMetadataPort, FeedQueryPort } from '../featurePorts';
 import type { FeedTypeSuggestion } from '../../../../shared/feedTypeSuggestion';
 import { parseYoutubeChannelUrl, permanentYoutubeChannelUrl } from '../../../../shared/youtubeChannel';
@@ -80,14 +82,20 @@ export function createFeedCommandUseCases(
       return;
     }
 
+    const epicFeed = getEpicFreeGamesFeed(normalizedFeed.url);
+    if (epicFeed) {
+      await port.createFeed(epicFeed, user);
+      return;
+    }
+
     const inferredSource = inferFeedSourceFromLazyUrl(normalizedFeed.url);
     if (!inferredSource) {
       await port.createFeedFromUrl({ url: normalizeLazyFeedUrl(normalizedFeed.url) }, user);
       return;
     }
 
-    if (inferredSource.type === 'liveball') {
-      await port.createFeed({ ...inferredSource, title: 'Liveball' }, user);
+    if (inferredSource.type === LIVEBALL_FEED.type) {
+      await port.createFeed(LIVEBALL_FEED, user);
       return;
     }
 

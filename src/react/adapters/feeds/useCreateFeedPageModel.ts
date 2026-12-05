@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { EPIC_FREE_GAMES_FEED } from '../../../../shared/feedTypes';
 import {
   EMPTY_FEED,
+  getEpicFreeGamesFeed,
   getFeedCreatorFields,
   isFeedFieldValid,
   isValidFeedUrl,
@@ -18,22 +20,48 @@ export function useCreateFeedPageModel() {
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
+  const [hasChosenPreset, setHasChosenPreset] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saveStatus, setSaveStatus] = useState<FeedCreatorSaveStatus>('idle');
   const [detectionStatus, setDetectionStatus] = useState<FeedTypeDetectionStatus>({ state: 'idle' });
   const generatedTitle = useRef<string | null>(null);
   const manualTypeUrl = useRef<string | null>(null);
+  const appliedPreset = useRef<FeedInput | null>(null);
   const latestUrl = useRef(feed.url.trim());
   const isSaving = saveStatus === 'saving';
   const fields = getFeedCreatorFields('extended');
   const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
 
+  function applyPreset(preset: FeedInput, title = preset.title) {
+    setHasChosenPreset(true);
+    setSaveStatus('idle');
+    setDetectionStatus({ state: 'idle' });
+    appliedPreset.current = preset;
+    generatedTitle.current = title === preset.title ? title : null;
+    latestUrl.current = preset.url;
+    manualTypeUrl.current = preset.url;
+    setFeed({ ...preset, title });
+  }
+
   function updateFeed(field: keyof FeedInput, value: string) {
+    const preset = field === 'url'
+      ? getEpicFreeGamesFeed(value)
+      : field === 'type' && value === EPIC_FREE_GAMES_FEED.type ? EPIC_FREE_GAMES_FEED : null;
+    if (preset) {
+      const needsTitle = !feed.title.trim() || feed.title === generatedTitle.current;
+      applyPreset(preset, needsTitle ? preset.title : feed.title);
+      return;
+    }
+
+    setSaveStatus('idle');
+    if (field === 'url' || field === 'type') setDetectionStatus({ state: 'idle' });
+    const previousPreset = appliedPreset.current;
     if (field === 'title') generatedTitle.current = null;
     if (field === 'type') manualTypeUrl.current = latestUrl.current;
     if (field === 'url') {
       latestUrl.current = value.trim();
       manualTypeUrl.current = null;
+      appliedPreset.current = null;
     }
     const clearGeneratedTitle = field === 'url'
       && generatedTitle.current !== null
@@ -42,37 +70,40 @@ export function useCreateFeedPageModel() {
     setFeed((current) => ({
       ...current,
       [field]: value,
+      ...(field === 'url' && current.type === previousPreset?.type ? { type: EMPTY_FEED.type } : {}),
       ...(clearGeneratedTitle ? { title: '' } : {}),
     }));
-    setSaveStatus('idle');
-    if (field === 'url' || field === 'type') setDetectionStatus({ state: 'idle' });
   }
 
   useEffect(() => {
     const url = feed.url.trim();
-    if (!isValidFeedUrl(url)) return;
+    if (!isValidFeedUrl(url) || appliedPreset.current?.url === url) return;
     const controller = new AbortController();
     const title = feed.title.trim();
+    const canApplySuggestion = () => !controller.signal.aborted
+      && latestUrl.current === url
+      && appliedPreset.current?.url !== url;
     const timeoutId = window.setTimeout(() => {
+      if (!canApplySuggestion()) return;
       if (manualTypeUrl.current !== url) {
         setDetectionStatus({ state: 'detecting' });
         void feeds.suggestFeedType(url, title, controller.signal).then((suggestion) => {
-          if (controller.signal.aborted || latestUrl.current !== url || manualTypeUrl.current === url) return;
-          if (suggestion.confidence < 0.35) {
+          if (!canApplySuggestion() || manualTypeUrl.current === url) return;
+          if (suggestion.confidence < 0.35 || suggestion.type === EPIC_FREE_GAMES_FEED.type) {
             setDetectionStatus({ state: 'uncertain' });
             return;
           }
           setFeed((current) => ({ ...current, type: suggestion.type }));
           setDetectionStatus({ state: 'success', confidence: suggestion.confidence });
         }).catch(() => {
-          if (!controller.signal.aborted && latestUrl.current === url && manualTypeUrl.current !== url) {
+          if (canApplySuggestion() && manualTypeUrl.current !== url) {
             setDetectionStatus({ state: 'error' });
           }
         });
       }
 
       void feeds.suggestFeedTitle(url, controller.signal).then((suggestedTitle) => {
-        if (!suggestedTitle || controller.signal.aborted || latestUrl.current !== url) return;
+        if (!suggestedTitle || !canApplySuggestion()) return;
         setFeed((current) => {
           if (current.title.trim() && current.title !== generatedTitle.current) return current;
           generatedTitle.current = suggestedTitle;
@@ -97,6 +128,8 @@ export function useCreateFeedPageModel() {
     try {
       await feeds.saveFeed(feed, 'extended', user);
       setFeed(EMPTY_FEED);
+      setHasChosenPreset(false);
+      appliedPreset.current = null;
       generatedTitle.current = null;
       manualTypeUrl.current = null;
       latestUrl.current = '';
@@ -109,12 +142,14 @@ export function useCreateFeedPageModel() {
 
   return {
     feed,
+    hasChosenPreset,
     fields,
     submitted,
     saveStatus,
     detectionStatus,
     isSaving,
     isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(feed, field),
+    applyPreset,
     updateFeed,
     submitFeed,
   };

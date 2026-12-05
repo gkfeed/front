@@ -15,6 +15,7 @@ import type {
   RemotePreview,
 } from './feedItemCardContracts';
 import type { FeedItem } from '../types';
+import { EPIC_STORE_ORIGIN } from '../../../shared/feedTypes';
 import { getHltvSnapshot } from '../../../shared/providerData/hltv';
 import { getOneFootballSnapshot } from '../../../shared/providerData/oneFootball';
 import { getVkStatus } from '../../../shared/providerData/vk';
@@ -85,7 +86,10 @@ function resolveMetadata({
   const loading = getFeedItemProviderLoadingRules(provider);
   const isHltv = loading.metadata === 'hltv';
   const hltvSnapshot = getHltvSnapshot(remotePreview.openGraphPreview?.providerData);
+  const isEpicGiveaway = providerView.url?.origin === EPIC_STORE_ORIGIN
+    && item.text.startsWith('Free from ');
   const showsFeedDescription = loading.description === 'vk'
+    || isEpicGiveaway
     || (provider === 'generic' && providerView.hostname === 'soundcloud.com');
   const description = showsFeedDescription
     ? getFeedItemDescription(item.text, item.title)
@@ -104,7 +108,7 @@ function resolveMetadata({
   const oneFootballSnapshot = getOneFootballSnapshot(remotePreview.openGraphPreview?.providerData);
 
   return {
-    ...resolveProviderViewModel(providerView, visiblePreview),
+    ...resolveProviderViewModel(providerView, visiblePreview, isEpicGiveaway),
     imagePreview: resolveImagePreview({
       isHltv,
       isReddit: providerView.provider === 'reddit',
@@ -128,6 +132,7 @@ function resolveMetadata({
 function resolveProviderViewModel(
   providerView: FeedItemProviderViewModel,
   visiblePreview: FeedItemPreview | null,
+  isEpicGiveaway: boolean,
 ): FeedItemProviderViewModel {
   switch (providerView.provider) {
     case 'generic':
@@ -135,7 +140,7 @@ function resolveProviderViewModel(
     case 'reddit':
     case 'rezka':
     case 'spotify':
-      return { ...providerView, simpleImage: isImagePreview(visiblePreview) };
+      return { ...providerView, simpleImage: !isEpicGiveaway && isImagePreview(visiblePreview) };
     case 'instagram':
       return { ...providerView, media: isImagePreview(visiblePreview) ? 'photo' : 'video' };
     case 'hltv':
