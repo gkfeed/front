@@ -8,6 +8,7 @@ export type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
 
 export type FeedCreatorModel = {
   feed: FeedInput;
+  hasChosenPreset: boolean;
   fields: readonly FeedCreatorFieldConfig[];
   submitted: boolean;
   saveStatus: FeedCreatorSaveStatus;

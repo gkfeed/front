@@ -16,6 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test('subscribes from the Epic free games URL', async ({ page }) => {
   await page.goto('/create');
+  await page.getByText('By URL', { exact: true }).click();
   await page.getByRole('textbox', { name: 'URL' }).fill(`${feed.url}/?utm_source=share#games`);
   await expect(page.getByRole('button', { name: `Type ${feed.title}` })).toBeVisible();
   await expect(page.getByLabel('Title')).toHaveValue(feed.title);
@@ -30,10 +31,11 @@ test('subscribes from the Epic free games URL', async ({ page }) => {
 
 test('offers the Epic feed in manual creation and displays its type in the feed list', async ({ page }) => {
   await page.goto('/create');
+  await page.getByText('By URL', { exact: true }).click();
   await page.getByLabel('Title').fill('Weekly giveaways');
   await page.getByRole('button', { name: 'Type Web' }).click();
   await page.getByRole('radiogroup', { name: 'Type' }).getByText(feed.title, { exact: true }).click();
-  await expect(page.getByLabel('URL')).toHaveValue(feed.url);
+  await expect(page.getByLabel('URL', { exact: true })).toHaveValue(feed.url);
 
   const [request] = await Promise.all([
     page.waitForRequest((request) => request.url().endsWith('/api/v1/add') && request.method() === 'POST'),

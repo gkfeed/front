@@ -20,6 +20,7 @@ export function useCreateFeedPageModel() {
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
+  const [hasChosenPreset, setHasChosenPreset] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saveStatus, setSaveStatus] = useState<FeedCreatorSaveStatus>('idle');
   const [detectionStatus, setDetectionStatus] = useState<FeedTypeDetectionStatus>({ state: 'idle' });
@@ -32,6 +33,7 @@ export function useCreateFeedPageModel() {
   const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
 
   function applyPreset(preset: FeedInput, title = preset.title) {
+    setHasChosenPreset(true);
     setSaveStatus('idle');
     setDetectionStatus({ state: 'idle' });
     appliedPreset.current = preset;
@@ -126,6 +128,7 @@ export function useCreateFeedPageModel() {
     try {
       await feeds.saveFeed(feed, 'extended', user);
       setFeed(EMPTY_FEED);
+      setHasChosenPreset(false);
       appliedPreset.current = null;
       generatedTitle.current = null;
       manualTypeUrl.current = null;
@@ -139,6 +142,7 @@ export function useCreateFeedPageModel() {
 
   return {
     feed,
+    hasChosenPreset,
     fields,
     submitted,
     saveStatus,

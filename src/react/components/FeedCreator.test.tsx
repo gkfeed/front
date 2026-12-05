@@ -22,6 +22,11 @@ const createLazy = vi.mocked(createFeedFromUrl);
 const getPreview = vi.mocked(getOpenGraphPreview);
 const detectType = vi.mocked(getFeedTypeSuggestion);
 
+function renderByUrl() {
+  render(<AppProviders><CreateFeedPage /></AppProviders>);
+  fireEvent.click(screen.getByRole('radio', { name: 'By URL' }));
+}
+
 beforeEach(() => {
   detectType.mockResolvedValue({ type: 'web', confidence: 1 });
   getPreview.mockResolvedValue(preview(null));
@@ -38,7 +43,7 @@ describe('CreateFeedPage', () => {
     vi.mocked(resolveYoutubeChannel).mockImplementationOnce(() => new Promise((resolve) => {
       finishResolution = resolve;
     }));
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'My games' } });
     fireEvent.change(screen.getByLabelText('URL'), {
       target: { value: 'https://www.youtube.com/@sendependa_dio_games/videos' },
@@ -61,7 +66,7 @@ describe('CreateFeedPage', () => {
 
   it('keeps input and uses the existing save error when resolution fails, then allows retry', async () => {
     vi.mocked(resolveYoutubeChannel).mockRejectedValueOnce(new Error('HTTP 404'));
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
     const input = 'https://www.youtube.com/@sendependa_dio/videos';
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'My games' } });
     fireEvent.change(screen.getByLabelText('URL'), { target: { value: input } });
@@ -84,7 +89,7 @@ describe('CreateFeedPage', () => {
   });
 
   it('shows one full form and saves its title, type, and URL', async () => {
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
 
     expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.getByLabelText('Title')).toBeTruthy();
@@ -123,7 +128,7 @@ describe('CreateFeedPage', () => {
   it('automatically selects the type and fills an empty title from URL metadata', async () => {
     detectType.mockResolvedValueOnce({ type: 'pornhub', confidence: 1 });
     getPreview.mockResolvedValueOnce(preview('Aquari'));
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
 
     fireEvent.change(screen.getByLabelText('URL'), {
       target: { value: 'https://de.pornhub.com/model/aquari' },
@@ -144,7 +149,7 @@ describe('CreateFeedPage', () => {
   });
 
   it('allows selecting and saving Liveball manually', async () => {
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Football' } });
     fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://liveball.sx/' } });
     fireEvent.click(screen.getByRole('button', { name: 'Type Web' }));
@@ -158,7 +163,7 @@ describe('CreateFeedPage', () => {
 
   it('shows Liveball when the detector suggests it', async () => {
     detectType.mockResolvedValueOnce({ type: 'liveball', confidence: 0.9 });
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
     fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://liveball.sx/' } });
     expect(await screen.findByRole('button', { name: 'Type Liveball' })).toBeTruthy();
   });
@@ -170,10 +175,14 @@ describe('CreateFeedPage', () => {
     }));
     render(<AppProviders><CreateFeedPage /></AppProviders>);
     const url = 'https://liveball.sx/';
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: url } });
+    const liveball = screen.getByRole('button', { name: /^Liveball$/ });
+    fireEvent.click(liveball);
+    const urlField = screen.getByLabelText('URL');
+    fireEvent.change(urlField, { target: { value: '' } });
+    fireEvent.change(urlField, { target: { value: url } });
     await vi.waitFor(() => expect(getPreview).toHaveBeenCalledWith(url, expect.any(AbortSignal)));
 
-    fireEvent.click(screen.getByRole('button', { name: /^Liveball$/ }));
+    fireEvent.click(liveball);
     await act(async () => finishPreview(preview('Site title')));
 
     expect(getControlValue(screen.getByLabelText('Title'))).toBe('Liveball');
@@ -181,7 +190,7 @@ describe('CreateFeedPage', () => {
   });
 
   it('lets the user select SoundCloud and requires a profile URL before saving', async () => {
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'synthlove' } });
     const urlField = screen.getByLabelText('URL');
     fireEvent.change(urlField, { target: { value: 'https://soundcloud.com/vgetnyl/ivycraft-tajp-trek' } });
@@ -202,7 +211,7 @@ describe('CreateFeedPage', () => {
   it('does not replace a title entered by the user', async () => {
     detectType.mockResolvedValueOnce({ type: 'twitch', confidence: 0.91 });
     getPreview.mockResolvedValueOnce(preview('Generated channel name'));
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
 
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'My streams' } });
     fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://twitch.tv/gkfeed' } });
@@ -217,7 +226,7 @@ describe('CreateFeedPage', () => {
     detectType.mockImplementationOnce(() => new Promise((resolve) => {
       finishDetection = resolve;
     }));
-    render(<AppProviders><CreateFeedPage /></AppProviders>);
+    renderByUrl();
 
     fireEvent.change(screen.getByLabelText('URL'), {
       target: { value: 'https://example.com/feed.xml' },
