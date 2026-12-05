@@ -94,6 +94,7 @@ const en = {
     },
     presets: {
       heading: 'Ready-to-add feeds',
+      addedLabel: '{{title}}, already added',
       epicFreeGames: { name: 'Epic Games Store', description: 'Free games', title: 'Epic Games Store free games' },
       liveball: { name: 'Liveball', description: 'Featured football match', title: 'Liveball' },
       shikiOngoing: { name: 'Shiki', description: 'Ongoing anime', title: 'Shiki ongoing' },
@@ -112,6 +113,7 @@ const en = {
     typeDetectionError: 'Could not detect the type. Select it manually.',
     saving: 'Saving source...',
     saved: 'Feed source saved.',
+    alreadyAdded: 'Already added',
     saveError: 'Could not save feed source. Try again.',
     savingButton: 'Saving source',
     addButton: 'Add feed',

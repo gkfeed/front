@@ -40,7 +40,9 @@ for (const preset of presets) {
     const url = page.getByLabel('URL', { exact: true });
     await expect(url).toHaveCount(0);
     const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
-    await shortcuts.getByRole('button', { name: preset.title, exact: true }).press('Enter');
+    const shortcut = shortcuts.getByRole('button', { name: preset.title, exact: true });
+    await expect(shortcut).toBeEnabled();
+    await shortcut.press('Enter');
     await expect(url).toHaveValue(preset.url);
     await expect(page.getByLabel('Title', { exact: true })).toHaveValue(preset.title);
     await expect(page.getByRole('button', { name: `Type ${preset.title}`, exact: true })).toBeVisible();
@@ -50,10 +52,50 @@ for (const preset of presets) {
 
     await page.getByRole('button', { name: 'Add feed' }).click();
     await expect(page.getByText('Feed source saved.')).toBeVisible();
+    await expect(shortcuts.getByRole('button', { name: `${preset.title}, already added`, exact: true })).toBeDisabled();
     await expect(url).toHaveCount(0);
     expect(saved).toEqual([preset]);
   });
 }
+
+test('marks existing presets even when their titles or URLs differ', async ({ page }) => {
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [
+    { id: 1, title: 'My matches', type: 'liveball', url: 'https://liveball.sx' },
+    { id: 2, title: 'My anime', type: 'shiki:ongoing', url: 'https://shikimori.io/#ongoing' },
+    { id: 3, title: 'Shop updates', type: 'web', url: presets[0].url },
+  ] }));
+  await page.goto('/create');
+
+  const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
+  await expect(shortcuts.getByRole('button', { name: 'Liveball, already added', exact: true })).toBeDisabled();
+  await expect(shortcuts.getByRole('button', { name: 'Shiki ongoing, already added', exact: true })).toBeDisabled();
+  await expect(shortcuts.getByRole('button', { name: presets[0].title, exact: true })).toBeEnabled();
+  await expect(page.getByLabel('URL', { exact: true })).toHaveCount(0);
+});
+
+test('skips saving a preset added after the page opened', async ({ page }) => {
+  const preset = presets[0];
+  const existing: Array<typeof preset & { id: number }> = [];
+  let submissions = 0;
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: existing }));
+  await page.route('**/api/v1/add', (route) => {
+    submissions += 1;
+    return route.fulfill({ status: 201, body: '' });
+  });
+  await page.goto('/create');
+
+  const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
+  await shortcuts.getByRole('button', { name: preset.title, exact: true }).click();
+  existing.push({ ...preset, id: 1 });
+  await page.getByRole('button', { name: 'Add feed' }).click();
+
+  await expect(shortcuts.getByRole('button', { name: `${preset.title}, already added`, exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Add feed' })).toBeDisabled();
+  await page.getByText('By URL', { exact: true }).click();
+  await page.getByLabel('URL', { exact: true }).fill(preset.url);
+  await expect(page.getByRole('button', { name: 'Add feed' })).toBeDisabled();
+  expect(submissions).toBe(0);
+});
 
 test('switches presets and resumes URL detection after replacing the preset link', async ({ page }) => {
   await page.goto('/create');

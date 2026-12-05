@@ -5,10 +5,12 @@ import type { FeedCreatorSaveStatus } from './feedCreatorTypes';
 export function FeedCreatorActions({
   saveStatus,
   isSaving,
+  isAlreadyAdded,
   showSubmit,
 }: {
   saveStatus: FeedCreatorSaveStatus;
   isSaving: boolean;
+  isAlreadyAdded: boolean;
   showSubmit: boolean;
 }) {
   const { t } = useTranslation();
@@ -20,10 +22,10 @@ export function FeedCreatorActions({
         role={saveStatus === 'error' ? 'alert' : undefined}
         aria-live="polite"
       >
-        {getStatusMessage(saveStatus, t)}
+        {isAlreadyAdded ? t('creator.alreadyAdded') : getStatusMessage(saveStatus, t)}
       </span>
       {showSubmit && (
-        <button className="ui-primary-button creator__submit" type="submit" disabled={isSaving}>
+        <button className="ui-primary-button creator__submit" type="submit" disabled={isSaving || isAlreadyAdded}>
           {isSaving ? t('creator.savingButton') : t('creator.addButton')}
         </button>
       )}

@@ -102,6 +102,7 @@ const ru = {
     },
     presets: {
       heading: 'Готовые ленты',
+      addedLabel: '{{title}}, уже добавлено',
       epicFreeGames: { name: 'Epic Games Store', description: 'Бесплатные игры', title: 'Бесплатные игры Epic Games Store' },
       liveball: { name: 'Liveball', description: 'Главный футбольный матч', title: 'Liveball' },
       shikiOngoing: { name: 'Шикимори', description: 'Онгоинги аниме', title: 'Онгоинги Шикимори' },
@@ -120,6 +121,7 @@ const ru = {
     typeDetectionError: 'Не удалось определить тип. Выберите его вручную.',
     saving: 'Сохранение источника...',
     saved: 'Источник ленты сохранён.',
+    alreadyAdded: 'Уже добавлено',
     saveError: 'Не удалось сохранить источник ленты. Повторите попытку.',
     savingButton: 'Сохранение источника',
     addButton: 'Добавить ленту',

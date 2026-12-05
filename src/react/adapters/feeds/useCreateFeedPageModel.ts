@@ -9,6 +9,10 @@ import {
   isValidFeedUrl,
   type FeedTypeDetectionStatus,
 } from '../../domain/feedCreator';
+import {
+  getFeedSubscriptionPresetType,
+  type FeedSubscriptionPresetType,
+} from '../../domain/feedSubscriptionPresets';
 import { useAuth } from '../../state/useAuth';
 import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 import type { FeedInput } from '../../types';
@@ -16,7 +20,10 @@ import type { FeedInput } from '../../types';
 export type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
 const DETECTION_DELAY_MS = 500;
 
-export function useCreateFeedPageModel() {
+export function useCreateFeedPageModel(
+  addedPresets: ReadonlySet<FeedSubscriptionPresetType>,
+  markPresetAdded: (type: FeedSubscriptionPresetType) => void,
+) {
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
@@ -28,9 +35,12 @@ export function useCreateFeedPageModel() {
   const manualTypeUrl = useRef<string | null>(null);
   const appliedPreset = useRef<FeedInput | null>(null);
   const latestUrl = useRef(feed.url.trim());
+  const submitting = useRef(false);
   const isSaving = saveStatus === 'saving';
   const fields = getFeedCreatorFields('extended');
   const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
+  const presetType = getFeedSubscriptionPresetType(feed);
+  const isAlreadyAdded = presetType !== null && addedPresets.has(presetType);
 
   function applyPreset(preset: FeedInput, title = preset.title) {
     setHasChosenPreset(true);
@@ -122,11 +132,22 @@ export function useCreateFeedPageModel() {
 
   async function submitFeed() {
     setSubmitted(true);
-    if (!isValid || isSaving) return;
+    if (!isValid || isAlreadyAdded || submitting.current) return;
 
+    submitting.current = true;
     setSaveStatus('saving');
     try {
+      if (presetType) {
+        const existingFeeds = await feeds.loadFeeds(user);
+        if (existingFeeds.some((existing) => getFeedSubscriptionPresetType(existing) === presetType)) {
+          markPresetAdded(presetType);
+          setSaveStatus('idle');
+          return;
+        }
+      }
+
       await feeds.saveFeed(feed, 'extended', user);
+      if (presetType) markPresetAdded(presetType);
       setFeed(EMPTY_FEED);
       setHasChosenPreset(false);
       appliedPreset.current = null;
@@ -137,6 +158,8 @@ export function useCreateFeedPageModel() {
       setSaveStatus('success');
     } catch {
       setSaveStatus('error');
+    } finally {
+      submitting.current = false;
     }
   }
 
@@ -148,6 +171,7 @@ export function useCreateFeedPageModel() {
     saveStatus,
     detectionStatus,
     isSaving,
+    isAlreadyAdded,
     isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(feed, field),
     applyPreset,
     updateFeed,
