@@ -74,14 +74,53 @@ test('creates a Steam Wishlist from a shared URL without a metadata lookup', asy
   await expect(page.getByText('Feed source saved.')).toBeVisible();
 });
 
+test('adds a personal Steam Wishlist from the ready-to-add feeds', async ({ page }) => {
+  await page.route('**/api/v1/list', (route) => route.fulfill({
+    json: [{ id: 1, title: 'Another wishlist', type: 'steam:wishlist', url: steamUrls[1] }],
+  }));
+  const lookups: string[] = [];
+  await page.route(/\/bff\/(feed-type|open-graph)\?/, (route) => {
+    lookups.push(route.request().url());
+    return route.fulfill({ status: 503 });
+  });
+  await page.clock.install();
+  await page.goto('/create');
+  const shortcut = page.getByRole('group', { name: 'Ready-to-add feeds' })
+    .getByRole('button', { name: 'Steam Wishlist' });
+  await shortcut.click();
+
+  const url = page.getByLabel('URL', { exact: true });
+  const title = page.getByLabel('Title', { exact: true });
+  const submit = page.getByRole('button', { name: 'Add feed' });
+  await expect(url).toBeEmpty();
+  await expect(title).toHaveValue('Steam Wishlist');
+  await expect(url).toHaveAccessibleDescription(/select Share, and paste the full link/);
+  await expect(page.getByRole('button', { name: 'Type Steam Wishlist' })).toHaveCount(0);
+
+  await url.fill('https://example.com');
+  await submit.click();
+  await expect(page.getByRole('alert')).toHaveText('Enter a Steam wishlist link or a Steam Community profile URL.');
+  await url.fill(sharedWishlist);
+  await title.fill('Game discounts');
+  await shortcut.click();
+  await expect(url).toHaveValue(sharedWishlist);
+  await page.clock.runFor(600);
+  expect(lookups).toEqual([]);
+
+  const [request] = await Promise.all([page.waitForRequest('**/api/v1/add'), submit.click()]);
+  expect(request.postDataJSON()).toEqual({ title: 'Game discounts', type: 'steam:wishlist', url: sharedWishlist });
+  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await expect(shortcut).toBeEnabled();
+});
+
 test.describe('Russian feed creator', () => {
   test.use({ locale: 'ru-RU' });
 
   test('explains how to share a Steam wishlist in Russian', async ({ page }) => {
     await page.goto('/create');
-    await page.getByText('По ссылке', { exact: true }).click();
+    await page.getByRole('group', { name: 'Готовые ленты' })
+      .getByRole('button', { name: 'Список желаемого Steam' }).click();
     const url = page.getByLabel('URL', { exact: true });
-    await url.fill(sharedWishlist);
 
     await expect(url).toHaveAccessibleDescription(
       /нажмите «Поделиться» и вставьте ссылку целиком/,

@@ -14,6 +14,7 @@ export type FeedCreatorModel = {
   saveStatus: FeedCreatorSaveStatus;
   detectionStatus: FeedTypeDetectionStatus;
   isSaving: boolean;
+  isAlreadyAdded: boolean;
   isFeedFieldValid: (field: keyof FeedInput) => boolean;
   applyPreset: (preset: FeedInput) => void;
   updateFeed: (field: keyof FeedInput, value: string) => void;

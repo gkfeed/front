@@ -5,36 +5,49 @@
 }
 
 .creator__modes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
   min-width: 0;
   margin: 0 0 18px;
-  padding: 0;
-  border: 0;
+  padding: 4px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 12px;
+  background: var(--color-control-well);
 }
 
 .creator__mode {
   position: relative;
+  display: grid;
 }
 
 .creator__mode span {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 7px 12px;
-  border: 1px solid var(--color-control-border);
-  border-radius: 9px;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   color: var(--color-ink-inverse);
-  font-weight: 650;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
   cursor: pointer;
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
 }
 
 .creator__mode input:not(:checked, :disabled) + span:hover {
-  background: var(--color-control-well);
+  background: color-mix(in oklch, var(--color-field) 18%, transparent);
 }
 
-.creator__mode input:checked + span,
+.creator__mode input:checked + span {
+  border-color: color-mix(in oklch, var(--color-field) 42%, var(--color-page));
+  background: color-mix(in oklch, var(--color-field) 86%, var(--color-page));
+  color: color-mix(in oklch, var(--color-ink-strong) 86%, var(--color-page));
+}
+
 .creator__preset[aria-pressed="true"] {
   border-color: var(--color-accent);
   background: color-mix(in oklch, var(--color-accent) 15%, var(--color-page));
@@ -87,6 +100,10 @@
   background: var(--color-control-well);
 }
 
+.creator__preset:disabled {
+  cursor: default;
+}
+
 .creator__preset[aria-pressed="true"] {
   border-radius: 9px;
 }
@@ -122,6 +139,12 @@
 .creator__preset-action {
   color: var(--color-ink-inverse);
   font-size: 1.1rem;
+}
+
+.creator__preset-status {
+  color: color-mix(in oklch, var(--color-accent) 46%, var(--color-ink-inverse));
+  font-size: 0.81rem;
+  white-space: nowrap;
 }
 
 .creator__presets + .creator__fields {
@@ -213,7 +236,7 @@
   gap: 10px;
 }
 
-.creator button:disabled {
+.creator button:disabled:not(.creator__preset) {
   border-color: color-mix(in oklch, var(--color-field) 48%, var(--color-page));
   background: color-mix(in oklch, var(--color-field) 64%, var(--color-page));
   color: color-mix(in oklch, var(--color-ink-strong) 66%, var(--color-field));

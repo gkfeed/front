@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import '../../styles/feed-creator.css';
-import { FEED_SUBSCRIPTION_PRESETS } from '../domain/feedSubscriptionPresets';
+import { FEED_SUBSCRIPTION_PRESETS, type FeedSubscriptionPresetType } from '../domain/feedSubscriptionPresets';
 import { FeedCreatorActions } from './FeedCreatorActions';
 import { FeedCreatorFields } from './FeedCreatorFields';
 import type { FeedCreatorModel } from './feedCreatorTypes';
@@ -10,7 +10,15 @@ import type { FeedCreatorModel } from './feedCreatorTypes';
 const CREATOR_MODES = ['preset', 'url'] as const;
 type CreatorMode = (typeof CREATOR_MODES)[number];
 
-export function FeedCreator({ drafts }: { drafts: Record<CreatorMode, FeedCreatorModel> }) {
+export function FeedCreator({ drafts, presets }: {
+  drafts: Record<CreatorMode, FeedCreatorModel>;
+  presets: {
+    added: ReadonlySet<FeedSubscriptionPresetType>;
+    isLoading: boolean;
+    errorMessage: string;
+    retry: () => void;
+  };
+}) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<CreatorMode>('preset');
   const {
@@ -21,12 +29,14 @@ export function FeedCreator({ drafts }: { drafts: Record<CreatorMode, FeedCreato
     saveStatus,
     detectionStatus,
     isSaving,
+    isAlreadyAdded,
     isFeedFieldValid,
     applyPreset,
     updateFeed,
     submitFeed,
   } = drafts[mode];
   const showFields = mode === 'url' || hasChosenPreset;
+  const presetsUnavailable = presets.isLoading || Boolean(presets.errorMessage);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,26 +66,40 @@ export function FeedCreator({ drafts }: { drafts: Record<CreatorMode, FeedCreato
           <div className="creator__presets" role="group" aria-label={t('creator.presets.heading')}>
             {FEED_SUBSCRIPTION_PRESETS.map(({ type, url, copyKey, mark }) => {
               const title = t(`creator.presets.${copyKey}.title`);
-              const isSelected = feed.type === type && feed.url === url;
+              const isAdded = url !== '' && presets.added.has(type);
+              const isSelected = feed.type === type && (url === '' || feed.url === url);
               return (
                 <button
                   key={type}
                   className="creator__preset"
                   type="button"
-                  aria-label={title}
-                  aria-pressed={isSelected}
-                  disabled={isSaving}
-                  onClick={() => applyPreset({ type, url, title })}
+                  aria-label={isAdded ? t('creator.presets.addedLabel', { title }) : title}
+                  aria-pressed={isAdded ? undefined : isSelected}
+                  disabled={isAdded || isSaving || (url !== '' && presetsUnavailable)}
+                  onClick={() => {
+                    if (url !== '' || !isSelected) applyPreset({ type, url, title });
+                  }}
                 >
                   <span className="creator__preset-mark" aria-hidden="true">{mark}</span>
                   <span className="creator__preset-copy">
                     <span className="creator__preset-name">{t(`creator.presets.${copyKey}.name`)}</span>
                     <span className="creator__preset-description">{t(`creator.presets.${copyKey}.description`)}</span>
                   </span>
-                  <span className="creator__preset-action" aria-hidden="true">{isSelected ? '✓' : '+'}</span>
+                  {isAdded
+                    ? <span className="creator__preset-status" aria-hidden="true">✓ {t('creator.alreadyAdded')}</span>
+                    : <span className="creator__preset-action" aria-hidden="true">{isSelected ? '✓' : '+'}</span>}
                 </button>
               );
             })}
+          </div>
+        )}
+        {mode === 'preset' && presets.isLoading && <div role="status">{t('feed.loadingPeriod')}</div>}
+        {mode === 'preset' && presets.errorMessage && (
+          <div className="creator__actions">
+            <span role="alert">{presets.errorMessage}</span>
+            <button type="button" className="ui-button--secondary" onClick={presets.retry}>
+              {t('live.tryAgain')}
+            </button>
           </div>
         )}
         {showFields && (
@@ -90,7 +114,12 @@ export function FeedCreator({ drafts }: { drafts: Record<CreatorMode, FeedCreato
           />
         )}
         {(showFields || saveStatus === 'success') && (
-          <FeedCreatorActions saveStatus={saveStatus} isSaving={isSaving} showSubmit={showFields} />
+          <FeedCreatorActions
+            saveStatus={saveStatus}
+            isSaving={isSaving}
+            isAlreadyAdded={isAlreadyAdded}
+            showSubmit={showFields}
+          />
         )}
       </form>
     </section>

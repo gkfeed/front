@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mockSession } from './mockSession';
 
 const feed = {
@@ -10,11 +10,21 @@ const feed = {
 
 test.beforeEach(async ({ page }) => {
   await mockSession(page);
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
-  await page.route('**/api/v1/add', (route) => route.fulfill({ json: { created: true, item: feed } }));
 });
 
+async function mockEpicSubscription(page: Page) {
+  const feeds: (typeof feed)[] = [];
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: feeds }));
+  await page.route('**/api/v1/add', (route) => {
+    const input: Omit<typeof feed, 'id'> = route.request().postDataJSON();
+    const item = { ...input, id: feed.id };
+    feeds.push(item);
+    return route.fulfill({ json: { created: true, item } });
+  });
+}
+
 test('subscribes from the Epic free games URL', async ({ page }) => {
+  await mockEpicSubscription(page);
   await page.goto('/create');
   await page.getByText('By URL', { exact: true }).click();
   await page.getByRole('textbox', { name: 'URL' }).fill(`${feed.url}/?utm_source=share#games`);
@@ -30,6 +40,7 @@ test('subscribes from the Epic free games URL', async ({ page }) => {
 });
 
 test('offers the Epic feed in manual creation and displays its type in the feed list', async ({ page }) => {
+  await mockEpicSubscription(page);
   await page.goto('/create');
   await page.getByText('By URL', { exact: true }).click();
   await page.getByLabel('Title').fill('Weekly giveaways');
@@ -45,11 +56,12 @@ test('offers the Epic feed in manual creation and displays its type in the feed 
   await expect(page.getByText('Feed source saved.')).toBeVisible();
 
   await page.goto('/');
-  const card = page.getByRole('link', { name: `Open feed ${feed.title}` });
+  const card = page.getByRole('link', { name: 'Open feed Weekly giveaways' });
   await expect(card.getByRole('img', { name: 'Epic Games Store feed type' })).toBeVisible();
 });
 
 test('shows the giveaway deadline and store link with a game preview', async ({ page }) => {
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
   const link = 'https://store.epicgames.com/en-US/p/example-game';
   const text = 'Free from 2026-12-03T16:00:00+00:00 until 2026-12-10T16:00:00+00:00';
   const image = 'https://example.com/epic-cover.svg';

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OpenGraphPreview } from '../../../shared/previewContracts';
 import { CreateFeedPage } from '../pages/CreateFeedPage';
-import { createFeed, createFeedFromUrl } from '../services/feeds';
+import { createFeed, createFeedFromUrl, getAllFeeds } from '../services/feeds';
 import { getFeedTypeSuggestion } from '../services/feedTypeSuggestion';
 import { getOpenGraphPreview } from '../services/openGraph';
 import { resolveYoutubeChannel } from '../services/youtubeChannel';
@@ -28,6 +28,7 @@ function renderByUrl() {
 }
 
 beforeEach(() => {
+  vi.mocked(getAllFeeds).mockResolvedValue([]);
   detectType.mockResolvedValue({ type: 'web', confidence: 1 });
   getPreview.mockResolvedValue(preview(null));
 });
@@ -176,6 +177,7 @@ describe('CreateFeedPage', () => {
     render(<AppProviders><CreateFeedPage /></AppProviders>);
     const url = 'https://liveball.sx/';
     const liveball = screen.getByRole('button', { name: /^Liveball$/ });
+    await waitFor(() => expect(liveball.hasAttribute('disabled')).toBe(false));
     fireEvent.click(liveball);
     const urlField = screen.getByLabelText('URL');
     fireEvent.change(urlField, { target: { value: '' } });

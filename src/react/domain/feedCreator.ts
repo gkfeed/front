@@ -64,6 +64,7 @@ export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boole
 
   if (field !== 'url') return true;
   if (feed.type === 'soundcloud') return getSoundCloudProfileName(value) !== null;
+  if (feed.type === STEAM_WISHLIST_FEED.type) return getSteamWishlistUrlKind(value) !== null;
   return isValidFeedUrl(value);
 }
 
@@ -76,12 +77,19 @@ export function getEpicFreeGamesFeed(value: string) {
 }
 
 export function getSteamWishlistFeed(value: string): FeedInput | null {
-  const url = parseUrl(value);
-  if (url?.origin !== 'https://store.steampowered.com'
-    || url.username || url.password
-    || !/^\/wishlist\/profiles\/[0-9]{17}\/?$/.test(url.pathname)) return null;
-
+  if (getSteamWishlistUrlKind(value) !== 'wishlist') return null;
   return { ...STEAM_WISHLIST_FEED, url: value.trim() };
+}
+
+function getSteamWishlistUrlKind(value: string): 'wishlist' | 'profile' | null {
+  const url = parseUrl(value);
+  if (!url || url.username || url.password) return null;
+
+  if (url.origin === 'https://store.steampowered.com'
+    && /^\/wishlist\/profiles\/[0-9]{17}\/?$/.test(url.pathname)) return 'wishlist';
+  if (url.origin === 'https://steamcommunity.com'
+    && /^\/profiles\/[0-9]{17}(?:\/wishlist)?\/?$/.test(url.pathname)) return 'profile';
+  return null;
 }
 
 export function trimFeed(feed: FeedInput): FeedInput {

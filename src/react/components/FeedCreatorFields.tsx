@@ -8,6 +8,11 @@ import type {
 import type { FeedInput } from '../types';
 import { FeedTypePicker } from './FeedTypePicker';
 
+const URL_ERROR_KEYS: Partial<Record<string, string>> = {
+  soundcloud: 'creator.validSoundCloudUrl',
+  [STEAM_WISHLIST_FEED.type]: 'creator.validSteamWishlistUrl',
+};
+
 export function FeedCreatorFields({
   fields,
   feed,
@@ -31,7 +36,7 @@ export function FeedCreatorFields({
         <FeedCreatorField
           {...field}
           key={field.id}
-          errorKey={field.id === 'url' && feed.type === 'soundcloud' ? 'creator.validSoundCloudUrl' : field.errorKey}
+          errorKey={(field.id === 'url' && URL_ERROR_KEYS[feed.type]) || field.errorKey}
           value={feed[field.id]}
           hintKey={field.id === 'url' && feed.type === STEAM_WISHLIST_FEED.type ? 'creator.steamWishlistHint' : undefined}
           invalid={submitted && !isFeedFieldValid(field.id)}
