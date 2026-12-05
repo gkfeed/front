@@ -111,7 +111,7 @@ const ru = {
     title: 'Название',
     type: 'Тип',
     url: 'URL',
-    steamWishlistHint: 'Откройте список желаемого в Steam, нажмите «Поделиться» и вставьте ссылку целиком. Список можно оставить закрытым.',
+    steamWishlistHint: 'Откройте <wishlist>список желаемого в Steam</wishlist>, нажмите «Поделиться» и вставьте ссылку целиком. Список можно оставить закрытым.',
     titlePlaceholder: 'Обновления продукта',
     validUrl: 'Введите корректный URL ленты.',
     validSoundCloudUrl: 'Укажите URL профиля SoundCloud или его страницы /tracks.',

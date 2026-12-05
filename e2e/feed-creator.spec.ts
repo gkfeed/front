@@ -95,6 +95,9 @@ test('adds a personal Steam Wishlist from the ready-to-add feeds', async ({ page
   await expect(url).toBeEmpty();
   await expect(title).toHaveValue('Steam Wishlist');
   await expect(url).toHaveAccessibleDescription(/select Share, and paste the full link/);
+  const wishlist = page.getByRole('link', { name: 'your Steam wishlist' });
+  await expect(wishlist).toHaveAttribute('href', 'https://store.steampowered.com/wishlist/');
+  await expect(wishlist).toHaveAttribute('target', '_blank');
   await expect(page.getByRole('button', { name: 'Type Steam Wishlist' })).toHaveCount(0);
 
   await url.fill('https://example.com');
@@ -125,5 +128,7 @@ test.describe('Russian feed creator', () => {
     await expect(url).toHaveAccessibleDescription(
       /нажмите «Поделиться» и вставьте ссылку целиком/,
     );
+    await expect(page.getByRole('link', { name: 'список желаемого в Steam' }))
+      .toHaveAttribute('href', 'https://store.steampowered.com/wishlist/');
   });
 });

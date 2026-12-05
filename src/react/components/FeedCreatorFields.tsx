@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { STEAM_WISHLIST_FEED } from '../../../shared/feedTypes';
 import type {
@@ -38,7 +38,7 @@ export function FeedCreatorFields({
           key={field.id}
           errorKey={(field.id === 'url' && URL_ERROR_KEYS[feed.type]) || field.errorKey}
           value={feed[field.id]}
-          hintKey={field.id === 'url' && feed.type === STEAM_WISHLIST_FEED.type ? 'creator.steamWishlistHint' : undefined}
+          showSteamWishlistHint={field.id === 'url' && feed.type === STEAM_WISHLIST_FEED.type}
           invalid={submitted && !isFeedFieldValid(field.id)}
           disabled={isSaving}
           detectionStatus={detectionStatus}
@@ -55,7 +55,7 @@ function FeedCreatorField({
   type,
   value,
   placeholderKey,
-  hintKey,
+  showSteamWishlistHint,
   errorKey,
   invalid,
   disabled,
@@ -63,14 +63,14 @@ function FeedCreatorField({
   onChange,
 }: FeedCreatorFieldConfig & {
   value: string;
-  hintKey?: string;
+  showSteamWishlistHint: boolean;
   invalid: boolean;
   disabled: boolean;
   detectionStatus: FeedTypeDetectionStatus;
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
-  const hintId = hintKey ? `${id}-hint` : undefined;
+  const hintId = showSteamWishlistHint ? `${id}-hint` : undefined;
   const errorId = `${id}-error`;
   const descriptionIds = [hintId, invalid ? errorId : undefined].filter(Boolean).join(' ');
   const label = t(labelKey);
@@ -109,7 +109,16 @@ function FeedCreatorField({
           </div>
         </>
       )}
-      {hintKey ? <p id={hintId} className="field__hint">{t(hintKey)}</p> : null}
+      {showSteamWishlistHint && (
+        <p id={hintId} className="field__hint">
+          <Trans
+            i18nKey="creator.steamWishlistHint"
+            components={{
+              wishlist: <a href="https://store.steampowered.com/wishlist/" target="_blank" rel="noreferrer" />,
+            }}
+          />
+        </p>
+      )}
       {invalid ? <p id={errorId} className="field__error" role="alert">{t(errorKey)}</p> : null}
     </div>
   );

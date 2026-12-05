@@ -103,7 +103,7 @@ const en = {
     title: 'Title',
     type: 'Type',
     url: 'URL',
-    steamWishlistHint: 'Open your Steam wishlist, select Share, and paste the full link. You can keep your wishlist private.',
+    steamWishlistHint: 'Open <wishlist>your Steam wishlist</wishlist>, select Share, and paste the full link. You can keep your wishlist private.',
     titlePlaceholder: 'Product updates',
     validUrl: 'Enter a valid feed URL.',
     validSoundCloudUrl: 'Enter a SoundCloud profile URL or its /tracks page.',
