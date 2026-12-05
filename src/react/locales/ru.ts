@@ -22,7 +22,6 @@ const ru = {
     create: 'Создать',
     live: 'Эфир',
     login: 'Войти',
-    settings: 'Настройки',
   },
   feedScores: {
     noScore: '{{title}}: пока нет оценок',
@@ -81,7 +80,6 @@ const ru = {
     found_few: 'По запросу «{{query}}» найдено {{count}} ленты.',
     found_many: 'По запросу «{{query}}» найдено {{count}} лент.',
     found_other: 'По запросу «{{query}}» найдено лент: {{count}}.',
-    unableUnauthorized: 'Не удалось загрузить ленты. Войдите и повторите попытку.',
     unableConnection: 'Не удалось загрузить ленты. Проверьте соединение и повторите попытку.',
     open: 'Открыть ленту {{title}}',
     openDetails: 'Открыть данные',
@@ -200,7 +198,7 @@ const ru = {
     original: 'Оригинал',
     loading: 'Разбираем статью…',
     error: 'Не удалось разобрать эту статью.',
-    retry: 'Повторить', refreshFeed: 'Найти добавленный фид',
+    retry: 'Повторить',
   },
   live: {
     streams: 'Трансляции',
@@ -230,8 +228,6 @@ const ru = {
   },
   settings: {
     button: 'Настройки',
-    menu: 'Меню настроек',
-    heading: 'Настройки',
     description: 'Параметры и оформление',
     general: 'Общие',
     reader: 'Чтение',
@@ -391,7 +387,6 @@ const ru = {
     playerStats: 'Статистика игроков',
     player: 'Игрок',
     rating: 'Рейтинг',
-    assists: 'Ассисты',
     averageDamage: 'Средний урон за раунд',
     waiting: 'Ожидание статистики игроков…',
     startsIn: 'Начало через',

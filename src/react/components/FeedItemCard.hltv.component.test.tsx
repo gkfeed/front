@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { HltvMatchSnapshot, OpenGraphPreview } from '../../../shared/previewContracts';
 import { makeHltvPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, item } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
 
 function renderLiveLiquidSpirit(
   snapshot: Partial<HltvMatchSnapshot>,
@@ -25,7 +24,7 @@ function renderLiveLiquidSpirit(
     score: ['1', '0'],
     ...snapshot,
   }));
-  render(<FeedItemCard item={{ ...item, link: url }} />);
+  renderFeedItem({ link: url });
 }
 
 describe('FeedItemCard HLTV previews', () => {
@@ -61,7 +60,7 @@ describe('FeedItemCard HLTV previews', () => {
         score: ['1', '0'],
       });
       getPreview.mockResolvedValue(preview);
-      const { unmount } = render(<FeedItemCard item={{ ...item, link: preview.url }} />);
+      const { unmount } = renderFeedItem({ link: preview.url });
       await act(async () => {
         intersect(true);
         await vi.dynamicImportSettled();
@@ -110,12 +109,11 @@ describe('FeedItemCard HLTV previews', () => {
       status: 'scheduled',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396006/og-vs-spirit-blast-bounty-2026-season-2',
       title: 'OG vs Spirit',
       text: 'Upcoming match: OG vs Spirit',
-    }} />);
+    });
 
     const image = await screen.findByAltText('Preview for OG vs Spirit at BLAST Bounty 2026 Season 2');
     expect(image.getAttribute('src')).toBe('https://api.url2png.com/v6/account/signature/png/?url=match');
@@ -146,11 +144,10 @@ describe('FeedItemCard HLTV previews', () => {
       completedMaps: [],
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396021/spirit-vs-mouz-blast-bounty-2026-season-2-finals',
       title: 'Spirit vs MOUZ',
-    }} />);
+    });
 
     expect(await screen.findByRole('link', { name: 'Spirit versus MOUZ' })).toBeTruthy();
     expect(screen.getByText('Spirit')).toBeTruthy();
@@ -171,10 +168,7 @@ describe('FeedItemCard HLTV previews', () => {
       status: 'scheduled',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.hltv.org/matches/2396006/og-vs-spirit-event',
-    }} />);
+    renderFeedItem({ link: 'https://www.hltv.org/matches/2396006/og-vs-spirit-event' });
 
     expect(await screen.findByAltText('Preview for OG vs Spirit')).toBeTruthy();
     expect(screen.queryByText(/^Starts in /)).toBeNull();
@@ -198,11 +192,10 @@ describe('FeedItemCard HLTV previews', () => {
       score: ['1', '2'],
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
       title: 'Liquid vs Spirit',
-    }} />);
+    });
 
     expect(await screen.findByRole('link', {
       name: 'Liquid versus Spirit, final score 1 to 2',
@@ -234,11 +227,10 @@ describe('FeedItemCard HLTV previews', () => {
       ],
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
       title: 'Liquid vs Spirit',
-    }} />);
+    });
 
     const summary = await screen.findByText('Player stats');
     expect(summary.closest('details')?.open).toBe(true);
@@ -276,11 +268,10 @@ describe('FeedItemCard HLTV previews', () => {
       teamSides: ['ct', 't'],
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
       title: 'Liquid vs Spirit',
-    }} />);
+    });
 
     expect(await screen.findByRole('link', {
       name: 'Liquid versus Spirit, live score 1 to 0, current map Anubis 12 to 10, Liquid CT, Spirit T',
@@ -422,10 +413,7 @@ describe('FeedItemCard HLTV previews', () => {
       status: 'scheduled',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.hltv.org/matches/2396281/ence-vs-bojong-event',
-    }} />);
+    renderFeedItem({ link: 'https://www.hltv.org/matches/2396281/ence-vs-bojong-event' });
 
     expect(await screen.findByRole('link', { name: 'ENCE versus BOJONG' })).toBeTruthy();
     expect(screen.getByText('ENCE')).toBeTruthy();
@@ -450,7 +438,7 @@ describe('FeedItemCard HLTV previews', () => {
     });
     getPreview.mockResolvedValue(preview);
 
-    render(<FeedItemCard item={{ ...item, link: preview.url }} />);
+    renderFeedItem({ link: preview.url });
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -536,7 +524,7 @@ describe('FeedItemCard HLTV previews', () => {
         },
       });
 
-    render(<FeedItemCard item={{ ...item, link: basePreview.url }} />);
+    renderFeedItem({ link: basePreview.url });
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();

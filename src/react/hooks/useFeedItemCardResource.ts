@@ -4,9 +4,9 @@ import { analyzeFeedItem } from '../domain/feedItemAnalysis';
 import { resolveFeedItemPreviewPolicy } from '../domain/feedItemPreviewPolicy';
 import { EMPTY_REMOTE_PREVIEW } from '../domain/remotePreview';
 import { useFeedItemRemotePreview } from './useFeedItemRemotePreview';
-import { useNsfwPreferences } from '../state/useNsfwPreferences';
+import { useNsfwPreferences } from '../state/nsfwPreferencesContext';
 import type { FeedItem } from '../types';
-import { usePluginPreferences } from '../state/usePluginPreferences';
+import { usePluginPreferences } from '../state/pluginPreferencesContext';
 
 export function useFeedItemCardResource(item: FeedItem) {
   const { nsfwMode } = useNsfwPreferences();

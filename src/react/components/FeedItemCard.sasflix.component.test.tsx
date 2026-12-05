@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
-import { getPreview, item } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
 
 describe('FeedItemCard Sasflix player', () => {
   beforeEach(() => {
@@ -30,10 +29,7 @@ describe('FeedItemCard Sasflix player', () => {
       type: 'video',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea',
-    }} />);
+    renderFeedItem({ link: 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea' });
 
     expect(screen.getByRole('article').classList.contains('reader-card--sasflix')).toBe(true);
     fireEvent.click(await screen.findByRole('button', { name: 'Play Sasflix video Story' }));
@@ -69,10 +65,7 @@ describe('FeedItemCard Sasflix player', () => {
     });
     getPreview.mockReturnValue(previewPromise);
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea',
-    }} />);
+    renderFeedItem({ link: 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Play Sasflix video Story' }));
     await act(async () => resolvePreview(makeOpenGraphPreview({
@@ -104,10 +97,7 @@ describe('FeedItemCard Sasflix player', () => {
       type: 'video',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: `https://sasflix.ru/documentary/${publicationId}`,
-    }} />);
+    renderFeedItem({ link: `https://sasflix.ru/documentary/${publicationId}` });
     fireEvent.click(await screen.findByRole('button', { name: 'Play Sasflix video Story' }));
 
     const player = screen.getByTitle('Sasflix video player: Story') as HTMLVideoElement;
@@ -139,7 +129,7 @@ describe('FeedItemCard Sasflix player', () => {
     }));
     const url = 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea';
 
-    render(<FeedItemCard item={{ ...item, link: url }} />);
+    renderFeedItem({ link: url });
     if (clickedWhileLoading) {
       fireEvent.click(screen.getByRole('button', { name: 'Play Sasflix video Story' }));
     }
@@ -163,10 +153,7 @@ describe('FeedItemCard Sasflix player', () => {
   it('restores the original link when Sasflix metadata cannot be loaded', async () => {
     getPreview.mockRejectedValue(new Error('preview unavailable'));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea',
-    }} />);
+    renderFeedItem({ link: 'https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea' });
 
     expect((await screen.findByRole('link', { name: 'Open sasflix.ru' })).getAttribute('href'))
       .toBe('https://sasflix.ru/documentary/630ffde7-febb-4f95-a490-6208d8770dea');

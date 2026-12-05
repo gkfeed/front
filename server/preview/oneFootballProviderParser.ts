@@ -44,6 +44,7 @@ export function parseOneFootballProviderData(
     /<span\b[^>]*class=(?:"[^"]*MatchScoreCompetition_competitionName__[^"]*"|'[^']*MatchScoreCompetition_competitionName__[^']*')[^>]*>([\s\S]*?)<\/span>/i,
   )?.[1] ?? '') || null;
   const parsedCompetition = parseCompetition(summary?.competition, pageUrl);
+  const [homeGoals, awayGoals] = parseGoals(summary?.matchEvents);
 
   return {
     provider: 'onefootball',
@@ -51,8 +52,8 @@ export function parseOneFootballProviderData(
       competition: parsedCompetition?.name ?? competition,
       competitionLogo: parsedCompetition?.logo ?? null,
       teams: [
-        { ...homeTeam, goals: parseGoals(summary?.matchEvents, 0) },
-        { ...awayTeam, goals: parseGoals(summary?.matchEvents, 1) },
+        { ...homeTeam, goals: homeGoals },
+        { ...awayTeam, goals: awayGoals },
       ],
       score: summary ? parseScore(summary.homeTeam, summary.awayTeam) : score,
       status: summary && typeof summary.timePeriod === 'string' ? summary.timePeriod || null : status,
@@ -135,27 +136,20 @@ function findMatchScore(html: string, homeName: string, awayName: string): Recor
       const containers = data.props.pageProps.containers;
       if (!Array.isArray(containers)) return null;
       const summaries: Record<string, unknown>[] = [];
+      const eventBlocks: Record<string, unknown>[] = [];
       for (const container of containers) {
         if (!isRecord(container) || !isRecord(container.type) || !isRecord(container.type.fullWidth)) continue;
         const component = container.type.fullWidth.component;
         if (!isRecord(component) || !isRecord(component.contentType)) continue;
         const content = component.contentType;
-        if (content.$case !== 'matchScore' || !isRecord(content.matchScore)) continue;
-        summaries.push(content.matchScore);
+        if (content.$case === 'matchScore' && isRecord(content.matchScore)) summaries.push(content.matchScore);
+        if (content.$case === 'matchEvents' && isRecord(content.matchEvents)) eventBlocks.push(content.matchEvents);
       }
       // Never pick a live recommendation or resolve ambiguous match summaries.
       if (summaries.length !== 1) return null;
       const summary = summaries[0]!;
       if (!isRecord(summary.homeTeam) || summary.homeTeam.name !== homeName
         || !isRecord(summary.awayTeam) || summary.awayTeam.name !== awayName) return null;
-      const eventBlocks = containers.flatMap((container) => {
-        if (!isRecord(container) || !isRecord(container.type) || !isRecord(container.type.fullWidth)) return [];
-        const component = container.type.fullWidth.component;
-        if (!isRecord(component) || !isRecord(component.contentType)) return [];
-        const content = component.contentType;
-        return content.$case === 'matchEvents' && isRecord(content.matchEvents)
-          ? [content.matchEvents] : [];
-      });
       return { ...summary, matchEvents: eventBlocks.length === 1 ? eventBlocks[0]?.events : undefined };
     } catch {
       return null;
@@ -164,20 +158,24 @@ function findMatchScore(html: string, homeName: string, awayName: string): Recor
   return null;
 }
 
-function parseGoals(events: unknown, side: 0 | 1): NonNullable<OneFootballMatchTeamPreview['goals']> {
-  if (!Array.isArray(events)) return [];
-  return events.flatMap((event) => {
-    if (!isRecord(event) || event.teamSide !== side || !isRecord(event.type)
-      || event.type.$case !== 'goal' || !isRecord(event.type.goal)) return [];
+type TeamGoals = NonNullable<OneFootballMatchTeamPreview['goals']>;
+
+function parseGoals(events: unknown): [TeamGoals, TeamGoals] {
+  const goals: [TeamGoals, TeamGoals] = [[], []];
+  if (!Array.isArray(events)) return goals;
+  for (const event of events) {
+    if (!isRecord(event) || (event.teamSide !== 0 && event.teamSide !== 1) || !isRecord(event.type)
+      || event.type.$case !== 'goal' || !isRecord(event.type.goal)) continue;
     const goal = event.type.goal;
     // Only counted goals: normal, own goal and penalty. Disallowed goals are type 3.
     if (![0, 1, 2].includes(goal.type as number) || !isRecord(goal.scorer)
       || typeof goal.scorer.name !== 'string' || !goal.scorer.name.trim()
-      || typeof event.timeline !== 'string' || !event.timeline.trim()) return [];
-    return [{
+      || typeof event.timeline !== 'string' || !event.timeline.trim()) continue;
+    goals[event.teamSide].push({
       scorer: goal.scorer.name.trim(),
       minute: event.timeline.trim(),
       label: goal.type !== 0 && typeof event.name === 'string' ? event.name : null,
-    }];
-  });
+    });
+  }
+  return goals;
 }

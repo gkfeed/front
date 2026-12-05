@@ -1,4 +1,5 @@
-import { getTikTokMediaCookie, isTikTokDirectMediaHost, TIKTOK_DIRECT_USER_AGENT } from '../tiktokDirectPlayback.js';
+import { getTikTokMediaCookie, isTikTokDirectMediaHost } from '../tiktokDirectPlayback.js';
+import { TIKTOK_DIRECT_USER_AGENT } from '../tiktokWebPost.js';
 import { isTikTokMediaUrl } from '../../shared/tiktokContracts.js';
 import type { RequestExecutionContext } from '../application/requestExecutionContext.js';
 import type { PreviewVideo } from '../application/previewContracts.js';

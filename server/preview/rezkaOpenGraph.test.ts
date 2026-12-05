@@ -118,28 +118,43 @@ describe('Rezka OpenGraph provider', () => {
     expect(requestPublicHttp).toHaveBeenCalledTimes(2);
   });
 
-  it('recovers a stale series URL through its latest-series page', async () => {
-    const requestedUrl = new URL(
-      'https://hdrezka.me/series/documentary/30365-formula-1-gonyat-chtoby-vyzhivat-2019.html',
-    );
-    requestPublicHttp.mockImplementation((url: URL) => {
-      if (!url.pathname.endsWith('-latest.html')) {
-        return upstreamError(url);
-      }
-      return Promise.resolve(gzipHtmlResponse(
-        '<meta property="og:image" content="https://static.hdrezka.ac/covers/formula-1.jpg">',
-        url,
-      ));
-    });
-
-    await expect(fetchOpenGraph(requestedUrl.href)).resolves.toMatchObject({
+  it.each([
+    {
+      scenario: 'recovers a stale series URL through its latest-series page',
+      path: '/series/documentary/30365-formula-1-gonyat-chtoby-vyzhivat-2019',
+      requestedSuffix: '.html',
+      title: null,
       image: 'https://static.hdrezka.ac/covers/formula-1.jpg',
-      url: 'https://rezka.ag/series/documentary/30365-formula-1-gonyat-chtoby-vyzhivat-2019-latest.html',
-    });
+    },
+    {
+      scenario: 'recovers a film preview when only its latest page exists',
+      path: '/films/melodrama/89218-vsego-odna-noch-2026',
+      requestedSuffix: '-latest.html',
+      title: 'Всего одна ночь / Только на одну ночь (2026)',
+      image: 'https://static.hdrezka.ac/i/2026/8/24/h91539914457dkp13a82o.jpg',
+    },
+    {
+      scenario: 'recovers a cartoon preview when only its latest page exists',
+      path: '/cartoons/comedy/90746-prezident-kertis-2026',
+      requestedSuffix: '-latest.html',
+      title: 'Президент Кертис (2026)',
+      image: 'https://static.hdrezka.ac/i/2026/7/15/d6cf1e8fae28fae55c97r.jpg',
+    },
+  ])('$scenario', async ({ path, requestedSuffix, title, image }) => {
+    const original = `https://hdrezka.me${path}`;
+    const mirror = `https://rezka.ag${path}`;
+    const html = (title ? `<meta property="og:title" content="${title}">` : '')
+      + `<meta property="og:image" content="${image}">`;
+    requestPublicHttp.mockImplementation((url: URL) => url.pathname.endsWith('-latest.html')
+      ? Promise.resolve(gzipHtmlResponse(html, url))
+      : upstreamError(url));
+
+    await expect(fetchOpenGraph(original + requestedSuffix))
+      .resolves.toMatchObject({ title, image, url: `${mirror}-latest.html` });
     expect(requestPublicHttp.mock.calls.map(([url]) => url.href)).toEqual([
-      'https://rezka.ag/series/documentary/30365-formula-1-gonyat-chtoby-vyzhivat-2019.html',
-      requestedUrl.href,
-      'https://rezka.ag/series/documentary/30365-formula-1-gonyat-chtoby-vyzhivat-2019-latest.html',
+      `${mirror}.html`,
+      `${original}.html`,
+      `${mirror}-latest.html`,
     ]);
   });
 
@@ -162,33 +177,6 @@ describe('Rezka OpenGraph provider', () => {
     });
     expect(requestPublicHttp.mock.calls.map(([url]) => url.href)).toEqual([
       'https://rezka.ag/animation/fantasy/90799-hell-mode-tv-2-2026.html',
-    ]);
-  });
-
-  it('recovers a film preview when only its latest page exists', async () => {
-    const requestedUrl = new URL(
-      'https://hdrezka.me/films/melodrama/89218-vsego-odna-noch-2026-latest.html',
-    );
-    requestPublicHttp.mockImplementation((url: URL) => {
-      if (!url.pathname.endsWith('-latest.html')) {
-        return upstreamError(url);
-      }
-      return Promise.resolve(gzipHtmlResponse(
-        '<meta property="og:title" content="Всего одна ночь / Только на одну ночь (2026)">'
-          + '<meta property="og:image" content="https://static.hdrezka.ac/i/2026/8/24/h91539914457dkp13a82o.jpg">',
-        url,
-      ));
-    });
-
-    await expect(fetchOpenGraph(requestedUrl.href)).resolves.toMatchObject({
-      title: 'Всего одна ночь / Только на одну ночь (2026)',
-      image: 'https://static.hdrezka.ac/i/2026/8/24/h91539914457dkp13a82o.jpg',
-      url: 'https://rezka.ag/films/melodrama/89218-vsego-odna-noch-2026-latest.html',
-    });
-    expect(requestPublicHttp.mock.calls.map(([url]) => url.href)).toEqual([
-      'https://rezka.ag/films/melodrama/89218-vsego-odna-noch-2026.html',
-      'https://hdrezka.me/films/melodrama/89218-vsego-odna-noch-2026.html',
-      'https://rezka.ag/films/melodrama/89218-vsego-odna-noch-2026-latest.html',
     ]);
   });
 
@@ -222,33 +210,6 @@ describe('Rezka OpenGraph provider', () => {
       'https://rezka.ag/series/comedy/92080-opg-2026-latest.html',
       requestedUrl.href,
       alternateUrl.href,
-    ]);
-  });
-
-  it('recovers a cartoon preview when only its latest page exists', async () => {
-    const requestedUrl = new URL(
-      'https://hdrezka.me/cartoons/comedy/90746-prezident-kertis-2026-latest.html',
-    );
-    requestPublicHttp.mockImplementation((url: URL) => {
-      if (!url.pathname.endsWith('-latest.html')) {
-        return upstreamError(url);
-      }
-      return Promise.resolve(gzipHtmlResponse(
-        '<meta property="og:title" content="Президент Кертис (2026)">'
-          + '<meta property="og:image" content="https://static.hdrezka.ac/i/2026/7/15/d6cf1e8fae28fae55c97r.jpg">',
-        url,
-      ));
-    });
-
-    await expect(fetchOpenGraph(requestedUrl.href)).resolves.toMatchObject({
-      title: 'Президент Кертис (2026)',
-      image: 'https://static.hdrezka.ac/i/2026/7/15/d6cf1e8fae28fae55c97r.jpg',
-      url: 'https://rezka.ag/cartoons/comedy/90746-prezident-kertis-2026-latest.html',
-    });
-    expect(requestPublicHttp.mock.calls.map(([url]) => url.href)).toEqual([
-      'https://rezka.ag/cartoons/comedy/90746-prezident-kertis-2026.html',
-      'https://hdrezka.me/cartoons/comedy/90746-prezident-kertis-2026.html',
-      'https://rezka.ag/cartoons/comedy/90746-prezident-kertis-2026-latest.html',
     ]);
   });
 

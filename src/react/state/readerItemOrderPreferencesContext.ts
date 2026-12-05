@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, use } from 'react';
 
 import type { ReaderItemOrder } from './readerItemOrder';
 
@@ -11,3 +11,7 @@ export const ReaderItemOrderPreferencesContext = createContext<ReaderItemOrderPr
   itemOrder: 'desc',
   setItemOrder: () => undefined,
 });
+
+export function useReaderItemOrderPreferences() {
+  return use(ReaderItemOrderPreferencesContext);
+}

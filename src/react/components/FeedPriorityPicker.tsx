@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { useFeedPriority } from '../state/useFeedPriority';
+import { useFeedPriority } from '../state/feedPriorityContext';
 import { SettingsChoices } from './SettingsChoices';
 
 const priorityOptions = [

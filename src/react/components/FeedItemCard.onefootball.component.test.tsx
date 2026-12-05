@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, item } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
 
 describe('FeedItemCard OneFootball previews', () => {
   it('shows the parsed final score instead of the stale match image', async () => {
@@ -35,12 +34,11 @@ describe('FeedItemCard OneFootball previews', () => {
       },
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://onefootball.com/en/match/2700208',
       title: 'Barcelona vs Rayo Vallecano',
       text: '<img src="https://photobooth-api.onefootball.com/stale-kickoff.png">',
-    }} />);
+    });
 
     expect(await screen.findByLabelText('Barcelona 5–2 Rayo Vallecano')).toBeTruthy();
     expect(screen.getByText('5 : 2')).toBeTruthy();
@@ -80,12 +78,11 @@ describe('FeedItemCard OneFootball previews', () => {
       },
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://onefootball.com/en/match/2693593',
       title: 'Manchester United vs Manchester City',
       text: '<img src="https://photobooth-api.onefootball.com/kickoff.png">',
-    }} />);
+    });
 
     expect(await screen.findByLabelText('Manchester United / Manchester City')).toBeTruthy();
     expect(screen.getByText('Premier League')).toBeTruthy();
@@ -97,11 +94,10 @@ describe('FeedItemCard OneFootball previews', () => {
   it('shows a skeleton before match data replaces a local image', async () => {
     getPreview.mockReturnValue(new Promise(() => {}));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://onefootball.com/en/match/2693593',
       text: '<img src="https://photobooth-api.onefootball.com/kickoff.png">',
-    }} />);
+    });
 
     expect(await screen.findByRole('status', { name: 'Loading preview' })).toBeTruthy();
     expect(screen.queryByRole('img')).toBeNull();
@@ -110,12 +106,11 @@ describe('FeedItemCard OneFootball previews', () => {
   it('falls back to the original image without restoring the repeated title', async () => {
     getPreview.mockRejectedValue(new Error('Offline'));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://onefootball.com/en/match/2693593',
       title: 'Manchester United vs Manchester City',
       text: '<img src="https://photobooth-api.onefootball.com/kickoff.png">',
-    }} />);
+    });
 
     expect(await screen.findByRole('img')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Manchester United vs Manchester City' })).toBeNull();

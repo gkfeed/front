@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { readerDiagnostic } from '../../services/readerDiagnostics';
-import { useNsfwPreferences } from '../../state/useNsfwPreferences';
+import { useNsfwPreferences } from '../../state/nsfwPreferencesContext';
 import { useTikTokPreferences } from '../../state/useTikTokPreferences';
-import { usePluginPreferences } from '../../state/usePluginPreferences';
+import { usePluginPreferences } from '../../state/pluginPreferencesContext';
 import { useAuth } from '../../state/useAuth';
 import type { ReaderItemOrder } from '../../state/readerItemOrder';
 import { useFeedItems } from '../../hooks/useFeedItems';
 import { useReviewSession } from '../../hooks/useReviewSession';
 import { useReviewPreviewPrefetch } from '../../hooks/useReviewPreviewPrefetch';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
-import { useFeedPriority } from '../../state/useFeedPriority';
+import { useFeedPriority } from '../../state/feedPriorityContext';
 import { useReviewObservation } from '../../telemetry/useReviewObservation';
 import { useFeedDecisions } from '../../state/useFeedDecisions';
 import { getEffectiveFeedPriorities } from '../../state/feedPriority';
-import { useFeatureUseCases } from '../../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 import { getPriorityReaderItemIds } from '../../features/reader/readerItemPriority';
 import type { Feed } from '../../types';
 

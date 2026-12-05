@@ -9,10 +9,10 @@ import { reprioritizeTikTokPlayback } from '../services/tiktokPlayback';
 import { useTikTokPreferences } from '../state/useTikTokPreferences';
 import { getFeedItemProvider } from '../domain/feedItemProviderPresentation';
 import { isNsfwLink } from '../domain/nsfw';
-import { useFeatureUseCases } from '../state/useFeatureUseCases';
-import { useNsfwPreferences } from '../state/useNsfwPreferences';
+import { useFeatureUseCases } from '../state/featureUseCasesContext';
+import { useNsfwPreferences } from '../state/nsfwPreferencesContext';
 import type { FeedItem } from '../types';
-import { usePluginPreferences } from '../state/usePluginPreferences';
+import { usePluginPreferences } from '../state/pluginPreferencesContext';
 
 export const REVIEW_PREVIEW_PREFETCH_COUNT = 10;
 const PREFETCH_DELAY_MS = 10;

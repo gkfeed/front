@@ -4,8 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, item } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
 import { MatreshkaPreview } from './previews/MatreshkaPreview';
 
 describe('Matreshka player', () => {
@@ -18,11 +17,10 @@ describe('Matreshka player', () => {
       type: 'video',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://matreshka.tv/video/LHAN5jgduhC',
       title: 'МатрёшкаТВ — дом для видеоавторов и их сообществ - БОДИ ПОЗИТИВ НА ДИКОМ ЗАПАДЕ',
-    }} />);
+    });
 
     expect(await screen.findByRole('heading', {
       name: 'БОДИ ПОЗИТИВ НА ДИКОМ ЗАПАДЕ',

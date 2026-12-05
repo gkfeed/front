@@ -8,7 +8,7 @@ import { NsfwPreferencesContext } from '../state/nsfwPreferencesContext';
 import type { YoutubePlayer } from '../services/youtubeIframeApi';
 import { fetchYoutubeComments, fetchYoutubeTimecodes } from '../services/youtubeResources';
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, item } from './FeedItemCard.component.testUtils';
+import { getPreview, item, renderFeedItem } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 vi.mock('../services/youtubeResources');
@@ -67,18 +67,12 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('blurs supported NSFW sources by default', () => {
-    const { container, rerender } = render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.pornhub.com/view_video.php?viewkey=123',
-    }} />);
+    const { container, rerender } = renderFeedItem({ link: 'https://www.pornhub.com/view_video.php?viewkey=123' });
 
     expect(container.querySelector('.reader-card--nsfw-blurred')).toBeTruthy();
     expect(screen.getByText('Hidden by settings')).toBeTruthy();
 
-    rerender(<FeedItemCard item={{
-      ...item,
-      link: 'https://porno365.example/video/123',
-    }} />);
+    rerender(<FeedItemCard item={{ ...item, link: 'https://porno365.example/video/123' }} />);
 
     expect(container.querySelector('.reader-card--nsfw-blurred')).toBeTruthy();
   });
@@ -499,10 +493,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('exposes the card action as a native button', () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://youtu.be/abc123xyz',
-    }} />);
+    renderFeedItem({ link: 'https://youtu.be/abc123xyz' });
 
     const trigger = screen.getByRole('button', { name: 'Play video Story' });
     expect(trigger.tagName).toBe('BUTTON');
@@ -518,7 +509,7 @@ describe('FeedItemCard YouTube and general states', () => {
       type: 'article',
     }));
 
-    render(<FeedItemCard item={item} />);
+    renderFeedItem();
 
     const image = await screen.findByAltText('Preview for Story');
     expect(image.getAttribute('src')).toBe('https://example.com/cover.jpg');
@@ -551,7 +542,7 @@ describe('FeedItemCard YouTube and general states', () => {
       type: 'article',
     }));
 
-    render(<FeedItemCard item={item} />);
+    renderFeedItem();
     expect(getPreview).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Loading preview')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Story' })).toBeNull();

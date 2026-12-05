@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, use } from 'react';
 
 import type { FeedPriorities } from './feedPriority';
 
@@ -19,3 +19,7 @@ export const FeedPriorityContext = createContext<FeedPriorityValue>({
   setManualEnabled: () => undefined,
   setAutomaticEnabled: () => undefined,
 });
+
+export function useFeedPriority() {
+  return use(FeedPriorityContext);
+}

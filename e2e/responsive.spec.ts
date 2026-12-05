@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
-import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage, mockTikTokLayout } from './mockReader';
+import { mockItemWithPreview, mockNoItemChanges, mockSolidImage, mockTikTokLayout } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
   await mockNoItemChanges(page);
@@ -10,16 +10,13 @@ test('VK media and copy use more of the mobile viewport', async ({ page }, testI
   test.skip(testInfo.project.name !== 'iphone');
 
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await mockItemSnapshot(page, [{
+  await mockItemWithPreview(page, {
     id: 20,
     feed_id: 4,
     link: 'https://vk.com/wall-123_456',
     title: 'VK community',
     text: '<img src="https://example.com/vk-card.jpg"><br>Story copy',
-  }]);
-  await mockOpenGraphPreview(page, {
-    url: 'https://vk.com/wall-123_456',
-    title: 'VK community',
+  }, {
     description: 'Story copy',
     image: 'https://example.com/vk-card.jpg',
     siteName: 'VK',

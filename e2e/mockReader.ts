@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 import { makeOpenGraphPreview } from '../dev/previewTestFixtures';
 import type { OpenGraphPreview } from '../shared/previewContracts';
@@ -18,6 +18,15 @@ export async function mockItemSnapshot(target: RouteTarget, items: FeedItemRespo
   await target.route('**/api/v2/items/sync?**', (route) => route.fulfill({
     json: { items, next_cursor: '', has_more: false, sync_cursor: syncCursor },
   }));
+}
+
+export async function mockItemWithPreview(
+  page: Page,
+  item: Omit<FeedItemResponse, 'text'> & { text?: string },
+  preview: Partial<OpenGraphPreview>,
+) {
+  await mockItemSnapshot(page, [{ text: '', ...item }]);
+  await mockOpenGraphPreview(page, { url: item.link, title: item.title, ...preview });
 }
 
 export async function mockSolidImage(page: Page, url: string, width: number, height: number, color: string) {
@@ -62,4 +71,10 @@ export async function mockTikTokLayout(page: Page) {
     body: '<!doctype html><title>TikTok player</title>',
   }));
   await mockTikTokComments(page);
+}
+
+export async function measureBox(locator: Locator) {
+  const bounds = await locator.boundingBox();
+  if (!bounds) throw new Error(`Cannot measure an invisible element: ${locator}`);
+  return bounds;
 }

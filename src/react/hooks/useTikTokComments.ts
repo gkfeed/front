@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 import type { TikTokCommentsPreview } from '../../../shared/tiktokContracts';
-import { useFeatureUseCases } from '../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../state/featureUseCasesContext';
 import { useAsyncResource } from './useAsyncResource';
 
 export function useTikTokComments(link: string, enabled: boolean) {

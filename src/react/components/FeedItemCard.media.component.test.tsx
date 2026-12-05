@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, item } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import { getPreview, item, renderFeedItem } from './FeedItemCard.component.testUtils';
 
 describe('FeedItemCard media providers', () => {
   it('shows Spotify track metadata instead of the feed item label', async () => {
@@ -19,11 +18,10 @@ describe('FeedItemCard media providers', () => {
       releaseDate: '2025-02-14',
     }));
 
-    const { container } = render(<FeedItemCard item={{
-      ...item,
+    const { container } = renderFeedItem({
       link: 'https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx',
       title: 'Discography - CLICK',
-    }} />);
+    });
 
     expect(await screen.findByRole('heading', { name: 'JISOO - CLICK' })).toBeTruthy();
     const releaseDate = screen.getByText('February 14, 2025');
@@ -43,11 +41,10 @@ describe('FeedItemCard media providers', () => {
       type: 'music.playlist',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://open.spotify.com/playlist/37i9dQZEVXbeUwP0nygk6B?si=example',
       title: 'Release Radar',
-    }} />);
+    });
 
     const cover = await screen.findByRole('button', {
       name: 'Play Release Radar on Spotify',
@@ -74,11 +71,10 @@ describe('FeedItemCard media providers', () => {
       type: 'music.album',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx',
       title: 'Badcurt - Нокаут',
-    }} />);
+    });
 
     fireEvent.click(await screen.findByRole('button', {
       name: 'Play Badcurt - Нокаут on Spotify',
@@ -101,7 +97,7 @@ describe('FeedItemCard media providers', () => {
       type: 'video',
     }));
 
-    render(<FeedItemCard item={item} />);
+    renderFeedItem();
 
     const video = await screen.findByLabelText('Video preview for Story') as HTMLVideoElement;
     expect(video.getAttribute('src')).toBe('https://example.com/video.mp4');
@@ -121,7 +117,7 @@ describe('FeedItemCard media providers', () => {
       type: 'video',
     }));
 
-    render(<FeedItemCard item={item} />);
+    renderFeedItem();
 
     const video = await screen.findByLabelText('Video preview for Story');
     Object.defineProperties(video, {
@@ -142,11 +138,10 @@ describe('FeedItemCard media providers', () => {
       maxTouchPoints: 5,
     });
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://files.example.com/story.mp4',
       title: 'inst: creator',
-    }} />);
+    });
 
     const video = await screen.findByLabelText('Video preview for inst: creator') as HTMLVideoElement;
     expect(video.autoplay).toBe(true);
@@ -155,11 +150,10 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('renders Instagram media as an identified short-video card', async () => {
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://files.catbox.moe/story.mp4',
       title: 'inst: marcian0chka',
-    }} />);
+    });
 
     const video = await screen.findByLabelText('Video preview for inst: marcian0chka');
     const card = video.closest('.reader-card');
@@ -176,11 +170,10 @@ describe('FeedItemCard media providers', () => {
 
   it('shows the failed media URL when an Instagram preview cannot load', async () => {
     const mediaUrl = 'https://files.catbox.moe/story.mp4';
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: mediaUrl,
       title: 'inst: marcian0chka',
-    }} />);
+    });
 
     fireEvent.error(await screen.findByLabelText('Video preview for inst: marcian0chka'));
 
@@ -192,11 +185,10 @@ describe('FeedItemCard media providers', () => {
   it('shows the item URL when an Instagram preview cannot be created', async () => {
     const mediaUrl = 'https://www.instagram.com/reel/Unavailable123/';
     getPreview.mockRejectedValue(new Error('Preview unavailable'));
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: mediaUrl,
       title: 'inst: marcian0chka',
-    }} />);
+    });
 
     const failedMediaLink = await screen.findByRole('link', { name: mediaUrl });
     expect(failedMediaLink.getAttribute('href')).toBe(mediaUrl);
@@ -204,11 +196,10 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('renders an extensionless Instagram story download as a story card', () => {
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://tempfile.org/XGVf8L8Htm1/download',
       title: 'inst: kozyrevaaaaaaa',
-    }} />);
+    });
 
     const video = screen.getByLabelText('Video preview for inst: kozyrevaaaaaaa');
     const card = video.closest('.reader-card');
@@ -219,11 +210,10 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('falls back to an image when an extensionless tempfile URL is not a video', () => {
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://tempfile.org/XGVf8L8Htm1/download',
       title: 'inst: kozyrevaaaaaaa',
-    }} />);
+    });
 
     fireEvent.error(screen.getByLabelText('Video preview for inst: kozyrevaaaaaaa'));
 
@@ -233,11 +223,10 @@ describe('FeedItemCard media providers', () => {
   });
 
   it('explains when a tempfile URL is neither a playable video nor an image', () => {
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://tempfile.org/XGVf8L8Htm1/download',
       title: 'inst: kozyrevaaaaaaa',
-    }} />);
+    });
 
     fireEvent.error(screen.getByLabelText('Video preview for inst: kozyrevaaaaaaa'));
     fireEvent.error(screen.getByAltText('Image from temporary link'));
@@ -259,11 +248,10 @@ describe('FeedItemCard media providers', () => {
       siteName: 'Instagram',
       type: 'video',
     }));
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.instagram.com/reel/AbC_123/?igsh=example',
       title: 'inst: creator',
-    }} />);
+    });
 
     const player = await screen.findByLabelText('Video preview for Video');
     expect(player.tagName).toBe('VIDEO');
@@ -285,11 +273,10 @@ describe('FeedItemCard media providers', () => {
       siteName: 'Instagram',
       type: 'video',
     }));
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.instagram.com/p/DceBK9qkav0/',
       title: 'inst: creator',
-    }} />);
+    });
 
     const poster = await screen.findByAltText('Preview for Video');
     expect(poster.tagName).toBe('IMG');
@@ -305,12 +292,11 @@ describe('FeedItemCard media providers', () => {
       siteName: 'Instagram',
       type: 'photo',
     }));
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.instagram.com/p/example/',
       title: 'inst: photographer',
       text: '<img src="data:image/png;base64,iVBORw0KGgo=">',
-    }} />);
+    });
 
     const image = await screen.findByAltText('Preview for inst: photographer');
     expect(image.closest('.reader-card__preview--image')).toBeTruthy();
@@ -330,12 +316,11 @@ describe('FeedItemCard media providers', () => {
       siteName: 'Instagram',
       type: 'video',
     }));
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.instagram.com/p/DcZUpIItbZu/',
       title: 'inst: mibreoo',
       text: '<img src="https://example.com/poster.jpg">',
-    }} />);
+    });
 
     const player = await screen.findByLabelText('Video preview for Video');
     expect(player.tagName).toBe('VIDEO');
@@ -353,10 +338,7 @@ describe('FeedItemCard media providers', () => {
       type: 'video',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.tiktok.com/@creator/video/123',
-    }} />);
+    renderFeedItem({ link: 'https://www.tiktok.com/@creator/video/123' });
 
     const player = await screen.findByTitle('Video preview for Story');
     expect(player.tagName).toBe('IFRAME');
@@ -383,10 +365,7 @@ describe('FeedItemCard media providers', () => {
       type: 'video',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.tiktok.com/@creator/video/456',
-    }} />);
+    renderFeedItem({ link: 'https://www.tiktok.com/@creator/video/456' });
 
     const player = await screen.findByTitle('Video preview for Story');
     expect(player.tagName).toBe('IFRAME');
@@ -403,10 +382,7 @@ describe('FeedItemCard media providers', () => {
       maxTouchPoints: 5,
     });
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.tiktok.com/@creator/video/789',
-    }} />);
+    renderFeedItem({ link: 'https://www.tiktok.com/@creator/video/789' });
 
     expect((await screen.findByTitle('Video preview for Story')).getAttribute('src')).toContain('autoplay=1');
     expect(screen.getByRole('button', { name: 'Tap for sound' })).toBeTruthy();

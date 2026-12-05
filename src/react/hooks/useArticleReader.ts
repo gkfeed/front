@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { useAsyncResource } from './useAsyncResource';
-import { useFeatureUseCases } from '../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../state/featureUseCasesContext';
 
 export function useArticleReader(url: string) {
   const [isOpen, setIsOpen] = useState(false);
