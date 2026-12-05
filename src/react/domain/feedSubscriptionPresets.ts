@@ -1,4 +1,4 @@
-import { EPIC_FREE_GAMES_FEED, type FeedType } from '../../../shared/feedTypes';
+import { EPIC_FREE_GAMES_FEED, STEAM_WISHLIST_FEED, type FeedType } from '../../../shared/feedTypes';
 import type { FeedInput } from '../types';
 import { hostnameOf, parseUrl } from './feedItemUrls';
 
@@ -12,9 +12,10 @@ export const FEED_SUBSCRIPTION_PRESETS = [
   { type: EPIC_FREE_GAMES_FEED.type, url: EPIC_FREE_GAMES_FEED.url, copyKey: 'epicFreeGames', mark: 'EP' },
   { type: LIVEBALL_FEED.type, url: LIVEBALL_FEED.url, copyKey: 'liveball', mark: 'LB' },
   { type: 'shiki:ongoing', url: 'https://shikimori.one/', copyKey: 'shikiOngoing', mark: 'SH' },
+  { type: STEAM_WISHLIST_FEED.type, url: '', copyKey: 'steamWishlist', mark: 'SW' },
 ] as const satisfies readonly { type: FeedType; url: string; copyKey: string; mark: string }[];
 
-export type FeedSubscriptionPresetType = (typeof FEED_SUBSCRIPTION_PRESETS)[number]['type'];
+export type FeedSubscriptionPresetType = Exclude<(typeof FEED_SUBSCRIPTION_PRESETS)[number], { url: '' }>['type'];
 
 export function getFeedSubscriptionPresetType(
   feed: Pick<FeedInput, 'type' | 'url'>,

@@ -5,6 +5,7 @@ import {
   EMPTY_FEED,
   getEpicFreeGamesFeed,
   getFeedCreatorFields,
+  getSteamWishlistFeed,
   isFeedFieldValid,
   isValidFeedUrl,
   type FeedTypeDetectionStatus,
@@ -27,7 +28,7 @@ export function useCreateFeedPageModel(
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
-  const [hasChosenPreset, setHasChosenPreset] = useState(false);
+  const [presetSelection, setPresetSelection] = useState<'fixed' | 'needs-url' | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [saveStatus, setSaveStatus] = useState<FeedCreatorSaveStatus>('idle');
   const [detectionStatus, setDetectionStatus] = useState<FeedTypeDetectionStatus>({ state: 'idle' });
@@ -37,13 +38,16 @@ export function useCreateFeedPageModel(
   const latestUrl = useRef(feed.url.trim());
   const submitting = useRef(false);
   const isSaving = saveStatus === 'saving';
-  const fields = getFeedCreatorFields('extended');
+  const needsPresetUrl = presetSelection === 'needs-url';
+  const fields = needsPresetUrl
+    ? getFeedCreatorFields('extended').filter((field) => field.id !== 'type')
+    : getFeedCreatorFields('extended');
   const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
   const presetType = getFeedSubscriptionPresetType(feed);
   const isAlreadyAdded = presetType !== null && addedPresets.has(presetType);
 
   function applyPreset(preset: FeedInput, title = preset.title) {
-    setHasChosenPreset(true);
+    setPresetSelection(preset.url ? 'fixed' : 'needs-url');
     setSaveStatus('idle');
     setDetectionStatus({ state: 'idle' });
     appliedPreset.current = preset;
@@ -54,8 +58,15 @@ export function useCreateFeedPageModel(
   }
 
   function updateFeed(field: keyof FeedInput, value: string) {
+    if (field === 'url' && needsPresetUrl) {
+      latestUrl.current = value.trim();
+      setSaveStatus('idle');
+      setFeed((current) => ({ ...current, url: value }));
+      return;
+    }
+
     const preset = field === 'url'
-      ? getEpicFreeGamesFeed(value)
+      ? getEpicFreeGamesFeed(value) ?? getSteamWishlistFeed(value)
       : field === 'type' && value === EPIC_FREE_GAMES_FEED.type ? EPIC_FREE_GAMES_FEED : null;
     if (preset) {
       const needsTitle = !feed.title.trim() || feed.title === generatedTitle.current;
@@ -87,7 +98,7 @@ export function useCreateFeedPageModel(
 
   useEffect(() => {
     const url = feed.url.trim();
-    if (!isValidFeedUrl(url) || appliedPreset.current?.url === url) return;
+    if (needsPresetUrl || !isValidFeedUrl(url) || appliedPreset.current?.url === url) return;
     const controller = new AbortController();
     const title = feed.title.trim();
     const canApplySuggestion = () => !controller.signal.aborted
@@ -128,7 +139,7 @@ export function useCreateFeedPageModel(
     };
   // Title changes must not restart URL detection or metadata loading.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.url, feeds]);
+  }, [feed.url, feeds, needsPresetUrl]);
 
   async function submitFeed() {
     setSubmitted(true);
@@ -149,7 +160,7 @@ export function useCreateFeedPageModel(
       await feeds.saveFeed(feed, 'extended', user);
       if (presetType) markPresetAdded(presetType);
       setFeed(EMPTY_FEED);
-      setHasChosenPreset(false);
+      setPresetSelection(null);
       appliedPreset.current = null;
       generatedTitle.current = null;
       manualTypeUrl.current = null;
@@ -165,7 +176,7 @@ export function useCreateFeedPageModel(
 
   return {
     feed,
-    hasChosenPreset,
+    hasChosenPreset: presetSelection !== null,
     fields,
     submitted,
     saveStatus,

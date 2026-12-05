@@ -2,6 +2,7 @@ import type { SessionUser, FeedInput } from '../../types';
 import {
   getEpicFreeGamesFeed,
   getSoundCloudProfileName,
+  getSteamWishlistFeed,
   inferFeedSourceFromLazyUrl,
   inferFeedTitleFromUrl,
   inferInstagramFeedTitleFromUrl,
@@ -82,9 +83,9 @@ export function createFeedCommandUseCases(
       return;
     }
 
-    const epicFeed = getEpicFreeGamesFeed(normalizedFeed.url);
-    if (epicFeed) {
-      await port.createFeed(epicFeed, user);
+    const knownFeed = getEpicFreeGamesFeed(normalizedFeed.url) ?? getSteamWishlistFeed(normalizedFeed.url);
+    if (knownFeed) {
+      await port.createFeed(knownFeed, user);
       return;
     }
 

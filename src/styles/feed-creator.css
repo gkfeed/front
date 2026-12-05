@@ -192,6 +192,15 @@
   color: color-mix(in oklch, var(--color-muted) 76%, var(--color-page));
 }
 
+.creator .field__hint {
+  color: color-mix(in oklch, var(--color-ink-inverse) 78%, var(--color-page));
+}
+
+.creator .field__hint a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .creator .field__error {
   padding-left: 1px;
   color: color-mix(in oklch, var(--color-danger) 62%, var(--color-focus-light));
