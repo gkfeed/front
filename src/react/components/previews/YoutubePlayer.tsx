@@ -2,7 +2,8 @@ import { useCallback, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useYoutubeResource } from '../../hooks/useYoutubeResource';
-import { useFeatureUseCases } from '../../state/useFeatureUseCases';
+import { MediaError } from './MediaError';
+import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { YoutubeComments } from './YoutubeComments';
@@ -111,9 +112,7 @@ export function YoutubePlayer({
       ) : undefined}
     >
       {isPlayerUnavailable ? (
-        <div className="reader-card__media-error" role="alert">
-          <strong>{t('preview.youtubeEmbedUnavailable')}</strong>
-          <span>{t('preview.youtubeEmbedError')}</span>
+        <MediaError title={t('preview.youtubeEmbedUnavailable')} description={t('preview.youtubeEmbedError')}>
           <a
             href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
             target="_blank"
@@ -121,7 +120,7 @@ export function YoutubePlayer({
           >
             {t('preview.watchOnYoutube')} <span aria-hidden="true">↗</span>
           </a>
-        </div>
+        </MediaError>
       ) : (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${parameters}`}

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { findRezkaFeed, rezkaTitleId } from '../domain/rezkaFeed';
 import { AuthContext } from '../state/authContext';
-import { useFeatureUseCases } from '../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../state/featureUseCasesContext';
 import type { Feed, FeedItem } from '../types';
 
 type State = { status: 'loading' | 'ready' | 'saving' | 'error' | 'saved'; feed?: Feed };

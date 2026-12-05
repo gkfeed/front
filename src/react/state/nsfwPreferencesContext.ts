@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, use } from 'react';
 
 import type { NsfwMode } from '../domain/feedItemCardContracts';
 
@@ -13,3 +13,7 @@ export const NsfwPreferencesContext = createContext<NsfwPreferencesValue>({
   nsfwMode: 'blur',
   setNsfwMode: () => undefined,
 });
+
+export function useNsfwPreferences() {
+  return use(NsfwPreferencesContext);
+}

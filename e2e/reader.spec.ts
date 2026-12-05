@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
-import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
+import { measureBox, mockItemSnapshot, mockItemWithPreview, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage, mockTikTokLayout } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
   await mockNoItemChanges(page);
@@ -234,19 +234,15 @@ test.describe('Reader fullscreen with theater mode', () => {
       document.dispatchEvent(new Event('readerfullscreenchange'));
     });
 
-    const previewBox = await preview.boundingBox();
-    const imageBox = await image.boundingBox();
-    const cardBox = await page.locator('.reader-card--youtube').boundingBox();
-    const actionsBox = await page.locator('.reader__actions').boundingBox();
-    expect(previewBox).not.toBeNull();
-    expect(imageBox).not.toBeNull();
-    expect(cardBox).not.toBeNull();
-    expect(actionsBox).not.toBeNull();
-    expect(Math.abs(previewBox!.width / previewBox!.height - 16 / 9)).toBeLessThan(0.01);
-    expect(Math.abs(previewBox!.width - imageBox!.width)).toBeLessThan(2);
-    expect(Math.abs(previewBox!.height - imageBox!.height)).toBeLessThan(2);
-    expect(previewBox!.width).toBeGreaterThan(cardBox!.width * 0.7);
-    expect(previewBox!.y + previewBox!.height).toBeLessThanOrEqual(actionsBox!.y);
+    const previewBox = await measureBox(preview);
+    const imageBox = await measureBox(image);
+    const cardBox = await measureBox(page.locator('.reader-card--youtube'));
+    const actionsBox = await measureBox(page.locator('.reader__actions'));
+    expect(Math.abs(previewBox.width / previewBox.height - 16 / 9)).toBeLessThan(0.01);
+    expect(Math.abs(previewBox.width - imageBox.width)).toBeLessThan(2);
+    expect(Math.abs(previewBox.height - imageBox.height)).toBeLessThan(2);
+    expect(previewBox.width).toBeGreaterThan(cardBox.width * 0.7);
+    expect(previewBox.y + previewBox.height).toBeLessThanOrEqual(actionsBox.y);
   });
 });
 
@@ -254,27 +250,22 @@ async function expectYoutubePlayerToBeSixteenByNine(page: import('@playwright/te
   const preview = page.locator('.reader-card--youtube .reader-card__preview--player');
   const iframe = preview.locator('iframe');
   await expect(iframe).toBeVisible();
-  const previewBox = await preview.boundingBox();
-  const iframeBox = await iframe.boundingBox();
-  expect(previewBox).not.toBeNull();
-  expect(iframeBox).not.toBeNull();
-  expect(Math.abs(previewBox!.width / previewBox!.height - 16 / 9)).toBeLessThan(0.01);
-  expect(Math.abs(previewBox!.width - iframeBox!.width)).toBeLessThan(2);
-  expect(Math.abs(previewBox!.height - iframeBox!.height)).toBeLessThan(2);
+  const previewBox = await measureBox(preview);
+  const iframeBox = await measureBox(iframe);
+  expect(Math.abs(previewBox.width / previewBox.height - 16 / 9)).toBeLessThan(0.01);
+  expect(Math.abs(previewBox.width - iframeBox.width)).toBeLessThan(2);
+  expect(Math.abs(previewBox.height - iframeBox.height)).toBeLessThan(2);
 }
 
 test.describe('Fullscreen player card flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await mockItemSnapshot(page, [{
+    await mockItemWithPreview(page, {
       id: 21,
       feed_id: 4,
       link: 'https://matreshka.tv/video/LHAN5jgduhC',
       title: 'Video title | Channel name',
-      text: '',
-    }]);
-    await mockOpenGraphPreview(page, {
-      url: 'https://matreshka.tv/video/LHAN5jgduhC',
+    }, {
       title: 'Video title',
       image: 'https://example.com/player-poster.jpg',
       siteName: 'Matreshka',
@@ -307,16 +298,12 @@ test.describe('Fullscreen player card flow', () => {
 test.describe('Fullscreen text card flow', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await mockItemSnapshot(page, [{
+    await mockItemWithPreview(page, {
       id: 15,
       feed_id: 15,
       link: 'https://calnewport.com/war-with-ai-agents/',
       title: 'Are We at War with AI Agent “Civilizations”?',
-      text: '',
-    }]);
-    await mockOpenGraphPreview(page, {
-      url: 'https://calnewport.com/war-with-ai-agents/',
-      title: 'Are We at War with AI Agent “Civilizations”?',
+    }, {
       siteName: 'calnewport.com',
       type: 'article',
     });
@@ -413,27 +400,8 @@ test('keeps the Spotify album title close to the fullscreen player without movin
 
 test.describe('TikTok player on iPad-sized readers', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await mockItemSnapshot(page, [{
-      id: 20,
-      feed_id: 4,
-      link: 'https://www.tiktok.com/@creator/video/123',
-      title: 'Short video',
-      text: '',
-    }]);
-    await page.route('https://www.tiktok.com/player/**', (route) => route.fulfill({
-      contentType: 'text/html',
-      body: '<!doctype html><title>TikTok player</title>',
-    }));
+    await mockTikTokLayout(page);
     await mockSolidImage(page, 'https://example.com/poster.jpg', 1200, 675, '#a6e3a1');
-    await page.route('**/bff/tiktok-comments?**', (route) => route.fulfill({
-      json: {
-        comments: [],
-        description: null,
-        creatorName: null,
-        creatorAvatarUrl: null,
-      },
-    }));
     await mockSession(page);
   });
 
@@ -443,20 +411,18 @@ test.describe('TikTok player on iPad-sized readers', () => {
 
     const player = page.locator('.reader-card__preview--tiktok');
     await expect(player).toBeVisible();
-    const box = await player.boundingBox();
+    const box = await measureBox(player);
 
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThan(550);
-    expect(box!.width).toBeLessThan(600);
-    expect(box!.height).toBeGreaterThan(1_000);
-    expect(box!.height).toBeLessThan(1_050);
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(1024);
+    expect(box.width).toBeGreaterThan(550);
+    expect(box.width).toBeLessThan(600);
+    expect(box.height).toBeGreaterThan(1_000);
+    expect(box.height).toBeLessThan(1_050);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(1024);
 
-    const commentsButtonBox = await page.getByRole('button', { name: 'Show comments' }).boundingBox();
-    expect(commentsButtonBox).not.toBeNull();
-    expect(commentsButtonBox!.y).toBeGreaterThanOrEqual(box!.y + box!.height);
-    expect(commentsButtonBox!.x + commentsButtonBox!.width).toBeLessThanOrEqual(1024);
+    const commentsButtonBox = await measureBox(page.getByRole('button', { name: 'Show comments' }));
+    expect(commentsButtonBox.y).toBeGreaterThanOrEqual(box.y + box.height);
+    expect(commentsButtonBox.x + commentsButtonBox.width).toBeLessThanOrEqual(1024);
   });
 
   test('automatically opens TikTok in fullscreen on mobile with a copy-link action', async ({ page }) => {
@@ -504,13 +470,12 @@ test.describe('TikTok player on iPad-sized readers', () => {
 
     const player = page.locator('.reader-card__preview--tiktok');
     await expect(player).toBeVisible();
-    const box = await player.boundingBox();
+    const box = await measureBox(player);
 
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThan(440);
-    expect(box!.height).toBeGreaterThan(780);
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(1366);
+    expect(box.width).toBeGreaterThan(440);
+    expect(box.height).toBeGreaterThan(780);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(1366);
   });
 
   test('does not shrink when comments are shown', async ({ page }) => {
@@ -519,16 +484,14 @@ test.describe('TikTok player on iPad-sized readers', () => {
 
     const player = page.locator('.reader-card__preview--tiktok');
     await expect(player).toBeVisible();
-    const collapsedBox = await player.boundingBox();
+    const collapsedBox = await measureBox(player);
 
     await page.getByRole('button', { name: 'Show comments' }).click();
     await expect(page.getByRole('button', { name: 'Hide comments' })).toBeVisible();
-    const expandedBox = await player.boundingBox();
+    const expandedBox = await measureBox(player);
 
-    expect(collapsedBox).not.toBeNull();
-    expect(expandedBox).not.toBeNull();
-    expect(expandedBox!.width).toBeGreaterThanOrEqual(collapsedBox!.width - 1);
-    expect(expandedBox!.height).toBeGreaterThanOrEqual(collapsedBox!.height - 1);
+    expect(expandedBox.width).toBeGreaterThanOrEqual(collapsedBox.width - 1);
+    expect(expandedBox.height).toBeGreaterThanOrEqual(collapsedBox.height - 1);
   });
 
   test('uses free horizontal space for comments in a tall desktop viewport', async ({ page }) => {
@@ -536,11 +499,10 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await page.goto('/reader');
 
     await page.getByRole('button', { name: 'Show comments' }).click();
-    const commentsBox = await page.locator('.tiktok-comments').boundingBox();
+    const commentsBox = await measureBox(page.locator('.tiktok-comments'));
 
-    expect(commentsBox).not.toBeNull();
-    expect(commentsBox!.width).toBeGreaterThanOrEqual(420);
-    expect(commentsBox!.width).toBeLessThanOrEqual(620);
+    expect(commentsBox.width).toBeGreaterThanOrEqual(420);
+    expect(commentsBox.width).toBeLessThanOrEqual(620);
   });
 
   test('makes the TikTok player larger in fullscreen', async ({ page }) => {
@@ -550,19 +512,17 @@ test.describe('TikTok player on iPad-sized readers', () => {
     const player = page.locator('.reader-card__preview--tiktok');
     await expect(player).toBeVisible();
     await page.getByRole('button', { name: 'Show comments' }).click();
-    const regularBox = await player.boundingBox();
+    const regularBox = await measureBox(player);
 
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
     await expect(page.locator('.reader__fullscreen-toolbar').getByRole('button', {
       name: 'Exit Reader fullscreen',
     })).toBeVisible();
-    const fullscreenBox = await player.boundingBox();
+    const fullscreenBox = await measureBox(player);
 
-    expect(regularBox).not.toBeNull();
-    expect(fullscreenBox).not.toBeNull();
-    expect(fullscreenBox!.width).toBeGreaterThan(regularBox!.width);
-    expect(fullscreenBox!.height).toBeGreaterThan(regularBox!.height);
-    expect(Math.abs(fullscreenBox!.width * 16 / 9 - fullscreenBox!.height)).toBeLessThan(1);
+    expect(fullscreenBox.width).toBeGreaterThan(regularBox.width);
+    expect(fullscreenBox.height).toBeGreaterThan(regularBox.height);
+    expect(Math.abs(fullscreenBox.width * 16 / 9 - fullscreenBox.height)).toBeLessThan(1);
   });
 
   test('keeps the TikTok comments rail wide in fullscreen', async ({ page }) => {
@@ -571,18 +531,16 @@ test.describe('TikTok player on iPad-sized readers', () => {
 
     await page.getByRole('button', { name: 'Show comments' }).click();
     const comments = page.locator('.tiktok-comments');
-    const regularBox = await comments.boundingBox();
+    await measureBox(comments);
 
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
     await expect(page.locator('.reader__fullscreen-toolbar').getByRole('button', {
       name: 'Exit Reader fullscreen',
     })).toBeVisible();
-    const fullscreenBox = await comments.boundingBox();
+    const fullscreenBox = await measureBox(comments);
 
-    expect(regularBox).not.toBeNull();
-    expect(fullscreenBox).not.toBeNull();
-    expect(fullscreenBox!.width).toBeGreaterThanOrEqual(420);
-    expect(fullscreenBox!.width).toBeLessThanOrEqual(620);
+    expect(fullscreenBox.width).toBeGreaterThanOrEqual(420);
+    expect(fullscreenBox.width).toBeLessThanOrEqual(620);
   });
 
   test('does not add vertical bars around fullscreen feed images', async ({ page }) => {
@@ -616,15 +574,12 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('fits wide Instagram photos above fullscreen controls', async ({ page }) => {
-    await mockItemSnapshot(page, [{
+    await mockItemWithPreview(page, {
       id: 24,
       feed_id: 4,
       link: 'https://www.instagram.com/p/wide-photo/',
       title: 'inst: photographer',
-      text: '',
-    }]);
-    await mockOpenGraphPreview(page, {
-      url: 'https://www.instagram.com/p/wide-photo/',
+    }, {
       title: 'Wide photo',
       image: 'https://example.com/instagram-wide.jpg',
       siteName: 'Instagram',
@@ -638,7 +593,7 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await expect(image).toBeVisible();
     await expect(page.locator('.reader-card--instagram-photo .reader-card__preview'))
       .toHaveAttribute('data-media-orientation', 'landscape');
-    const regularBox = await image.boundingBox();
+    await measureBox(image);
 
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
     await expect.poll(async () => {
@@ -661,7 +616,6 @@ test.describe('TikTok player on iPad-sized readers', () => {
       } : null;
     });
 
-    expect(regularBox).not.toBeNull();
     expect(fullscreenLayout).not.toBeNull();
     expect(fullscreenLayout!.imageWidth).toBeGreaterThan(900);
     expect(Math.abs(fullscreenLayout!.imageWidth / fullscreenLayout!.imageHeight - 16 / 9)).toBeLessThan(0.01);
@@ -670,15 +624,12 @@ test.describe('TikTok player on iPad-sized readers', () => {
   });
 
   test('keeps Instagram identity on a portrait photo', async ({ page }) => {
-    await mockItemSnapshot(page, [{
+    await mockItemWithPreview(page, {
       id: 25,
       feed_id: 4,
       link: 'https://www.instagram.com/p/portrait-photo/',
       title: 'inst: portrait_creator',
-      text: '',
-    }]);
-    await mockOpenGraphPreview(page, {
-      url: 'https://www.instagram.com/p/portrait-photo/',
+    }, {
       title: 'Portrait photo',
       image: 'https://example.com/instagram-portrait.jpg',
       siteName: 'Instagram',
@@ -748,43 +699,36 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await expect(page.locator('.reader-card--vk .reader-card__copy')).toContainText('Рифмы и Панчи');
     await expect(page.locator('.reader-card--vk .reader-card__description')).toHaveText('Post description');
     await expect(page.getByRole('link', { name: 'Open original' })).toHaveCount(0);
-    const box = await preview.boundingBox();
+    const box = await measureBox(preview);
 
-    expect(box).not.toBeNull();
-    expect(box!.height).toBeGreaterThan(200);
-    expect(Math.abs(box!.width / box!.height - 3 / 4)).toBeLessThan(0.01);
+    expect(box.height).toBeGreaterThan(200);
+    expect(Math.abs(box.width / box.height - 3 / 4)).toBeLessThan(0.01);
 
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
     await expect(image).toHaveCSS('object-fit', 'contain');
     await expect(preview).toHaveAttribute('data-media-orientation', 'portrait');
     await expect(page.locator('.reader__item')).toHaveClass(/reader__item--fullscreen/);
-    const fullscreenPreviewBox = await preview.boundingBox();
-    const fullscreenImageBox = await image.boundingBox();
-    const fullscreenCardBox = await page.locator('.reader-card--vk').boundingBox();
-    const fullscreenCopyBox = await page.locator('.reader-card--vk .reader-card__copy').boundingBox();
+    const fullscreenPreviewBox = await measureBox(preview);
+    const fullscreenImageBox = await measureBox(image);
+    const fullscreenCardBox = await measureBox(page.locator('.reader-card--vk'));
+    const fullscreenCopyBox = await measureBox(page.locator('.reader-card--vk .reader-card__copy'));
 
-    expect(fullscreenPreviewBox).not.toBeNull();
-    expect(fullscreenImageBox).not.toBeNull();
-    expect(fullscreenCardBox).not.toBeNull();
-    expect(fullscreenCopyBox).not.toBeNull();
-    expect(Math.abs(fullscreenPreviewBox!.width - fullscreenImageBox!.width)).toBeLessThan(2);
-    expect(Math.abs(fullscreenPreviewBox!.height - fullscreenImageBox!.height)).toBeLessThan(2);
-    expect(Math.abs(fullscreenImageBox!.width / fullscreenImageBox!.height - 3 / 4)).toBeLessThan(0.01);
-    expect(fullscreenImageBox!.width).toBeGreaterThan(0.5 * 800);
-    expect(fullscreenImageBox!.x - fullscreenCardBox!.x).toBeLessThan(0.26 * fullscreenCardBox!.width);
-    expect(fullscreenCopyBox!.x).toBeGreaterThan(fullscreenImageBox!.x + fullscreenImageBox!.width);
-    const imageCenter = fullscreenImageBox!.y + fullscreenImageBox!.height / 2;
-    const copyCenter = fullscreenCopyBox!.y + fullscreenCopyBox!.height / 2;
+    expect(Math.abs(fullscreenPreviewBox.width - fullscreenImageBox.width)).toBeLessThan(2);
+    expect(Math.abs(fullscreenPreviewBox.height - fullscreenImageBox.height)).toBeLessThan(2);
+    expect(Math.abs(fullscreenImageBox.width / fullscreenImageBox.height - 3 / 4)).toBeLessThan(0.01);
+    expect(fullscreenImageBox.width).toBeGreaterThan(0.5 * 800);
+    expect(fullscreenImageBox.x - fullscreenCardBox.x).toBeLessThan(0.26 * fullscreenCardBox.width);
+    expect(fullscreenCopyBox.x).toBeGreaterThan(fullscreenImageBox.x + fullscreenImageBox.width);
+    const imageCenter = fullscreenImageBox.y + fullscreenImageBox.height / 2;
+    const copyCenter = fullscreenCopyBox.y + fullscreenCopyBox.height / 2;
     expect(Math.abs(imageCenter - copyCenter)).toBeLessThan(2);
 
     await expect(page.locator('.reader__reset')).toHaveCount(0);
     const remaining = page.locator('.reader__remaining');
     await expect(remaining.locator('.reader__count')).toBeVisible();
-    const priority = await page.locator('.reader__feed-priority').boundingBox();
-    const remainingBox = await remaining.boundingBox();
-    expect(priority).not.toBeNull();
-    expect(remainingBox).not.toBeNull();
-    const gap = remainingBox!.x - (priority!.x + priority!.width);
+    const priority = await measureBox(page.locator('.reader__feed-priority'));
+    const remainingBox = await measureBox(remaining);
+    const gap = remainingBox.x - (priority.x + priority.width);
     expect(gap).toBeGreaterThanOrEqual(8);
     expect(gap).toBeLessThanOrEqual(16);
   });
@@ -819,15 +763,12 @@ test.describe('TikTok player on iPad-sized readers', () => {
     const previous = carousel.getByRole('button', { name: 'Previous slide' });
     const next = carousel.getByRole('button', { name: 'Next slide' });
     await expect(image).toHaveAttribute('src', 'https://example.com/first.svg');
-    const imageBox = await image.boundingBox();
-    const previousBox = await previous.boundingBox();
-    const nextBox = await next.boundingBox();
-    expect(imageBox).not.toBeNull();
-    expect(previousBox).not.toBeNull();
-    expect(nextBox).not.toBeNull();
-    expect(previousBox!.x).toBeLessThan(imageBox!.x + imageBox!.width * 0.1);
-    expect(nextBox!.x).toBeGreaterThan(imageBox!.x + imageBox!.width * 0.85);
-    expect(Math.abs(previousBox!.y + previousBox!.height / 2 - imageBox!.y - imageBox!.height / 2)).toBeLessThan(2);
+    const imageBox = await measureBox(image);
+    const previousBox = await measureBox(previous);
+    const nextBox = await measureBox(next);
+    expect(previousBox.x).toBeLessThan(imageBox.x + imageBox.width * 0.1);
+    expect(nextBox.x).toBeGreaterThan(imageBox.x + imageBox.width * 0.85);
+    expect(Math.abs(previousBox.y + previousBox.height / 2 - imageBox.y - imageBox.height / 2)).toBeLessThan(2);
     await next.click();
     await expect(image).toHaveAttribute('src', 'https://example.com/second.svg');
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
@@ -845,14 +786,13 @@ test.describe('TikTok player on iPad-sized readers', () => {
     const postText = 'Хочу искренне поблагодарить Николая Островского, владельца паблика. '
       + 'Если бы он не нашёл информацию о судебном решении, я бы об этом даже не узнал, '
       + 'и мне бы, по итогу, начислили огромный штраф.';
-    await mockItemSnapshot(page, [{
+    await mockItemWithPreview(page, {
       id: 27,
       feed_id: 567,
       link: 'https://vk.com/wall-147782201_857022',
       title: 'МЫСЛИ СТАСА',
       text: postText,
-    }]);
-    await mockOpenGraphPreview(page, {
+    }, {
       url: 'https://vk.ru/wall-147782201_857022',
       title: 'Мысли Стаса. Пост со стены.',
       description: postText,
@@ -869,25 +809,22 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
     await expect(page.locator('#reader-review-panel')).toHaveClass(/reader__item--fullscreen/);
 
-    const previewBox = await preview.boundingBox();
-    const copyBox = await page.locator('.reader-card--vk .reader-card__copy').boundingBox();
-    expect(previewBox).not.toBeNull();
-    expect(copyBox).not.toBeNull();
-    expect(copyBox!.y + copyBox!.height).toBeLessThanOrEqual(previewBox!.y);
-    expect(copyBox!.width).toBeLessThanOrEqual(762);
-    expect(copyBox!.height).toBeLessThan(500);
-    expect(previewBox!.width).toBeLessThanOrEqual(442);
+    const previewBox = await measureBox(preview);
+    const copyBox = await measureBox(page.locator('.reader-card--vk .reader-card__copy'));
+    expect(copyBox.y + copyBox.height).toBeLessThanOrEqual(previewBox.y);
+    expect(copyBox.width).toBeLessThanOrEqual(762);
+    expect(copyBox.height).toBeLessThan(500);
+    expect(previewBox.width).toBeLessThanOrEqual(442);
   });
 
   test('clips square VK post images to rounded corners', async ({ page }) => {
-    await mockItemSnapshot(page, [{
+    await mockItemWithPreview(page, {
       id: 26,
       feed_id: 567,
       link: 'https://vk.com/wall-182864292_1335509',
       title: 'STREAM INSIDE',
       text: 'Post description',
-    }]);
-    await mockOpenGraphPreview(page, {
+    }, {
       url: 'https://vk.ru/wall-182864292_1335509',
       title: 'STREAM INSIDE. Пост со стены.',
       description: 'Post description',
@@ -913,12 +850,10 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await expect(imageSurface).toBeVisible();
     await expect(imageSurface).toHaveCSS('overflow', 'hidden');
     await expect(imageSurface).toHaveCSS('border-radius', '22px');
-    const surfaceBox = await imageSurface.boundingBox();
-    const imageBox = await image.boundingBox();
-    expect(surfaceBox).not.toBeNull();
-    expect(imageBox).not.toBeNull();
-    expect(Math.abs(surfaceBox!.width - imageBox!.width)).toBeLessThan(2);
-    expect(Math.abs(surfaceBox!.height - imageBox!.height)).toBeLessThan(2);
+    const surfaceBox = await measureBox(imageSurface);
+    const imageBox = await measureBox(image);
+    expect(Math.abs(surfaceBox.width - imageBox.width)).toBeLessThan(2);
+    expect(Math.abs(surfaceBox.height - imageBox.height)).toBeLessThan(2);
     const clipsTopCorners = await imageSurface.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
       return [bounds.left + 1, bounds.right - 1].every((x) => {
@@ -951,28 +886,24 @@ test.describe('TikTok player on iPad-sized readers', () => {
     const preview = page.locator('.reader-card--vk .reader-card__preview');
     const image = preview.locator('img');
     await expect(image).toBeVisible();
-    const regularBox = await image.boundingBox();
+    const regularBox = await measureBox(image);
 
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
     await expect(page.locator('#main').getByRole('button', { name: 'Exit Reader fullscreen' })).toBeVisible();
-    const fullscreenBox = await image.boundingBox();
+    const fullscreenBox = await measureBox(image);
 
-    expect(regularBox).not.toBeNull();
-    expect(fullscreenBox).not.toBeNull();
-    expect(fullscreenBox!.width).toBeGreaterThan(regularBox!.width);
-    expect(fullscreenBox!.width).toBeGreaterThan(900);
-    expect(fullscreenBox!.height).toBeGreaterThan(400);
+    expect(fullscreenBox.width).toBeGreaterThan(regularBox.width);
+    expect(fullscreenBox.width).toBeGreaterThan(900);
+    expect(fullscreenBox.height).toBeGreaterThan(400);
     await expect(preview).toHaveCSS('border-radius', '22px');
     await expect(image).toHaveCSS('object-fit', 'contain');
-    const fullscreenPreviewBox = await preview.boundingBox();
-    const fullscreenCopyBox = await page.locator('.reader-card--vk .reader-card__copy').boundingBox();
-    expect(fullscreenPreviewBox).not.toBeNull();
-    expect(fullscreenCopyBox).not.toBeNull();
-    expect(fullscreenPreviewBox!.height).toBeGreaterThanOrEqual(fullscreenBox!.height);
+    const fullscreenPreviewBox = await measureBox(preview);
+    const fullscreenCopyBox = await measureBox(page.locator('.reader-card--vk .reader-card__copy'));
+    expect(fullscreenPreviewBox.height).toBeGreaterThanOrEqual(fullscreenBox.height);
     await expect(image).toHaveCSS('border-radius', '22px');
     await expect(image).toHaveCSS('clip-path', 'inset(0px round 22px)');
-    expect(fullscreenCopyBox!.y).toBeGreaterThanOrEqual(
-      fullscreenPreviewBox!.y + fullscreenPreviewBox!.height,
+    expect(fullscreenCopyBox.y).toBeGreaterThanOrEqual(
+      fullscreenPreviewBox.y + fullscreenPreviewBox.height,
     );
   });
 
@@ -990,13 +921,11 @@ test.describe('TikTok player on iPad-sized readers', () => {
     const card = page.locator('.reader-card--vk');
     const player = card.locator('.reader-card__preview--video');
     await expect(player).toBeVisible();
-    const cardBox = await card.boundingBox();
-    const actionsBox = await page.locator('.reader__actions').boundingBox();
+    const cardBox = await measureBox(card);
+    const actionsBox = await measureBox(page.locator('.reader__actions'));
 
-    expect(cardBox).not.toBeNull();
-    expect(actionsBox).not.toBeNull();
-    expect(cardBox!.width).toBeGreaterThan(600);
-    expect(Math.abs(cardBox!.width - actionsBox!.width)).toBeLessThan(2);
+    expect(cardBox.width).toBeGreaterThan(600);
+    expect(Math.abs(cardBox.width - actionsBox.width)).toBeLessThan(2);
 
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
     const clipsTopCorner = await page.evaluate(() => {
@@ -1116,16 +1045,14 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
     await expect(page.locator('.reader__item')).toHaveClass(/reader__item--fullscreen/);
 
-    const posterBox = await poster.boundingBox();
-    const actionsBox = await page.locator('.reader__actions').boundingBox();
-    expect(posterBox).not.toBeNull();
-    expect(actionsBox).not.toBeNull();
-    expect(posterBox!.width).toBeGreaterThanOrEqual(550);
-    expect(posterBox!.height).toBeGreaterThanOrEqual(820);
-    expect(posterBox!.height).toBeLessThanOrEqual(1050);
-    expect(posterBox!.y + posterBox!.height).toBeLessThanOrEqual(actionsBox!.y);
-    expect(actionsBox!.y + actionsBox!.height).toBeLessThanOrEqual(1438);
-    expect(posterBox!.width / posterBox!.height)
+    const posterBox = await measureBox(poster);
+    const actionsBox = await measureBox(page.locator('.reader__actions'));
+    expect(posterBox.width).toBeGreaterThanOrEqual(550);
+    expect(posterBox.height).toBeGreaterThanOrEqual(820);
+    expect(posterBox.height).toBeLessThanOrEqual(1050);
+    expect(posterBox.y + posterBox.height).toBeLessThanOrEqual(actionsBox.y);
+    expect(actionsBox.y + actionsBox.height).toBeLessThanOrEqual(1438);
+    expect(posterBox.width / posterBox.height)
       .toBeCloseTo(577 / 722, 2);
   });
 
@@ -1190,12 +1117,10 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await page.setViewportSize({ width: 1024, height: 1366 });
 
     await expect.poll(async () => (await player.boundingBox())?.width).toBeLessThan(600);
-    const playerBox = await player.boundingBox();
-    const commentsButtonBox = await page.getByRole('button', { name: 'Show comments' }).boundingBox();
+    const playerBox = await measureBox(player);
+    const commentsButtonBox = await measureBox(page.getByRole('button', { name: 'Show comments' }));
 
-    expect(playerBox).not.toBeNull();
-    expect(commentsButtonBox).not.toBeNull();
-    expect(commentsButtonBox!.y).toBeGreaterThanOrEqual(playerBox!.y + playerBox!.height);
-    expect(commentsButtonBox!.x + commentsButtonBox!.width).toBeLessThanOrEqual(1024);
+    expect(commentsButtonBox.y).toBeGreaterThanOrEqual(playerBox.y + playerBox.height);
+    expect(commentsButtonBox.x + commentsButtonBox.width).toBeLessThanOrEqual(1024);
   });
 });

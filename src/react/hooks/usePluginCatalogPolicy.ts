@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import { pruneLiveCandidateCatalogs } from '../services/liveCandidateCatalog';
-import { usePluginPreferences } from '../state/usePluginPreferences';
+import { usePluginPreferences } from '../state/pluginPreferencesContext';
 
 /** Apply plugin policy even when the Live page is not mounted. */
 export function usePluginCatalogPolicy(): void {

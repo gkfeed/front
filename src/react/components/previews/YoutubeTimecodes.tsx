@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { YoutubeTimecode } from '../../../../shared/youtubeContracts';
-import { formatYoutubeTimecode } from '../../services/youtubeTimecodes';
+import { formatVideoTime } from './formatVideoTime';
 
 type YoutubeTimecodesProps = {
   currentTime: number;
@@ -39,7 +39,7 @@ export function YoutubeTimecodes({ currentTime, onSeek, videoId, timecodes }: Yo
                 className="youtube-timecodes__seek"
                 aria-label={t('youtubeTimecodes.seek', {
                   label: timecode.title,
-                  time: formatYoutubeTimecode(timecode.seconds),
+                  time: formatVideoTime(timecode.seconds),
                 })}
                 aria-current={isCurrent ? 'true' : undefined}
                 disabled={isPast}
@@ -53,7 +53,7 @@ export function YoutubeTimecodes({ currentTime, onSeek, videoId, timecodes }: Yo
                 />
                 <span className="youtube-timecodes__copy">
                   <span>{timecode.title}</span>
-                  <time>{formatYoutubeTimecode(timecode.seconds)}</time>
+                  <time>{formatVideoTime(timecode.seconds)}</time>
                 </span>
               </button>
             </li>

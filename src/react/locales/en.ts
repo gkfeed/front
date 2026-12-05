@@ -22,7 +22,6 @@ const en = {
     create: 'Create',
     live: 'Live',
     login: 'Login',
-    settings: 'Settings',
   },
   feedScores: {
     noScore: '{{title}}: no observations yet',
@@ -73,7 +72,6 @@ const en = {
     noResults: 'No feeds found for search term {{query}}.',
     found_one: '{{count}} feed found for search term {{query}}.',
     found_other: '{{count}} feeds found for search term {{query}}.',
-    unableUnauthorized: 'Unable to load feeds. Log in and try again.',
     unableConnection: 'Unable to load feeds. Check your connection and try again.',
     open: 'Open feed {{title}}',
     openDetails: 'Open details',
@@ -190,7 +188,7 @@ const en = {
     original: 'Original',
     loading: 'Parsing article…',
     error: 'This article could not be parsed.',
-    retry: 'Try again', refreshFeed: 'Find added feed',
+    retry: 'Try again',
   },
   live: {
     streams: 'Streams',
@@ -220,8 +218,6 @@ const en = {
   },
   settings: {
     button: 'Settings',
-    menu: 'Settings menu',
-    heading: 'Settings',
     description: 'Preferences and appearance',
     general: 'General',
     reader: 'Reader',
@@ -381,7 +377,6 @@ const en = {
     playerStats: 'Player stats',
     player: 'Player',
     rating: 'Rating',
-    assists: 'Assists',
     averageDamage: 'Average damage per round',
     waiting: 'Waiting for player stats…',
     startsIn: 'Starts in',

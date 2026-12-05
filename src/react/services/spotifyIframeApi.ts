@@ -42,71 +42,39 @@ export function loadSpotifyIframeApi(): Promise<SpotifyIframeApi> {
       resolve(api);
     };
 
+    const watchScript = (script: HTMLScriptElement) => {
+      script.addEventListener('error', () => {
+        spotifyIframeApiPromise = null;
+        reject(new Error('Failed to load Spotify IFrame API'));
+      }, { once: true });
+    };
+    const appendScript = () => {
+      const script = document.createElement('script');
+      script.src = SPOTIFY_IFRAME_API_SRC;
+      script.async = true;
+      watchScript(script);
+      document.head.appendChild(script);
+    };
+
     const existingScript = document.querySelector<HTMLScriptElement>(
       `script[src="${SPOTIFY_IFRAME_API_SRC}"]`,
     );
     if (existingScript) {
-      existingScript.addEventListener(
-        'error',
-        () => {
-          spotifyIframeApiPromise = null;
-          reject(new Error('Failed to load Spotify IFrame API'));
-        },
-        { once: true },
-      );
-      // Script already in DOM may have already fired onSpotifyIframeApiReady before
-      // we installed our handler, or it may be still pending. If already cached,
-      // resolve immediately. Otherwise, handle the missed-callback case by polling
-      // and, if needed, re-injecting the script to trigger the callback again.
-      if (cachedSpotifyApi) {
-        resolve(cachedSpotifyApi);
-        return;
-      }
-      // If the script has already completed loading, the load event won't fire again.
-      // Schedule a short delay to detect a missed ready callback without racing
-      // a pending script that is still loading.
+      watchScript(existingScript);
+      // Give a pending script time to initialize before retrying a missed callback.
       setTimeout(() => {
         if (cachedSpotifyApi) {
           resolve(cachedSpotifyApi);
           return;
         }
-        // If still pending and the existing script is already loaded/completed,
-        // the ready callback was missed. Re-inject to force a new callback.
-        // We detect this by checking that the script is still connected and
-        // no API has arrived shortly after installation.
-        if (existingScript.isConnected && !cachedSpotifyApi) {
-          // Avoid infinite loop: only re-inject if we haven't already retried.
-          // Remove old script and append a fresh one which will invoke our handler.
+        if (existingScript.isConnected) {
           existingScript.remove();
-          const script = document.createElement('script');
-          script.src = SPOTIFY_IFRAME_API_SRC;
-          script.async = true;
-          script.addEventListener(
-            'error',
-            () => {
-              spotifyIframeApiPromise = null;
-              reject(new Error('Failed to load Spotify IFrame API'));
-            },
-            { once: true },
-          );
-          document.head.appendChild(script);
+          appendScript();
         }
       }, 50);
-      return;
+    } else {
+      appendScript();
     }
-
-    const script = document.createElement('script');
-    script.src = SPOTIFY_IFRAME_API_SRC;
-    script.async = true;
-    script.addEventListener(
-      'error',
-      () => {
-        spotifyIframeApiPromise = null;
-        reject(new Error('Failed to load Spotify IFrame API'));
-      },
-      { once: true },
-    );
-    document.head.appendChild(script);
   });
 
   spotifyIframeApiPromise.catch(() => {

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getArticlePreview, getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
+import { getArticlePreview, getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
 
 describe('FeedItemCard remote and feed previews', () => {
   it.each([null, 'https://example.com/cover.jpg'])('shows a SoundCloud track description and permalink with cover %s', async (image) => {
@@ -15,7 +15,7 @@ describe('FeedItemCard remote and feed previews', () => {
       url: link, title, description: null, image, video: null, siteName: 'SoundCloud', type: 'music.song', providerData: null,
     });
 
-    render(<FeedItemCard item={{ ...item, link, title, text }} />);
+    renderFeedItem({ link, title, text });
 
     const heading = await screen.findByRole('heading', { name: title });
     expect(within(heading).getByRole('link').getAttribute('href')).toBe(link);
@@ -39,11 +39,10 @@ describe('FeedItemCard remote and feed previews', () => {
       blocks: [{ type: 'paragraph', text: 'Полный текст статьи.' }],
     });
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://trashbox.ru/link/cloudflare-os',
       title: 'Cloudflare OS',
-    }} />);
+    });
 
     const cover = await screen.findByAltText('Preview for Cloudflare OS');
     fireEvent.click(cover);
@@ -65,11 +64,10 @@ describe('FeedItemCard remote and feed previews', () => {
       type: 'website',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.reddit.com/r/neovim/comments/abc123/post/',
       title: 'Duplicated Reddit title',
-    }} />);
+    });
 
     const image = await screen.findByAltText('Preview for Reddit post');
     expect(image.closest('.reader-card--image-preview')).toBeTruthy();
@@ -93,11 +91,10 @@ describe('FeedItemCard remote and feed previews', () => {
       type: 'video',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.reddit.com/r/example/comments/abc123/post/',
       text: '<img src="https://share.redd.it/preview/post/abc123">',
-    }} />);
+    });
 
     const video = await screen.findByLabelText('Video preview for Reddit video');
     expect(video.tagName).toBe('VIDEO');
@@ -118,12 +115,11 @@ describe('FeedItemCard remote and feed previews', () => {
       providerData: { provider: 'reddit', status: 'deleted' },
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link,
       title: 'Omarchy now enforces Kill sudo?',
       text: '<img src="https://share.redd.it/preview/post/abc123">',
-    }} />);
+    });
 
     expect((await screen.findByRole('alert')).textContent).toContain('Post deleted');
     expect(screen.getByRole('link', { name: link }).getAttribute('href')).toBe(link);
@@ -135,7 +131,7 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('does not call the BFF when the feed content contains an image', () => {
-    render(<FeedItemCard item={{ ...item, text: '<img src="https://example.com/feed-cover.jpg">' }} />);
+    renderFeedItem({ text: '<img src="https://example.com/feed-cover.jpg">' });
 
     expect(screen.getByAltText('Preview for Story').getAttribute('src'))
       .toBe('https://example.com/feed-cover.jpg');
@@ -163,11 +159,10 @@ describe('FeedItemCard remote and feed previews', () => {
     let resolvePreview!: (value: typeof remotePreview) => void;
     getPreview.mockReturnValue(new Promise((resolve) => { resolvePreview = resolve; }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://hdrezka.me/films/drama/123-story.html',
       text: '<img src="https://static.hdrezka.ac/covers/thumbnail.jpg">',
-    }} />);
+    });
 
     expect((await screen.findByAltText('Preview for Story')).getAttribute('src'))
       .toBe('https://static.hdrezka.ac/covers/thumbnail.jpg');
@@ -209,12 +204,11 @@ describe('FeedItemCard remote and feed previews', () => {
     let resolvePreview!: (value: typeof remotePreview) => void;
     getPreview.mockReturnValue(new Promise((resolve) => { resolvePreview = resolve; }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       text: '<p>Новый пост сообщества</p><img src="https://example.com/vk-cropped.jpg">',
-    }} />);
+    });
 
     const visibleImage = await screen.findByAltText('Preview for Рифмы и Панчи');
     expect(visibleImage.getAttribute('src'))
@@ -255,12 +249,11 @@ describe('FeedItemCard remote and feed previews', () => {
       type: 'article',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/wall-187455013_1261115',
       title: 'League of Legends: Wild Rift',
       text: '<img src="https://example.com/first.jpg"><img src="https://example.com/second.jpg"><img src="https://example.com/third.jpg">',
-    }} />);
+    });
 
     const image = screen.getByAltText('Preview for League of Legends: Wild Rift (1/3)');
     expect(image.getAttribute('src')).toBe('https://example.com/first.jpg');
@@ -299,7 +292,7 @@ describe('FeedItemCard remote and feed previews', () => {
       },
     }));
 
-    render(<FeedItemCard item={{ ...item, link: 'https://vk.com/wall-1_2' }} />);
+    renderFeedItem({ link: 'https://vk.com/wall-1_2' });
     expect(await screen.findByAltText('Preview for VK album (1/2)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
     expect(screen.getByAltText('Preview for VK album (2/2)').getAttribute('src'))
@@ -314,11 +307,10 @@ describe('FeedItemCard remote and feed previews', () => {
       siteName: 'VK',
       type: 'article',
     }));
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/wall-1_2',
       text: '<img src="https://example.com/feed-first.jpg"><img src="https://example.com/second.jpg">',
-    }} />);
+    });
 
     await waitFor(() => expect(document.querySelector('[data-preview-preloader]')).toBeTruthy());
     fireEvent.error(document.querySelector('[data-preview-preloader]')!);
@@ -338,12 +330,11 @@ describe('FeedItemCard remote and feed previews', () => {
       type: 'article',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       text: '',
-    }} />);
+    });
 
     expect(await screen.findByRole('heading', { name: 'Рифмы и Панчи' })).toBeTruthy();
     expect(screen.queryByText('Описание публикации')).toBeNull();
@@ -362,12 +353,11 @@ describe('FeedItemCard remote and feed previews', () => {
       type: 'article',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       text: '<p>Новый пост сообщества</p>',
-    }} />);
+    });
 
     expect(await screen.findByText('Новый пост сообщества')).toBeTruthy();
     expect(screen.queryByText('ВКонтакте — универсальное средство для общения')).toBeNull();
@@ -382,12 +372,11 @@ describe('FeedItemCard remote and feed previews', () => {
       providerData: { provider: 'vk', status: 'deleted' },
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/wall-45277565_394259',
       title: '36 студия | Русские комментарии NFL,NHL,MLB,NBA',
       text: '<p>Старый текст удалённого поста</p>',
-    }} />);
+    });
 
     const deletedPreview = await screen.findByRole('link', { name: 'Post deleted' });
     expect(deletedPreview.getAttribute('href')).toBe('https://vk.com/wall-45277565_394259');
@@ -408,12 +397,11 @@ describe('FeedItemCard remote and feed previews', () => {
       type: 'article',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       text: '',
-    }} />);
+    });
 
     const image = await screen.findByAltText('Preview for Рифмы и Панчи');
     const card = image.closest('.reader-card--vk');
@@ -427,12 +415,11 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('renders VK video links in the embedded player', () => {
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/video-123_456',
       title: 'VK clip',
       text: 'Описание ролика',
-    }} />);
+    });
 
     const player = screen.getByTitle('Video preview for VK clip');
     expect(player.tagName).toBe('IFRAME');
@@ -452,12 +439,11 @@ describe('FeedItemCard remote and feed previews', () => {
       type: 'article',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://vk.com/wall-28905875_36129480',
       title: 'Рифмы и Панчи',
       text: 'ФИДБЭК ПО СВИДАНИЮ',
-    }} />);
+    });
 
     const player = await screen.findByLabelText('Video preview for Рифмы и Панчи');
     expect(player.tagName).toBe('VIDEO');

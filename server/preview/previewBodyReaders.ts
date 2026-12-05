@@ -3,30 +3,18 @@ import type { RequestExecutionContext } from '../application/requestExecutionCon
 import {
   MAX_IMAGE_RESPONSE_BYTES,
   MAX_METADATA_RESPONSE_BYTES,
-  MAX_RESPONSE_BYTES,
   readLimitedBody,
   readLimitedBytes,
+  type HtmlBodyReadOptions,
 } from './bodyAdapters.js';
 import { PreviewError } from './errors.js';
 
 export async function readHtmlBody(
   response: PublicHttpResponse,
-  options: {
-    maxBytes?: number;
-    encoding?: string;
-    stopAfterHead?: boolean;
-    truncateAtLimit?: boolean;
-    context?: RequestExecutionContext;
-  } = {},
+  options: HtmlBodyReadOptions = {},
 ): Promise<string> {
   return readPreviewBody(
-    () => readLimitedBody(response, {
-      maxBytes: options.maxBytes ?? MAX_RESPONSE_BYTES,
-      encoding: options.encoding,
-      stopAfterHead: options.stopAfterHead,
-      truncateAtLimit: options.truncateAtLimit,
-      context: options.context,
-    }),
+    () => readLimitedBody(response, options),
     {
       timeoutMessage: 'The remote page took too long to respond',
       failureMessage: 'The remote page could not be fetched',

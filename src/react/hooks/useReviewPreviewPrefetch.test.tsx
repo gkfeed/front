@@ -12,7 +12,7 @@ import type { FeatureUseCases } from '../application/featureComposition';
 import { FeatureUseCasesContext } from '../state/featureUseCasesContext';
 import type { FeedItem } from '../types';
 import { PluginPreferencesProvider } from '../state/PluginPreferencesProvider';
-import { usePluginPreferences } from '../state/usePluginPreferences';
+import { usePluginPreferences } from '../state/pluginPreferencesContext';
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
 import {
   REVIEW_PREVIEW_PREFETCH_COUNT,

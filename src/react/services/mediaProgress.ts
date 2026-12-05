@@ -1,18 +1,20 @@
 const MINIMUM_RESUME_SECONDS = 5;
 const COMPLETION_END_MARGIN_SECONDS = 30;
 
+type MediaProvider = 'youtube' | 'sasflix';
+
 export type MediaProgress = {
   position: number;
   duration: number;
   updatedAt: number;
 };
 
-export function readMediaProgress(storagePrefix: string, mediaId: string): MediaProgress | null {
+export function readMediaProgress(provider: MediaProvider, mediaId: string): MediaProgress | null {
   const storage = getStorage();
   if (!storage) return null;
 
   try {
-    const progress = readStoredProgress(storage, getProgressStorageKey(storagePrefix, mediaId));
+    const progress = readStoredProgress(storage, getProgressStorageKey(provider, mediaId));
     if (!progress) return null;
     if (progress.position < MINIMUM_RESUME_SECONDS) return null;
     if (progress.position >= progress.duration - COMPLETION_END_MARGIN_SECONDS) return null;
@@ -23,7 +25,7 @@ export function readMediaProgress(storagePrefix: string, mediaId: string): Media
 }
 
 export function writeMediaProgress(
-  storagePrefix: string,
+  provider: MediaProvider,
   mediaId: string,
   position: number,
   duration: number,
@@ -32,7 +34,7 @@ export function writeMediaProgress(
   if (!storage || !Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
 
   try {
-    const storageKey = getProgressStorageKey(storagePrefix, mediaId);
+    const storageKey = getProgressStorageKey(provider, mediaId);
     if (
       position < MINIMUM_RESUME_SECONDS
       || position >= duration
@@ -52,8 +54,8 @@ export function writeMediaProgress(
   }
 }
 
-function getProgressStorageKey(storagePrefix: string, mediaId: string): string {
-  return `${storagePrefix}.${encodeURIComponent(mediaId)}`;
+function getProgressStorageKey(provider: MediaProvider, mediaId: string): string {
+  return `gkfeed.${provider}-progress.v1.${encodeURIComponent(mediaId)}`;
 }
 
 function readStoredProgress(storage: Storage, storageKey: string): MediaProgress | null {

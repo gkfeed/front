@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { measureBox } from './mockReader';
 
 const CREDENTIALS = { username: 'automation', password: 'secret' };
 const USER = { id: 0, name: CREDENTIALS.username };
@@ -150,11 +151,10 @@ test('keeps the sign-in form readable and usable on a narrow screen', async ({ p
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });
 
   for (const control of [username, password, submit]) {
-    const box = await control.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    const box = await measureBox(control);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
   }
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

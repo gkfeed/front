@@ -1,25 +1,17 @@
-import { isArticlePreview, isArticleSummary, type ArticlePreview, type ArticleSummary } from '../../../shared/articleContracts';
-import { requestBffJson } from './bffClient';
+import { isArticlePreview, isArticleSummary } from '../../../shared/articleContracts';
+import { createBffUrlLoader } from './bffClient';
 
-export function getArticle(url: string, signal?: AbortSignal): Promise<ArticlePreview> {
-  return requestBffJson({
-    endpoint: '/bff/article',
-    input: url,
-    resourceName: 'article',
-    httpErrorName: 'Article',
-    validate: isArticlePreview,
-    signal,
-    timeoutMs: 20_000,
-  });
-}
+export const getArticle = createBffUrlLoader({
+  endpoint: '/bff/article',
+  resourceName: 'article',
+  validate: isArticlePreview,
+  httpErrorName: 'Article',
+  timeoutMs: 20_000,
+});
 
-export function getArticleSummary(url: string, signal?: AbortSignal): Promise<ArticleSummary> {
-  return requestBffJson({
-    endpoint: '/bff/article-summary',
-    input: url,
-    resourceName: 'article summary',
-    validate: isArticleSummary,
-    signal,
-    timeoutMs: 35_000,
-  });
-}
+export const getArticleSummary = createBffUrlLoader({
+  endpoint: '/bff/article-summary',
+  resourceName: 'article summary',
+  validate: isArticleSummary,
+  timeoutMs: 35_000,
+});

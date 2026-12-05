@@ -1,15 +1,30 @@
 import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 import { NsfwPreferencesContext, type NsfwMode } from '../state/nsfwPreferencesContext';
 import type { ReaderItemOrder } from '../state/readerItemOrder';
 import { ReaderItemOrderPreferencesContext } from '../state/readerItemOrderPreferencesContext';
-import { restoreLocalStorage } from '../testUtils';
+import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
 import { PluginSettingsContext } from '../state/pluginSettingsContext';
 import { PluginPreferencesContext } from '../state/pluginPreferencesContext';
 import type { FeedPluginId } from '../domain/feedItemProviderPresentation';
 import { ReaderPage } from './ReaderPage';
+
+vi.mock('../services/feeds');
+vi.mock('../state/useAuth', () => {
+  const auth = { user: { id: 1, name: 'reader' } };
+  return { useAuth: () => auth };
+});
+
+beforeEach(stubLocalStorage);
+afterEach(() => {
+  cleanup();
+  document.querySelectorAll('main').forEach((main) => main.remove());
+  restoreLocalStorage();
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
+});
 
 export const READER_ITEMS = [
   { id: 11, feedId: 2, link: 'https://example.com/one', title: 'First story', text: 'First summary' },
@@ -38,12 +53,4 @@ export function renderReader(
     </MemoryRouter>,
     container ? { container } : undefined,
   );
-}
-
-export function resetReaderPageTest(): void {
-  cleanup();
-  document.querySelectorAll('main').forEach((main) => main.remove());
-  restoreLocalStorage();
-  vi.restoreAllMocks();
-  vi.resetAllMocks();
 }

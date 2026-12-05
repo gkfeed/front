@@ -4,10 +4,14 @@ import type { HlsConfig } from 'hls.js';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
-import { readSasflixProgress, writeSasflixProgress } from '../../services/sasflixProgress';
+import { readMediaProgress, writeMediaProgress } from '../../services/mediaProgress';
+import { formatVideoTime } from './formatVideoTime';
+import { MediaError } from './MediaError';
+import { PlayerPreviewButton, PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { useHlsVideo } from './useHlsVideo';
 import { useTheaterDialog } from './useTheaterDialog';
+import { useProgressAutosave } from './useProgressAutosave';
 
 const SASFLIX_HLS_CONFIG = {
   capLevelToPlayerSize: true,
@@ -85,16 +89,14 @@ export function SasflixPreview({
           onToggleTheater={toggleTheater}
           shellRef={playerRef}
         >
-          <div className="reader-card__media-error" role="alert">
-            <strong>{t('preview.mediaUnavailable')}</strong>
-            <span>{t('preview.mediaError')}</span>
+          <MediaError title={t('preview.mediaUnavailable')} description={t('preview.mediaError')}>
             <button type="button" onClick={() => setHasPlaybackFailed(false)}>
               {t('live.tryAgain')}
             </button>
             <a href={href} target="_blank" rel="noreferrer">
               {t('preview.open', { hostname: 'sasflix.ru' })}
             </a>
-          </div>
+          </MediaError>
         </TheaterPlayerShell>
       );
     }
@@ -114,11 +116,9 @@ export function SasflixPreview({
   return (
     <div className="reader-card__preview-trigger-wrap">
       {videoSrc || previewStatus === 'pending' ? (
-        <button
-          type="button"
+        <PlayerPreviewButton
           ref={triggerRef}
-          className="reader-card__preview-trigger"
-          aria-label={t('preview.playSasflix', { title })}
+          label={t('preview.playSasflix', { title })}
           onClick={() => {
             setIsPlayerOpen(true);
             if (videoSrc) {
@@ -137,16 +137,7 @@ export function SasflixPreview({
           aria-label={t('preview.open', { hostname: 'sasflix.ru' })}
         />
       )}
-      {preview ? (
-        <div className="reader-card__preview">
-          <img
-            src={preview.src}
-            alt={preview.alt}
-            referrerPolicy="no-referrer"
-            onError={onPreviewError}
-          />
-        </div>
-      ) : null}
+      <PlayerPreviewPoster preview={preview} onError={onPreviewError} />
     </div>
   );
 }
@@ -172,7 +163,7 @@ function SasflixPlayer({
 }: SasflixPlayerProps) {
   const { t } = useTranslation();
   const [isDoubleSpeed, setIsDoubleSpeed] = useState(true);
-  const [resumePosition] = useState(() => readSasflixProgress(publicationId)?.position ?? null);
+  const [resumePosition] = useState(() => readMediaProgress('sasflix', publicationId)?.position ?? null);
   const [isResumeAvailable, setIsResumeAvailable] = useState(resumePosition !== null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canPersistRef = useRef(resumePosition === null);
@@ -213,25 +204,11 @@ function SasflixPlayer({
     if (position === null || duration === null) return;
     const now = Date.now();
     if (!force && now - lastPersistedAtRef.current < 4000) return;
-    writeSasflixProgress(publicationId, position, duration);
+    writeMediaProgress('sasflix', publicationId, position, duration);
     lastPersistedAtRef.current = now;
   }, [publicationId, sampleProgress]);
 
-  useEffect(() => {
-    const persistWhenHidden = () => {
-      if (document.visibilityState === 'hidden') persistProgress(true);
-    };
-    const persistOnPageHide = () => persistProgress(true);
-    const progressTimer = window.setInterval(() => persistProgress(), 5000);
-    window.addEventListener('pagehide', persistOnPageHide);
-    document.addEventListener('visibilitychange', persistWhenHidden);
-    return () => {
-      window.clearInterval(progressTimer);
-      window.removeEventListener('pagehide', persistOnPageHide);
-      document.removeEventListener('visibilitychange', persistWhenHidden);
-      persistProgress(true);
-    };
-  }, [persistProgress]);
+  useProgressAutosave(persistProgress);
 
   return (
     <TheaterPlayerShell
@@ -299,15 +276,4 @@ function SasflixPlayer({
       />
     </TheaterPlayerShell>
   );
-}
-
-function formatVideoTime(seconds: number): string {
-  const totalSeconds = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const remainingSeconds = totalSeconds % 60;
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-  }
-  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
 }

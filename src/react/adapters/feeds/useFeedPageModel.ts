@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { useAuth } from '../../state/useAuth';
-import { useFeatureUseCases } from '../../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 import { isNotFoundError } from '../../domain/requestError';
 import { getRequestErrorMessage } from '../../presentation/requestErrorMessage';
 

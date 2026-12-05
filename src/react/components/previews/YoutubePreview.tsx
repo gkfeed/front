@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { formatYoutubeTimecode } from '../../services/youtubeTimecodes';
-
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
+import { formatVideoTime } from './formatVideoTime';
+import { PlayerPreviewButton, PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { useYoutubePreviewSession } from './useYoutubePreviewSession';
 import { YoutubePlayer } from './YoutubePlayer';
 
@@ -40,45 +40,34 @@ export function YoutubePreview({
 
   return (
     <div className="reader-card__preview-trigger-wrap">
-      <button
-        type="button"
-        ref={session.triggerRef}
-        className="reader-card__preview-trigger"
-        aria-label={t('preview.playVideo', { title })}
-        onClick={session.openPlayer}
-      />
-      {preview ? (
-        <div className="reader-card__preview">
-          <img
-            src={preview.src}
-            alt={preview.alt}
-            referrerPolicy="no-referrer"
-            onLoad={(event) => {
-              if (isYoutubeMissingThumbnail(event.currentTarget)) onPreviewError();
-            }}
-            onError={onPreviewError}
-          />
-          {session.resumeProgress ? (
+      <PlayerPreviewButton ref={session.triggerRef} label={t('preview.playVideo', { title })} onClick={session.openPlayer} />
+      <PlayerPreviewPoster
+        preview={preview}
+        onError={onPreviewError}
+        onLoad={(event) => {
+          if (isYoutubeMissingThumbnail(event.currentTarget)) onPreviewError();
+        }}
+      >
+        {session.resumeProgress ? (
+          <div
+            className="reader-card__preview-progress"
+            role="img"
+            aria-label={t('preview.continueVideo', {
+              position: formatVideoTime(session.resumeProgress.position),
+            })}
+          >
             <div
-              className="reader-card__preview-progress"
-              role="img"
-              aria-label={t('preview.continueVideo', {
-                position: formatYoutubeTimecode(session.resumeProgress.position),
+              className="reader-card__preview-progress-fill"
+              style={{ width: `${progressPercent(session.resumeProgress)}%` }}
+            />
+            <span className="reader-card__preview-progress-label">
+              {t('preview.continueVideo', {
+                position: formatVideoTime(session.resumeProgress.position),
               })}
-            >
-              <div
-                className="reader-card__preview-progress-fill"
-                style={{ width: `${progressPercent(session.resumeProgress)}%` }}
-              />
-              <span className="reader-card__preview-progress-label">
-                {t('preview.continueVideo', {
-                  position: formatYoutubeTimecode(session.resumeProgress.position),
-                })}
-              </span>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+            </span>
+          </div>
+        ) : null}
+      </PlayerPreviewPoster>
     </div>
   );
 }

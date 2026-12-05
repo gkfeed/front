@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, use } from 'react';
 
 import type { FeedPluginId } from '../domain/feedItemProviderPresentation';
 
@@ -15,3 +15,7 @@ export const PluginPreferencesContext = createContext<PluginPreferencesValue>({
   setPluginEnabled: () => {},
   enableAllPlugins: () => {},
 });
+
+export function usePluginPreferences() {
+  return use(PluginPreferencesContext);
+}

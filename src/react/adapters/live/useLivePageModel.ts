@@ -6,6 +6,7 @@ import { getRequestErrorMessage } from '../../presentation/requestErrorMessage';
 import { getAllFeeds, getFeedItems } from '../../services/feeds';
 import { readLiveCandidateCatalog, writeLiveCandidateCatalog } from '../../services/liveCandidateCatalog';
 import { useAuth } from '../../state/useAuth';
+import type { FeedItem, SessionUser } from '../../types';
 import { catalogCandidates, deduplicateLiveEvents, mergeCandidates, retainCandidatesFromFeeds } from '../../features/live/liveCatalog';
 import type { LiveCandidate, LiveEvent, LiveProviderRuntime } from '../../domain/liveEvents';
 
@@ -78,30 +79,15 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
           fullReconciliation = !lastReconciledAtRef.current
             || Date.now() - lastReconciledAtRef.current >= RECONCILE_INTERVAL_MS;
           const previousNewestItemId = newestItemIdRef.current;
-          let previousCount = 0;
           if (fullReconciliation) setScanComplete(false);
-          const items = await getFeedItems(user, undefined, signal, (loadedItems) => {
-            if (signal.aborted) return false;
-            const page = loadedItems.slice(previousCount);
-            previousCount = loadedItems.length;
-            setScannedItems(loadedItems.length);
-            return fullReconciliation
-              || previousNewestItemId === null
-              || !page.some((item) => item.id === previousNewestItemId);
-          }, 100);
-          if (signal.aborted) return;
-          const activeFeedIds = new Set((await getAllFeeds(user, signal)).map((feed) => feed.id));
-          if (signal.aborted) return;
-          const discovered = catalogCandidates(items, providers);
-          const nextCandidates = retainCandidatesFromFeeds(fullReconciliation
-            ? discovered
-            : mergeIncrementalCandidates(
-              discovered,
-              candidatesRef.current,
-              getNewItemCount(items, previousNewestItemId),
-            ), activeFeedIds);
+          const scan = await scanLiveItems(user, signal, fullReconciliation, previousNewestItemId,
+            (_page, _offset, total) => setScannedItems(total));
+          if (!scan || signal.aborted) return;
+          const nextCandidates = reconcileLiveCandidates(
+            scan, providers, fullReconciliation, previousNewestItemId, candidatesRef.current,
+          );
           commitCandidates(nextCandidates);
-          newestItemIdRef.current = items[0]?.id ?? previousNewestItemId;
+          newestItemIdRef.current = scan.items[0]?.id ?? previousNewestItemId;
           if (fullReconciliation) {
             lastReconciledAtRef.current = Date.now();
             setScanComplete(true);
@@ -187,6 +173,10 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     const controller = new AbortController();
     activeController.current = controller;
     const { signal } = controller;
+    const abortScan = () => {
+      controller.abort();
+      if (activeController.current === controller) activeController.current = null;
+    };
     manualRefreshPending.current = false;
     const enabledProviderIds = new Set(providers.map((provider) => provider.id));
     const sameAccount = previousUsername.current === username;
@@ -233,10 +223,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
         newestItemId: null,
         providerIds: [],
       }, signal);
-      return () => {
-        controller.abort();
-        if (activeController.current === controller) activeController.current = null;
-      };
+      return abortScan;
     }
 
     void (async () => {
@@ -253,45 +240,26 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
         void cycleRef.current(signal);
       }
       const newestItemId = cached?.newestItemId ?? null;
-      let previousCount = 0;
       try {
-        const items = await getFeedItems(user, undefined, signal, (loadedItems) => {
-          if (signal.aborted) return false;
-          const page = loadedItems.slice(previousCount);
-          previousCount = loadedItems.length;
-          setScannedItems(loadedItems.length);
-          setCandidateState(mergeCandidates(
-            candidatesRef.current,
-            catalogCandidates(page, providers, loadedItems.length - page.length),
-          ));
+        const scan = await scanLiveItems(user, signal, fullReconciliation, newestItemId, (page, offset, total) => {
+          setScannedItems(total);
+          setCandidateState(mergeCandidates(candidatesRef.current, catalogCandidates(page, providers, offset)));
           if (cycleRunning.current === signal) scanCyclePending.current = true;
           else void cycleRef.current(signal);
-          return fullReconciliation || newestItemId === null || !page.some((item) => item.id === newestItemId);
-        }, 100);
-        if (signal.aborted) return;
-        const activeFeedIds = new Set((await getAllFeeds(user, signal)).map((feed) => feed.id));
-        if (signal.aborted) return;
-        const finalCandidates = retainCandidatesFromFeeds(fullReconciliation
-          ? catalogCandidates(items, providers)
-          : mergeIncrementalCandidates(
-            catalogCandidates(items, providers),
-            cachedCandidates,
-            getNewItemCount(items, newestItemId),
-          ), activeFeedIds);
+        });
+        if (!scan || signal.aborted) return;
+        const finalCandidates = reconcileLiveCandidates(scan, providers, fullReconciliation, newestItemId, cachedCandidates);
         commitCandidates(finalCandidates);
         const lastReconciledAt = fullReconciliation ? Date.now() : cached?.lastReconciledAt ?? null;
+        const lastItemId = scan.items[0]?.id ?? (fullReconciliation ? null : newestItemId);
         await writeLiveCandidateCatalog(username, {
           candidates: finalCandidates,
           lastReconciledAt,
-          newestItemId: fullReconciliation
-            ? items[0]?.id ?? null
-            : items[0]?.id ?? cached?.newestItemId ?? null,
+          newestItemId: lastItemId,
           providerIds: providers.map((provider) => provider.id),
         }, signal);
         if (signal.aborted) return;
-        newestItemIdRef.current = fullReconciliation
-          ? items[0]?.id ?? null
-          : items[0]?.id ?? cached?.newestItemId ?? null;
+        newestItemIdRef.current = lastItemId;
         lastReconciledAtRef.current = lastReconciledAt;
         lastDiscoveryAtRef.current = Date.now();
         initialScanRunning.current = false;
@@ -308,23 +276,17 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
       }
     })();
 
-    const refreshIntervalMs = providers.length > 0
-      ? Math.min(...providers.map((provider) => provider.refreshIntervalMs))
-      : REFRESH_INTERVAL_MS;
-    const interval = window.setInterval(() => {
+    const refresh = () => {
       setClock(Date.now());
       void cycleRef.current(signal);
-    }, refreshIntervalMs);
+    };
+    const interval = window.setInterval(refresh, Math.min(...providers.map(({ refreshIntervalMs }) => refreshIntervalMs)));
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        setClock(Date.now());
-        void cycleRef.current(signal);
-      }
+      if (document.visibilityState === 'visible') refresh();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      controller.abort();
-      if (activeController.current === controller) activeController.current = null;
+      abortScan();
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
@@ -405,6 +367,43 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     onPlaybackChange,
     hasFreshEvents: sections.some((section) => section.events.some((event) => !event.ended)),
   };
+}
+
+type LiveScan = { items: FeedItem[]; activeFeedIds: Set<number> };
+
+async function scanLiveItems(
+  user: SessionUser,
+  signal: AbortSignal,
+  fullReconciliation: boolean,
+  newestItemId: number | null,
+  onPage: (page: FeedItem[], offset: number, total: number) => void,
+): Promise<LiveScan | null> {
+  let offset = 0;
+  const items = await getFeedItems(user, undefined, signal, (loadedItems) => {
+    if (signal.aborted) return false;
+    const page = loadedItems.slice(offset);
+    const previousOffset = offset;
+    offset = loadedItems.length;
+    onPage(page, previousOffset, offset);
+    return fullReconciliation || newestItemId === null || !page.some(({ id }) => id === newestItemId);
+  }, 100);
+  if (signal.aborted) return null;
+  const feeds = await getAllFeeds(user, signal);
+  return signal.aborted ? null : { items, activeFeedIds: new Set(feeds.map(({ id }) => id)) };
+}
+
+function reconcileLiveCandidates(
+  scan: LiveScan,
+  providers: readonly LiveProviderRuntime[],
+  fullReconciliation: boolean,
+  newestItemId: number | null,
+  previous: LiveCandidate[],
+): LiveCandidate[] {
+  const discovered = catalogCandidates(scan.items, providers);
+  const candidates = fullReconciliation
+    ? discovered
+    : mergeIncrementalCandidates(discovered, previous, getNewItemCount(scan.items, newestItemId));
+  return retainCandidatesFromFeeds(candidates, scan.activeFeedIds);
 }
 
 export function scheduleProviderCandidates(

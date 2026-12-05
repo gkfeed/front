@@ -1,32 +1,21 @@
 // @vitest-environment jsdom
 
+import { READER_ITEMS as ITEMS } from './ReaderPage.test.utils';
+import { stubLocalStorage } from '../testUtils';
+
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { classifyRecommendationEvent } from '../../../shared/recommendationScoring';
 import { enqueueRecommendationEvent } from '../telemetry/recommendationQueue';
 import { getFeedDecisionsStorageKey } from '../state/useFeedDecisions';
 import { deleteFeedItemById, getAllFeeds, getFeedItems } from '../services/feeds';
-import { stubLocalStorage } from '../testUtils';
-import { READER_ITEMS as ITEMS, resetReaderPageTest } from './ReaderPage.test.utils';
 import { ReaderPage } from './ReaderPage';
 
-vi.mock('../services/feeds');
 vi.mock('../telemetry/recommendationQueue', () => ({
   enqueueRecommendationEvent: vi.fn(), startRecommendationDelivery: vi.fn(),
 }));
-vi.mock('../state/useAuth', () => {
-  const auth = { user: { id: 1, name: 'reader' } };
-  return { useAuth: () => auth };
-});
-
-beforeEach(stubLocalStorage);
-
-afterEach(() => {
-  resetReaderPageTest();
-});
-
 describe('ReaderPage decisions', () => {
   it.each([
     { type: 'rezka', grouped: true },

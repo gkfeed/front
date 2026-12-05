@@ -1,20 +1,10 @@
 import { isSasflixPublicationUrl, normalizeHostname } from '../../../shared/urlRules.js';
-import type { OpenGraphProviderAdapter } from '../openGraphProviderAdapter.js';
-import { fetchHtml } from '../pageFetcher.js';
+import { createHtmlOpenGraphAdapter } from '../openGraphProviderAdapter.js';
 import { parseOpenGraph } from '../openGraphParser.js';
-import { TWITTERBOT_USER_AGENT } from '../previewFetchers.js';
 
-export const sasflixOpenGraphAdapter: OpenGraphProviderAdapter = {
-  matches: isSasflixPublicationUrl,
-  async fetch(requestedUrl, context) {
-    const page = await fetchHtml(requestedUrl, TWITTERBOT_USER_AGENT, {
-      maxBytes: 256_000,
-      truncateAtLimit: true,
-    }, context);
-    return parseSasflixOpenGraph(page.html, page.url);
-  },
-  parse: parseSasflixOpenGraph,
-};
+export const sasflixOpenGraphAdapter = createHtmlOpenGraphAdapter(
+  isSasflixPublicationUrl, parseSasflixOpenGraph, { maxBytes: 256_000, truncateAtLimit: true },
+);
 
 function parseSasflixOpenGraph(html: string, pageUrl: URL) {
   const preview = parseOpenGraph(html, pageUrl);

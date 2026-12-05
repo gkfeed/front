@@ -1,22 +1,13 @@
 // @vitest-environment jsdom
 
+import { READER_ITEMS as ITEMS, renderReader } from './ReaderPage.test.utils';
+
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { deleteFeedItemById, getFeedItems } from '../services/feeds';
-import { stubLocalStorage } from '../testUtils';
-import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
 
-vi.mock('../services/feeds');
 vi.mock('../services/feedItemsCache');
-vi.mock('../state/useAuth', () => {
-  const auth = { user: { id: 1, name: 'reader' } };
-  return { useAuth: () => auth };
-});
-
-beforeEach(stubLocalStorage);
-afterEach(resetReaderPageTest);
-
 describe('ReaderPage fullscreen', () => {
   it.each([
     ['TikTok', {

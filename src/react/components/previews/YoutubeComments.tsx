@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { useYoutubeResource } from '../../hooks/useYoutubeResource';
-import { useFeatureUseCases } from '../../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 import { UserIcon } from '../Icons';
 
 export function YoutubeComments({ videoId }: { videoId: string }) {

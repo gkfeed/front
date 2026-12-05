@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
-import { getReviewStateStorageKey, readReviewItemOrder, readReviewState, writeReviewState } from './reviewStateStorage';
+import { getReviewStateStorageKey, readReviewState, writeReviewState } from './reviewStateStorage';
 import { createReviewSessionState, getActiveReviewIds, reviewSessionReducer } from './reviewSession';
 
 afterEach(restoreLocalStorage);
@@ -14,11 +14,11 @@ describe('reviewStateStorage', () => {
     const key = getReviewStateStorageKey('reader');
     const progress = { pendingIds: [2, 1], revisitIds: [], keptItemIds: new Set<number>() };
     writeReviewState(key, progress, 'desc');
-    expect(readReviewItemOrder(key)).toBe('desc');
-    expect(readReviewState(key)).toEqual(progress);
+    expect(readReviewState(key).restoredItemOrder).toBe('desc');
+    expect(readReviewState(key).restoredProgress).toEqual(progress);
     writeReviewState(key, progress);
-    expect(readReviewItemOrder(key)).toBeNull();
-    expect(readReviewState(key)).toEqual(progress);
+    expect(readReviewState(key).restoredItemOrder).toBeNull();
+    expect(readReviewState(key).restoredProgress).toEqual(progress);
   });
 
   it('restores grouped keeps and suppresses newly loaded episodes after a reload', () => {
@@ -29,7 +29,7 @@ describe('reviewStateStorage', () => {
     });
     const presentation = { itemOrder: 'desc', nsfwMode: 'show', hideTikTokItems: false, feedPriorities: {} } as const;
     let state = reviewSessionReducer(createReviewSessionState(presentation), {
-      type: 'sessionChanged', storageKey: key, restoredProgress: readReviewState(key),
+      type: 'sessionChanged', storageKey: key, restoredProgress: readReviewState(key).restoredProgress,
     });
     state = reviewSessionReducer(state, {
       type: 'snapshotChanged', isComplete: true,
@@ -55,7 +55,7 @@ describe('reviewStateStorage', () => {
     writeReviewState(key, state.progress);
 
     state = reviewSessionReducer(createReviewSessionState(presentation), {
-      type: 'sessionChanged', storageKey: key, restoredProgress: readReviewState(key),
+      type: 'sessionChanged', storageKey: key, restoredProgress: readReviewState(key).restoredProgress,
     });
     state = reviewSessionReducer(state, { type: 'snapshotChanged', items: [item], isComplete: true });
     expect(getActiveReviewIds(state)).toEqual([item.id]);
@@ -76,7 +76,7 @@ describe('reviewStateStorage', () => {
 
     writeReviewState(key, state);
 
-    expect(readReviewState(key)).toEqual({
+    expect(readReviewState(key).restoredProgress).toEqual({
       pendingIds: [3],
       revisitIds: [2],
       keptItemIds: new Set([2]),
@@ -94,7 +94,7 @@ describe('reviewStateStorage', () => {
 
     writeReviewState(key, state);
 
-    expect(readReviewState(key)).toEqual({
+    expect(readReviewState(key).restoredProgress).toEqual({
       pendingIds: [4, 3, 1],
       revisitIds: [2],
       keptItemIds: new Set([2]),
@@ -106,6 +106,6 @@ describe('reviewStateStorage', () => {
     const key = getReviewStateStorageKey('reader');
     values.set(key, JSON.stringify({ version: 1, pendingIds: 'invalid' }));
 
-    expect(readReviewState(key)).toBeNull();
+    expect(readReviewState(key).restoredProgress).toBeNull();
   });
 });

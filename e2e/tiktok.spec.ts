@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
-import { mockItemSnapshot, mockNoItemChanges } from './mockReader';
+import { mockItemSnapshot, mockNoItemChanges, mockTikTokComments } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
   await mockNoItemChanges(page);
@@ -10,9 +10,7 @@ test('TikTok player preference selects preview, controls speed, and reports medi
   let playbackRequests = 0;
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await mockItemSnapshot(page, [{ id: 20, feed_id: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'TikTok test', text: '' }]);
-  await page.route('**/bff/tiktok-comments?**', (route) => route.fulfill({ json: {
-    comments: [], description: null, creatorName: null, creatorAvatarUrl: null,
-  } }));
+  await mockTikTokComments(page);
   await page.route('**/bff/tiktok-playback?**', (route) => {
     playbackRequests += 1;
     return route.fulfill({ json: { videoUrl: 'https://v.tiktokcdn.com/test.mp4' } });
@@ -63,10 +61,9 @@ test('mobile comments open and close while the unavailable preview shows the cre
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await mockItemSnapshot(page, [{ id: 21, feed_id: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'TikTok test', text: '' }]);
   await page.route('**/bff/tiktok-playback?**', (route) => route.fulfill({ status: 422, json: { error: { code: 'tiktok_post_unavailable' } } }));
-  await page.route('**/bff/tiktok-comments?**', (route) => route.fulfill({ json: {
-    comments: [{ id: '1', text: 'Example comment', author: 'Viewer', username: 'viewer', avatarUrl: null }],
-    description: null, creatorName: null, creatorAvatarUrl: null,
-  } }));
+  await mockTikTokComments(page, [
+    { id: '1', text: 'Example comment', author: 'Viewer', username: 'viewer', avatarUrl: null },
+  ]);
   await mockSession(page);
   await page.addInitScript(() => {
     localStorage.setItem('gkfeed.pluginSettings.tiktok.v1', JSON.stringify({ playbackMode: 'preview' }));

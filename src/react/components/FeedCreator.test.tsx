@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -218,14 +219,5 @@ describe('CreateFeedPage', () => {
 });
 
 function preview(title: string | null): OpenGraphPreview {
-  return {
-    url: 'https://example.com',
-    title,
-    description: null,
-    image: null,
-    video: null,
-    siteName: null,
-    type: null,
-    providerData: null,
-  };
+  return makeOpenGraphPreview({ url: 'https://example.com', title });
 }

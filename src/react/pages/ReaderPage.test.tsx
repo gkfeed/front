@@ -1,24 +1,13 @@
 // @vitest-environment jsdom
 
+import { READER_ITEMS as ITEMS, renderReader } from './ReaderPage.test.utils';
+
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { getReviewStateStorageKey } from '../hooks/reviewStateStorage';
 import { deleteFeedItemById, getFeedItems } from '../services/feeds';
 import { createStatusError, stubLocalStorage } from '../testUtils';
-import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
-
-vi.mock('../services/feeds');
-vi.mock('../state/useAuth', () => {
-  const auth = { user: { id: 1, name: 'reader' } };
-  return { useAuth: () => auth };
-});
-
-beforeEach(stubLocalStorage);
-
-afterEach(() => {
-  resetReaderPageTest();
-});
 
 describe('ReaderPage', () => {
   it.each(['review', 'scroll'])('ignores the retained TikTok hide setting when its plugin is disabled in %s mode', async (view) => {

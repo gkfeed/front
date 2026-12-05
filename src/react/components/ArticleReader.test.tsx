@@ -3,7 +3,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFeatureComposition } from '../application/featureComposition';
+import type { ReactNode } from 'react';
+import type { ArticlePreview } from '../../../shared/articleContracts';
+import { createFeatureComposition, type FeatureUseCases } from '../application/featureComposition';
 import { FeatureUseCasesContext } from '../state/featureUseCasesContext';
 import { ArticleReaderDialog } from './ArticleReaderDialog';
 import { ArticleReaderLink, ArticleReaderOverlay } from './ArticleReader';
@@ -11,26 +13,30 @@ import { useArticleReader } from '../hooks/useArticleReader';
 
 afterEach(cleanup);
 
+function renderWithPreview(ui: ReactNode, preview: Partial<FeatureUseCases['preview']>, container?: HTMLElement) {
+  const composition = createFeatureComposition();
+  return render(<FeatureUseCasesContext.Provider value={{
+    ...composition, preview: { ...composition.preview, ...preview },
+  }}>{ui}</FeatureUseCasesContext.Provider>, { container });
+}
+
+const articleUrl = 'https://trashbox.ru/link/cloudflare-os';
+
+function mockArticle(preview: Partial<ArticlePreview> = {}) {
+  return vi.fn().mockResolvedValue({
+    url: articleUrl,
+    title: 'Cloudflare OS',
+    byline: null,
+    excerpt: null,
+    blocks: [],
+    ...preview,
+  });
+}
+
 describe('ArticleReaderLink', () => {
   it('keeps article content hidden and unloaded until the existing link is activated', async () => {
-    const getArticle = vi.fn().mockResolvedValue({
-      url: 'https://trashbox.ru/link/cloudflare-os',
-      title: 'Cloudflare OS',
-      byline: 'Svidetel',
-      excerpt: null,
-      blocks: [{ type: 'paragraph', text: 'Полный текст статьи.' }],
-    });
-    const composition = createFeatureComposition();
-    const useCases = {
-      ...composition,
-      preview: { ...composition.preview, loadArticle: getArticle },
-    };
-
-    render(
-      <FeatureUseCasesContext.Provider value={useCases}>
-        <ArticleReaderHarness />
-      </FeatureUseCasesContext.Provider>,
-    );
+    const getArticle = mockArticle({ byline: 'Svidetel', blocks: [{ type: 'paragraph', text: 'Полный текст статьи.' }] });
+    renderWithPreview(<ArticleReaderHarness />, { loadArticle: getArticle });
 
     expect(screen.queryByText('Полный текст статьи.')).toBeNull();
     expect(getArticle).not.toHaveBeenCalled();
@@ -46,24 +52,7 @@ describe('ArticleReaderLink', () => {
   });
 
   it('traps focus inside the modal and restores it to the activating link', async () => {
-    const getArticle = vi.fn().mockResolvedValue({
-      url: 'https://trashbox.ru/link/cloudflare-os',
-      title: 'Cloudflare OS',
-      byline: null,
-      excerpt: null,
-      blocks: [],
-    });
-    const composition = createFeatureComposition();
-    const useCases = {
-      ...composition,
-      preview: { ...composition.preview, loadArticle: getArticle },
-    };
-
-    render(
-      <FeatureUseCasesContext.Provider value={useCases}>
-        <ArticleReaderHarness />
-      </FeatureUseCasesContext.Provider>,
-    );
+    renderWithPreview(<ArticleReaderHarness />, { loadArticle: mockArticle() });
 
     const activatingLink = screen.getByRole('link', { name: /Open original/i });
     activatingLink.focus();
@@ -87,18 +76,6 @@ describe('ArticleReaderLink', () => {
   });
 
   it('renders the article inside the native fullscreen element', async () => {
-    const getArticle = vi.fn().mockResolvedValue({
-      url: 'https://trashbox.ru/link/cloudflare-os',
-      title: 'Cloudflare OS',
-      byline: null,
-      excerpt: null,
-      blocks: [],
-    });
-    const composition = createFeatureComposition();
-    const useCases = {
-      ...composition,
-      preview: { ...composition.preview, loadArticle: getArticle },
-    };
     const main = document.createElement('main');
     document.body.append(main);
     Object.defineProperty(document, 'fullscreenElement', {
@@ -107,12 +84,7 @@ describe('ArticleReaderLink', () => {
     });
 
     try {
-      render(
-        <FeatureUseCasesContext.Provider value={useCases}>
-          <ArticleReaderHarness />
-        </FeatureUseCasesContext.Provider>,
-        { container: main },
-      );
+      renderWithPreview(<ArticleReaderHarness />, { loadArticle: mockArticle() }, main);
 
       fireEvent.click(screen.getByRole('link', { name: /Open original/i }));
 
@@ -127,12 +99,11 @@ describe('ArticleReaderLink', () => {
 });
 
 function ArticleReaderHarness() {
-  const url = 'https://trashbox.ru/link/cloudflare-os';
-  const reader = useArticleReader(url);
+  const reader = useArticleReader(articleUrl);
   return (
     <>
-      <ArticleReaderLink url={url} enabled onOpen={reader.open} />
-      <ArticleReaderOverlay reader={reader} originalUrl={url} />
+      <ArticleReaderLink url={articleUrl} enabled onOpen={reader.open} />
+      <ArticleReaderOverlay reader={reader} originalUrl={articleUrl} />
     </>
   );
 }
@@ -141,11 +112,10 @@ describe('article summary', () => {
   const article = { url: 'https://example.com/story', title: 'Story', byline: null, excerpt: null,
     blocks: [{ type: 'paragraph' as const, text: 'Article text.' }] };
   function mount(loadArticleSummary: (url: string, signal?: AbortSignal) => Promise<{ summary: string }>) {
-    const composition = createFeatureComposition();
-    return render(<FeatureUseCasesContext.Provider value={{ ...composition,
-      preview: { ...composition.preview, loadArticleSummary } }}>
-      <ArticleReaderDialog article={article} status="success" originalUrl={article.url} onClose={vi.fn()} onRetry={vi.fn()} />
-    </FeatureUseCasesContext.Provider>);
+    return renderWithPreview(
+      <ArticleReaderDialog article={article} status="success" originalUrl={article.url} onClose={vi.fn()} onRetry={vi.fn()} />,
+      { loadArticleSummary },
+    );
   }
 
   it('loads only on click, shows Russian text and prevents duplicate requests', async () => {

@@ -1,10 +1,31 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPreview, item, makeHltvPreview } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import type { HltvMatchSnapshot, OpenGraphPreview } from '../../../shared/previewContracts';
+import { makeHltvPreview } from '../../../dev/previewTestFixtures';
+import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
+
+function renderLiveLiquidSpirit(
+  snapshot: Partial<HltvMatchSnapshot>,
+  type: OpenGraphPreview['type'] = null,
+) {
+  const url = 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event';
+  getPreview.mockResolvedValue(makeHltvPreview({
+    url,
+    title: 'Liquid vs Spirit',
+    image: 'https://www.hltv.org/img/static/openGraphHltvLogo.png',
+    siteName: 'HLTV.org',
+    type,
+  }, {
+    teams: [{ name: 'Liquid', logo: null }, { name: 'Spirit', logo: null }],
+    status: 'live',
+    score: ['1', '0'],
+    ...snapshot,
+  }));
+  renderFeedItem({ link: url });
+}
 
 describe('FeedItemCard HLTV previews', () => {
   it.each(['viewport', 'page', 'page without observer'])(
@@ -39,7 +60,7 @@ describe('FeedItemCard HLTV previews', () => {
         score: ['1', '0'],
       });
       getPreview.mockResolvedValue(preview);
-      const { unmount } = render(<FeedItemCard item={{ ...item, link: preview.url }} />);
+      const { unmount } = renderFeedItem({ link: preview.url });
       await act(async () => {
         intersect(true);
         await vi.dynamicImportSettled();
@@ -88,12 +109,11 @@ describe('FeedItemCard HLTV previews', () => {
       status: 'scheduled',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396006/og-vs-spirit-blast-bounty-2026-season-2',
       title: 'OG vs Spirit',
       text: 'Upcoming match: OG vs Spirit',
-    }} />);
+    });
 
     const image = await screen.findByAltText('Preview for OG vs Spirit at BLAST Bounty 2026 Season 2');
     expect(image.getAttribute('src')).toBe('https://api.url2png.com/v6/account/signature/png/?url=match');
@@ -124,11 +144,10 @@ describe('FeedItemCard HLTV previews', () => {
       completedMaps: [],
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396021/spirit-vs-mouz-blast-bounty-2026-season-2-finals',
       title: 'Spirit vs MOUZ',
-    }} />);
+    });
 
     expect(await screen.findByRole('link', { name: 'Spirit versus MOUZ' })).toBeTruthy();
     expect(screen.getByText('Spirit')).toBeTruthy();
@@ -149,10 +168,7 @@ describe('FeedItemCard HLTV previews', () => {
       status: 'scheduled',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.hltv.org/matches/2396006/og-vs-spirit-event',
-    }} />);
+    renderFeedItem({ link: 'https://www.hltv.org/matches/2396006/og-vs-spirit-event' });
 
     expect(await screen.findByAltText('Preview for OG vs Spirit')).toBeTruthy();
     expect(screen.queryByText(/^Starts in /)).toBeNull();
@@ -176,11 +192,10 @@ describe('FeedItemCard HLTV previews', () => {
       score: ['1', '2'],
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
       title: 'Liquid vs Spirit',
-    }} />);
+    });
 
     expect(await screen.findByRole('link', {
       name: 'Liquid versus Spirit, final score 1 to 2',
@@ -212,11 +227,10 @@ describe('FeedItemCard HLTV previews', () => {
       ],
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
       title: 'Liquid vs Spirit',
-    }} />);
+    });
 
     const summary = await screen.findByText('Player stats');
     expect(summary.closest('details')?.open).toBe(true);
@@ -254,11 +268,10 @@ describe('FeedItemCard HLTV previews', () => {
       teamSides: ['ct', 't'],
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
       title: 'Liquid vs Spirit',
-    }} />);
+    });
 
     expect(await screen.findByRole('link', {
       name: 'Liquid versus Spirit, live score 1 to 0, current map Anubis 12 to 10, Liquid CT, Spirit T',
@@ -279,18 +292,7 @@ describe('FeedItemCard HLTV previews', () => {
   });
 
   it('shows the HLTV-style round history between the score and player stats', async () => {
-    getPreview.mockResolvedValue(makeHltvPreview({
-      url: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-      title: 'Liquid vs Spirit',
-      image: 'https://www.hltv.org/img/static/openGraphHltvLogo.png',
-      siteName: 'HLTV.org',
-    }, {
-      teams: [
-        { name: 'Liquid', logo: null },
-        { name: 'Spirit', logo: null },
-      ],
-      status: 'live',
-      score: ['1', '0'],
+    renderLiveLiquidSpirit({
       currentMap: { name: 'Dust2', score: ['13', '9'] },
       roundHistory: [
         { round: 1, teamIndex: 0, outcome: 'bomb_exploded' },
@@ -298,12 +300,7 @@ describe('FeedItemCard HLTV previews', () => {
         { round: 3, teamIndex: 0, outcome: 'ct_win' },
       ],
       teamSides: ['ct', 't'],
-    }));
-
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-    }} />);
+    });
 
     const playerStats = await screen.findByText('Player stats');
     expect(playerStats.closest('details')?.hasAttribute('open')).toBe(false);
@@ -319,30 +316,14 @@ describe('FeedItemCard HLTV previews', () => {
   });
 
   it('changes round colors when teams swap sides', async () => {
-    getPreview.mockResolvedValue(makeHltvPreview({
-      url: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-      title: 'Liquid vs Spirit',
-      image: 'https://www.hltv.org/img/static/openGraphHltvLogo.png',
-      siteName: 'HLTV.org',
-    }, {
-      teams: [
-        { name: 'Liquid', logo: null },
-        { name: 'Spirit', logo: null },
-      ],
-      status: 'live',
-      score: ['1', '0'],
+    renderLiveLiquidSpirit({
       currentMap: { name: 'Dust2', score: ['13', '1'] },
       roundHistory: [
         { round: 1, teamIndex: 0, outcome: 'ct_win', half: 1 },
         { round: 13, teamIndex: 0, outcome: 't_win', half: 2 },
       ],
       teamSides: ['t', 'ct'],
-    }));
-
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-    }} />);
+    });
 
     fireEvent.click(await screen.findByText('Player stats'));
     const history = await screen.findByRole('region', { name: 'Round history' });
@@ -354,27 +335,15 @@ describe('FeedItemCard HLTV previews', () => {
   });
 
   it('emphasizes the winner instead of the sides after a live map ends', async () => {
-    getPreview.mockResolvedValue(makeHltvPreview({
-      url: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-      title: 'Liquid vs Spirit',
-      image: 'https://www.hltv.org/img/static/openGraphHltvLogo.png',
-      siteName: 'HLTV.org',
-      type: 'website',
-    }, {
+    renderLiveLiquidSpirit({
       teams: [
         { name: 'Liquid', logo: 'https://img-cdn.hltv.org/teamlogo/liquid.png' },
         { name: 'Spirit', logo: 'https://img-cdn.hltv.org/teamlogo/spirit.png' },
       ],
-      status: 'live',
       score: ['0', '1'],
       currentMap: { name: 'Dust2', score: ['7', '13'] },
       teamSides: ['t', 'ct'],
-    }));
-
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-    }} />);
+    }, 'website');
 
     expect(await screen.findByRole('link', {
       name: 'Liquid versus Spirit, live score 0 to 1, current map Dust2 7 to 13',
@@ -387,28 +356,16 @@ describe('FeedItemCard HLTV previews', () => {
   });
 
   it('keeps completed maps visible after the next map starts', async () => {
-    getPreview.mockResolvedValue(makeHltvPreview({
-      url: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-      title: 'Liquid vs Spirit',
-      image: 'https://www.hltv.org/img/static/openGraphHltvLogo.png',
-      siteName: 'HLTV.org',
-      type: 'website',
-    }, {
+    renderLiveLiquidSpirit({
       teams: [
         { name: 'Liquid', logo: 'https://img-cdn.hltv.org/teamlogo/liquid.png' },
         { name: 'Spirit', logo: 'https://img-cdn.hltv.org/teamlogo/spirit.png' },
       ],
-      status: 'live',
       score: ['0', '1'],
       completedMaps: [{ name: 'Dust2', score: ['7', '13'] }],
       currentMap: { name: 'Anubis', score: ['0', '0'] },
       teamSides: ['ct', 't'],
-    }));
-
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-    }} />);
+    }, 'website');
 
     expect(await screen.findByRole('link', {
       name: 'Liquid versus Spirit, live score 0 to 1, current map Anubis 0 to 0, completed maps Dust2 7 to 13, Liquid CT, Spirit T',
@@ -421,25 +378,12 @@ describe('FeedItemCard HLTV previews', () => {
   });
 
   it('keeps player stats collapsed until requested and exposes table semantics', async () => {
-    getPreview.mockResolvedValue(makeHltvPreview({
-      url: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-      title: 'Liquid vs Spirit',
-      image: 'https://www.hltv.org/img/static/openGraphHltvLogo.png',
-      siteName: 'HLTV.org',
-    }, {
-      status: 'live',
-      teams: [
-        { name: 'Liquid', logo: null },
-        { name: 'Spirit', logo: null },
-      ],
-      score: ['1', '0'],
+    renderLiveLiquidSpirit({
       playerStats: [
         [{ nickname: 'NAF', kills: 18, deaths: 12, assists: 4, adr: 91.3 }],
         [{ nickname: 'donk', kills: 20, deaths: 14, assists: 3, adr: 104.8 }],
       ],
-    }));
-
-    render(<FeedItemCard item={{ ...item, link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event' }} />);
+    });
 
     const summary = await screen.findByText('Player stats');
     const details = summary.closest('details');
@@ -469,10 +413,7 @@ describe('FeedItemCard HLTV previews', () => {
       status: 'scheduled',
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.hltv.org/matches/2396281/ence-vs-bojong-event',
-    }} />);
+    renderFeedItem({ link: 'https://www.hltv.org/matches/2396281/ence-vs-bojong-event' });
 
     expect(await screen.findByRole('link', { name: 'ENCE versus BOJONG' })).toBeTruthy();
     expect(screen.getByText('ENCE')).toBeTruthy();
@@ -497,7 +438,7 @@ describe('FeedItemCard HLTV previews', () => {
     });
     getPreview.mockResolvedValue(preview);
 
-    render(<FeedItemCard item={{ ...item, link: preview.url }} />);
+    renderFeedItem({ link: preview.url });
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -583,7 +524,7 @@ describe('FeedItemCard HLTV previews', () => {
         },
       });
 
-    render(<FeedItemCard item={{ ...item, link: basePreview.url }} />);
+    renderFeedItem({ link: basePreview.url });
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();

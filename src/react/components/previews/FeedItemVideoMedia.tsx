@@ -10,6 +10,7 @@ import { useTikTokNormalization } from './useTikTokNormalization';
 import { TikTokNormalizeButton } from './TikTokNormalizeButton';
 import { tikTokDiagnostic, tikTokMediaDiagnostic } from '../../services/readerDiagnostics';
 import { useHlsVideo } from './useHlsVideo';
+import { MediaError, MediaWarningIcon } from './MediaError';
 
 type VideoPreview = LocalizedFeedItemPreview & { type: 'video' };
 type TempfileFallback = 'none' | 'image' | 'error';
@@ -120,18 +121,11 @@ export function FeedItemVideoMedia({
       } as CSSProperties : undefined}
     >
       {tempfileFallback === 'error' ? (
-        <div className="reader-card__media-error" role="alert">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M12 3 2.8 19h18.4L12 3Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-            <path d="M12 8v5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            <circle cx="12" cy="16.5" r="1" fill="currentColor" />
-          </svg>
-          <strong>{t('preview.tempfileUnavailable')}</strong>
-          <span>{t('preview.tempfileError')}</span>
+        <MediaError title={t('preview.tempfileUnavailable')} description={t('preview.tempfileError')} icon={<MediaWarningIcon />}>
           <a href={preview.src} target="_blank" rel="noreferrer">
             {t('preview.openTemporaryLink')}
           </a>
-        </div>
+        </MediaError>
       ) : tempfileFallback === 'image' ? (
         <img
           src={preview.src}

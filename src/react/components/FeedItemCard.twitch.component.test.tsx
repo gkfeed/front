@@ -3,18 +3,16 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getPreview, item } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
 import { TwitchPreview } from './previews/TwitchPreview';
 import { applyTheme } from '../theme';
 
 describe('FeedItemCard Twitch player', () => {
   it('shows the channel separately from the stream title and highlights mentions and commands', async () => {
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       title: 'leva2k: Пик Ленина @rostislav_999 !tg !donate',
       link: 'https://www.twitch.tv/leva2k',
-    }} />);
+    });
 
     expect(await screen.findByRole('heading', {
       name: 'Пик Ленина @rostislav_999 !tg !donate',
@@ -28,10 +26,7 @@ describe('FeedItemCard Twitch player', () => {
   });
 
   it('opens a Twitch embed in theater mode when the item is clicked', async () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.twitch.tv/some_channel',
-    }} />);
+    renderFeedItem({ link: 'https://www.twitch.tv/some_channel' });
 
     expect(screen.getByRole('article').classList.contains('reader-card--twitch')).toBe(true);
     expect(screen.getByRole('article').classList.contains('reader-card--player')).toBe(true);
@@ -69,10 +64,7 @@ describe('FeedItemCard Twitch player', () => {
   });
 
   it('closes the Twitch theater mode with Escape without losing the player', async () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://twitch.tv/some_channel',
-    }} />);
+    renderFeedItem({ link: 'https://twitch.tv/some_channel' });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Play some_channel on Twitch' }));
     const player = screen.getByTitle('some_channel Twitch player');

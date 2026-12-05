@@ -7,7 +7,7 @@ import {
   reviewSessionReducer,
   type ReviewPresentation,
 } from './reviewSession';
-import { getReviewStateStorageKey, readReviewItemOrder, readReviewState, writeReviewState } from './reviewStateStorage';
+import { getReviewStateStorageKey, readReviewState, writeReviewState } from './reviewStateStorage';
 
 export function useReviewSession({
   loadedItems,
@@ -54,8 +54,7 @@ export function useReviewSession({
     dispatch({
       type: 'sessionChanged',
       storageKey,
-      restoredProgress: readReviewState(storageKey),
-      restoredItemOrder: readReviewItemOrder(storageKey),
+      ...readReviewState(storageKey),
     });
   }, [storageKey]);
 
@@ -101,7 +100,6 @@ export function useReviewSession({
   return {
     items: session.items,
     currentItem: session.currentItem,
-    reviewableIds: session.reviewableIds,
     activeReviewIds,
     hasKeptItems: session.progress.keptItemIds.size > 0,
     keep,

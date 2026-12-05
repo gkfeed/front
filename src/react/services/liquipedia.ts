@@ -3,20 +3,13 @@ import type {
   LiquipediaMatchPreview,
   LiquipediaMatchTeam,
 } from '../../../shared/previewContracts';
-import { requestBffJson } from './bffClient';
+import { createBffUrlLoader } from './bffClient';
 
-export async function getLiquipediaMatchPreview(
-  url: string,
-  signal?: AbortSignal,
-): Promise<LiquipediaMatchPreview> {
-  return requestBffJson({
-    endpoint: '/bff/liquipedia-match',
-    input: url,
-    resourceName: 'Liquipedia preview',
-    validate: isLiquipediaMatchPreview,
-    signal,
-  });
-}
+export const getLiquipediaMatchPreview = createBffUrlLoader({
+  endpoint: '/bff/liquipedia-match',
+  resourceName: 'Liquipedia preview',
+  validate: isLiquipediaMatchPreview,
+});
 
 function isLiquipediaMatchPreview(value: unknown): value is LiquipediaMatchPreview {
   const date = getObjectProperty(value, 'date');

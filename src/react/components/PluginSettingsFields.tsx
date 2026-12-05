@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { FeedPluginId, PluginSettingDefinition } from '../domain/feedItemProviderPresentation';
-import { usePluginSettings } from '../state/usePluginSettings';
+import { usePluginSettings } from '../state/pluginSettingsContext';
 import { SettingsChoices } from './SettingsChoices';
 
 export function PluginSettingsFields({ pluginId, schema, disabled }: {
