@@ -158,94 +158,87 @@ test('retains the YouTube title and type after a resolution error and saves a co
   expect(requests).toEqual(['POST /api/v2/feeds', 'POST /api/v2/feeds']);
 });
 
-const presets = [
-  { title: 'Epic Games Store free games', type: 'epic:freegames', url: 'https://store.epicgames.com/en-US/free-games' },
-  { title: 'Liveball', type: 'liveball', url: 'https://liveball.sx/' },
-  { title: 'Shiki ongoing', type: 'shiki:ongoing', url: 'https://shikimori.one/' },
-];
+const preset = { title: 'Shiki ongoing', type: 'shiki:ongoing', url: 'https://shikimori.one/' };
 
-for (const preset of presets) {
-  const path = preset.type === 'shiki:ongoing' ? '/api/v2/feeds' : '/api/v1/add';
-  test(`fills and saves the ${preset.title} preset without a typed URL`, async ({ page }) => {
-    const saved: unknown[] = [];
-    const lookups: string[] = [];
-    await page.route(/\/bff\/(feed-type|open-graph)\?/, (route) => {
-      lookups.push(route.request().url());
-      return route.fulfill({ status: 503 });
-    });
-    await page.route(`**${path}`, async (route) => {
-      expect(route.request().method()).toBe('POST');
-      saved.push(route.request().postDataJSON());
-      const result = { created: true, item: { ...preset, id: 1, userid: 1 } };
-      await route.fulfill({ json: path === '/api/v2/feeds' ? { results: [result] } : result });
-    });
-    await page.clock.install();
-    await page.goto('/create');
-
-    const url = page.getByLabel('URL', { exact: true });
-    await expect(url).toHaveCount(0);
-    const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
-    const shortcut = shortcuts.getByRole('button', { name: preset.title, exact: true });
-    await expect(shortcut).toBeEnabled();
-    await shortcut.press('Enter');
-    await expect(url).toHaveValue(preset.url);
-    await expect(page.getByLabel('Title (optional)')).toHaveValue(preset.title);
-    await expect(page.getByRole('button', { name: `Type ${preset.title}`, exact: true })).toBeVisible();
-    await page.clock.runFor(600);
-    expect(lookups).toEqual([]);
-    expect(saved).toEqual([]);
-
-    await page.getByRole('button', { name: 'Add feed' }).click();
-    await expect(page.getByText('Feed source saved.')).toBeVisible();
-    await expect(shortcuts.getByRole('button', { name: `${preset.title}, already added`, exact: true })).toBeDisabled();
-    await expect(url).toHaveCount(0);
-    expect(saved).toEqual([preset]);
+test(`fills and saves the ${preset.title} preset without a typed URL`, async ({ page }) => {
+  const saved: unknown[] = [];
+  const lookups: string[] = [];
+  await page.route(/\/bff\/(feed-type|open-graph)\?/, (route) => {
+    lookups.push(route.request().url());
+    return route.fulfill({ status: 503 });
   });
-}
+  await page.route('**/api/v2/feeds', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    saved.push(route.request().postDataJSON());
+    const result = { created: true, item: { ...preset, id: 1, userid: 1 } };
+    await route.fulfill({ json: { results: [result] } });
+  });
+  await page.clock.install();
+  await page.goto('/create');
 
-test('marks existing presets even when their titles or URLs differ', async ({ page }) => {
+  const url = page.getByLabel('URL', { exact: true });
+  await expect(url).toHaveCount(0);
+  const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
+  const shortcut = shortcuts.getByRole('button', { name: preset.title, exact: true });
+  await expect(shortcut).toBeEnabled();
+  await shortcut.press('Enter');
+  await expect(url).toHaveValue(preset.url);
+  await expect(page.getByLabel('Title (optional)')).toHaveValue(preset.title);
+  await expect(page.getByRole('button', { name: `Type ${preset.title}`, exact: true })).toBeVisible();
+  await page.clock.runFor(600);
+  expect(lookups).toEqual([]);
+  expect(saved).toEqual([]);
+
+  await page.getByRole('button', { name: 'Add feed' }).click();
+  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await expect(shortcuts.getByRole('button', { name: `${preset.title}, already added`, exact: true })).toBeDisabled();
+  await expect(url).toHaveCount(0);
+  expect(saved).toEqual([preset]);
+});
+
+test('shows only supported ready-to-add feeds and marks an existing Shiki alias', async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [
     { id: 1, title: 'My matches', type: 'liveball', url: 'https://liveball.sx' },
     { id: 2, title: 'My anime', type: 'shiki:ongoing', url: 'https://shikimori.io/#ongoing' },
-    { id: 3, title: 'Shop updates', type: 'web', url: presets[0].url },
   ] }));
   await page.goto('/create');
 
   const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
-  await expect(shortcuts.getByRole('button', { name: 'Liveball, already added', exact: true })).toBeDisabled();
+  await expect(shortcuts.getByRole('button')).toHaveCount(1);
   await expect(shortcuts.getByRole('button', { name: 'Shiki ongoing, already added', exact: true })).toBeDisabled();
-  await expect(shortcuts.getByRole('button', { name: presets[0].title, exact: true })).toBeEnabled();
   await expect(page.getByLabel('URL', { exact: true })).toHaveCount(0);
 });
 
-test('skips saving a preset added after the page opened', async ({ page }) => {
-  const preset = presets[0];
-  const existing: Array<typeof preset & { id: number }> = [];
+test('accepts a preset added after the page opened without reloading subscriptions', async ({ page }) => {
+  let listRequests = 0;
   let submissions = 0;
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: existing }));
-  await page.route('**/api/v1/add', (route) => {
+  await page.route('**/api/v1/list', (route) => {
+    listRequests += 1;
+    return route.fulfill({ json: [] });
+  });
+  await page.route('**/api/v2/feeds', (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual(preset);
     submissions += 1;
-    return route.fulfill({ json: { created: true, item: { ...preset, id: 2, userid: 1 } } });
+    const result = { created: false, item: { ...preset, title: 'Original title', id: 2, userid: 1 } };
+    return route.fulfill({ json: { results: [result] } });
   });
   await page.goto('/create');
 
   const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
   await shortcuts.getByRole('button', { name: preset.title, exact: true }).click();
-  existing.push({ ...preset, id: 1 });
+  const initialListRequests = listRequests;
   await page.getByRole('button', { name: 'Add feed' }).click();
 
+  await expect(page.getByText('Feed source saved.')).toBeVisible();
   await expect(shortcuts.getByRole('button', { name: `${preset.title}, already added`, exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Add feed' })).toBeDisabled();
-  await page.getByText('By URL', { exact: true }).click();
-  await page.getByLabel('URL', { exact: true }).fill(preset.url);
-  await expect(page.getByRole('button', { name: 'Add feed' })).toBeDisabled();
-  expect(submissions).toBe(0);
+  expect(submissions).toBe(1);
+  expect(listRequests).toBe(initialListRequests);
 });
 
-test('switches presets and restores automatic type selection after replacing the preset link', async ({ page }) => {
+test('restores automatic type selection after replacing the preset link', async ({ page }) => {
   await page.goto('/create');
   const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
-  await shortcuts.getByRole('button', { name: 'Liveball' }).click();
   await shortcuts.getByRole('button', { name: 'Shiki ongoing' }).press('Space');
   await expect(page.getByLabel('Title (optional)')).toHaveValue('Shiki ongoing');
   await expect(page.getByLabel('URL', { exact: true })).toHaveValue('https://shikimori.one/');
@@ -265,7 +258,7 @@ test('switches modes with the keyboard and keeps each draft', async ({ page }) =
   await expect(readyToAdd).toBeChecked();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
 
-  await shortcuts.getByRole('button', { name: 'Liveball' }).click();
+  await shortcuts.getByRole('button', { name: 'Shiki ongoing' }).click();
   await readyToAdd.press('ArrowRight');
   await expect(byUrl).toBeChecked();
   await expect(shortcuts).toHaveCount(0);
@@ -275,8 +268,8 @@ test('switches modes with the keyboard and keeps each draft', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Type Automatic' })).toBeVisible();
 
   await byUrl.press('ArrowLeft');
-  await expect(url).toHaveValue('https://liveball.sx/');
-  await expect(shortcuts.getByRole('button', { name: 'Liveball' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(url).toHaveValue(preset.url);
+  await expect(shortcuts.getByRole('button', { name: 'Shiki ongoing' })).toHaveAttribute('aria-pressed', 'true');
   await readyToAdd.press('ArrowRight');
   await expect(url).toHaveValue(manualUrl);
   await expect(page.getByLabel('Title (optional)')).toBeEmpty();

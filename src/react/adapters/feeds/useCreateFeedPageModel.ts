@@ -1,12 +1,8 @@
 import { useRef, useState } from 'react';
 
-import { EPIC_FREE_GAMES_FEED } from '../../../../shared/feedTypes';
 import {
   EMPTY_FEED,
   FEED_CREATOR_FIELDS,
-  getEpicFreeGamesFeed,
-  getSoundCloudProfileName,
-  getSteamWishlistFeed,
   isFeedFieldValid,
 } from '../../domain/feedCreator';
 import {
@@ -27,7 +23,7 @@ export function useCreateFeedPageModel(
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
-  const [presetSelection, setPresetSelection] = useState<'fixed' | 'needs-url' | null>(null);
+  const [hasChosenPreset, setHasChosenPreset] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saveStatus, setSaveStatus] = useState<FeedCreatorSaveStatus>('idle');
   const [saveErrorCode, setSaveErrorCode] = useState<string>();
@@ -35,41 +31,20 @@ export function useCreateFeedPageModel(
   const appliedPreset = useRef<FeedInput | null>(null);
   const submitting = useRef(false);
   const isSaving = saveStatus === 'saving';
-  const needsPresetUrl = presetSelection === 'needs-url';
-  const fields = needsPresetUrl
-    ? FEED_CREATOR_FIELDS.filter((field) => field.id !== 'type')
-    : FEED_CREATOR_FIELDS;
+  const fields = FEED_CREATOR_FIELDS;
   const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
   const presetType = getFeedSubscriptionPresetType(feed);
   const isAlreadyAdded = presetType !== null && addedPresets.has(presetType);
 
-  function applyPreset(preset: FeedInput, title = preset.title) {
-    setPresetSelection(preset.url ? 'fixed' : 'needs-url');
+  function applyPreset(preset: FeedInput) {
+    setHasChosenPreset(true);
     setSaveStatus('idle');
     appliedPreset.current = preset;
-    generatedTitle.current = title === preset.title ? title : null;
-    setFeed({ ...preset, title });
+    generatedTitle.current = preset.title;
+    setFeed(preset);
   }
 
   function updateFeed(field: keyof FeedInput, value: string) {
-    if (field === 'url' && needsPresetUrl) {
-      setSaveStatus('idle');
-      setFeed((current) => ({ ...current, url: value }));
-      return;
-    }
-
-    const canInferType = !feed.type || feed.type === appliedPreset.current?.type;
-    const soundCloud = field === 'url' && canInferType ? getSoundCloudProfileName(value) : null;
-    const preset = field === 'url' && canInferType
-      ? getEpicFreeGamesFeed(value) ?? getSteamWishlistFeed(value)
-        ?? (soundCloud ? { type: 'soundcloud', url: value, title: soundCloud } : null)
-      : field === 'type' && value === EPIC_FREE_GAMES_FEED.type ? EPIC_FREE_GAMES_FEED : null;
-    if (preset) {
-      const needsTitle = !feed.title.trim() || feed.title === generatedTitle.current;
-      applyPreset(preset, needsTitle ? preset.title : feed.title);
-      return;
-    }
-
     setSaveStatus('idle');
     const previousPreset = appliedPreset.current;
     if (field === 'title') generatedTitle.current = null;
@@ -96,19 +71,10 @@ export function useCreateFeedPageModel(
     setSaveErrorCode(undefined);
     setSaveStatus('saving');
     try {
-      if (presetType) {
-        const existingFeeds = await feeds.loadFeeds(user);
-        if (existingFeeds.some((existing) => getFeedSubscriptionPresetType(existing) === presetType)) {
-          markPresetAdded(presetType);
-          setSaveStatus('idle');
-          return;
-        }
-      }
-
       await feeds.saveFeed(feed, user);
       if (presetType) markPresetAdded(presetType);
       setFeed(EMPTY_FEED);
-      setPresetSelection(null);
+      setHasChosenPreset(false);
       appliedPreset.current = null;
       generatedTitle.current = null;
       setSubmitted(false);
@@ -124,7 +90,7 @@ export function useCreateFeedPageModel(
 
   return {
     feed,
-    hasChosenPreset: presetSelection !== null,
+    hasChosenPreset,
     fields,
     submitted,
     saveStatus,

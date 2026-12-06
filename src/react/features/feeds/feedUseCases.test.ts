@@ -303,19 +303,6 @@ describe('feed use cases', () => {
       url: 'https://example.com/feed.xml',
     }, null);
   });
-
-  it.each([
-    { title: '', type: 'soundcloud', url: 'https://soundcloud.com/example/tracks', expectedTitle: 'example' },
-    { title: '', type: 'steam:wishlist', url: 'https://store.steampowered.com/wishlist/profiles/76561198000000000/', expectedTitle: 'Steam Wishlist' },
-    { title: 'Free games', type: 'epic:freegames', url: 'https://store.epicgames.com/en-US/free-games', expectedTitle: 'Free games' },
-    { title: '', type: 'liveball', url: 'https://liveball.sx/', expectedTitle: 'Liveball' },
-  ])('keeps the existing endpoint for $type until the v2 catalog supports it', async ({ title, type, url, expectedTitle }) => {
-    const ports = createPorts();
-    await createFeedUseCases(ports).saveFeed({ title, type, url }, user);
-
-    expect(ports.commandPort.createLegacyFeed).toHaveBeenCalledExactlyOnceWith({ title: expectedTitle, type, url }, user);
-    expect(ports.commandPort.createFeed).not.toHaveBeenCalled();
-  });
 });
 
 function createPorts(): {
@@ -339,7 +326,6 @@ function createPorts(): {
       deleteFeedItemById: vi.fn().mockResolvedValue(undefined),
       deleteFeedById: vi.fn().mockResolvedValue(undefined),
       createFeed: vi.fn().mockResolvedValue([]),
-      createLegacyFeed: vi.fn().mockResolvedValue([]),
     },
     cachePort: {
       read: vi.fn().mockResolvedValue(undefined),

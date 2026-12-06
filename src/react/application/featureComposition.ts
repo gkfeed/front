@@ -2,7 +2,6 @@ import { createFeedUseCases } from '../features/feeds/feedUseCases';
 import type { AuthApplicationPort } from '../features/featurePorts';
 import {
   createFeed as createFeedRequest,
-  createLegacyFeed,
   deleteFeedById,
   deleteFeedItemById,
   getAllFeeds,
@@ -66,7 +65,6 @@ export function createFeatureComposition() {
       },
       commandPort: {
         createFeed: createFeedRequest,
-        createLegacyFeed,
         deleteFeedById,
         deleteFeedItemById,
       },

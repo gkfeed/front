@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
 
 const feed = {
@@ -12,51 +12,10 @@ test.beforeEach(async ({ page }) => {
   await mockSession(page);
 });
 
-async function mockEpicSubscription(page: Page) {
-  const feeds: (typeof feed)[] = [];
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: feeds }));
-  await page.route('**/api/v1/add', (route) => {
-    const input: Omit<typeof feed, 'id'> = route.request().postDataJSON();
-    const item = { ...input, id: feed.id, userid: 1 };
-    feeds.push(item);
-    return route.fulfill({ json: { created: true, item } });
-  });
-}
-
-test('subscribes from the Epic free games URL', async ({ page }) => {
-  await mockEpicSubscription(page);
-  await page.goto('/create');
-  await page.getByText('By URL', { exact: true }).click();
-  await page.getByRole('textbox', { name: 'URL' }).fill(`${feed.url}/?utm_source=share#games`);
-  await expect(page.getByRole('button', { name: `Type ${feed.title}` })).toBeVisible();
-  await expect(page.getByLabel('Title')).toHaveValue(feed.title);
-
-  const [request] = await Promise.all([
-    page.waitForRequest((request) => request.url().endsWith('/api/v1/add') && request.method() === 'POST'),
-    page.getByRole('button', { name: 'Add feed' }).click(),
-  ]);
-  expect(request.postDataJSON()).toEqual({ title: feed.title, type: feed.type, url: feed.url });
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
-});
-
-test('offers the Epic feed in manual creation and displays its type in the feed list', async ({ page }) => {
-  await mockEpicSubscription(page);
-  await page.goto('/create');
-  await page.getByText('By URL', { exact: true }).click();
-  await page.getByLabel('Title').fill('Weekly giveaways');
-  await page.getByRole('button', { name: 'Type Automatic' }).click();
-  await page.getByRole('radiogroup', { name: 'Type' }).getByText(feed.title, { exact: true }).click();
-  await expect(page.getByLabel('URL', { exact: true })).toHaveValue(feed.url);
-
-  const [request] = await Promise.all([
-    page.waitForRequest((request) => request.url().endsWith('/api/v1/add') && request.method() === 'POST'),
-    page.getByRole('button', { name: 'Add feed' }).click(),
-  ]);
-  expect(request.postDataJSON()).toEqual({ title: 'Weekly giveaways', type: feed.type, url: feed.url });
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
-
+test('displays the type of an existing Epic subscription', async ({ page }) => {
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
   await page.goto('/');
-  const card = page.getByRole('link', { name: 'Open feed Weekly giveaways' });
+  const card = page.getByRole('link', { name: `Open feed ${feed.title}` });
   await expect(card.getByRole('img', { name: 'Epic Games Store feed type' })).toBeVisible();
 });
 

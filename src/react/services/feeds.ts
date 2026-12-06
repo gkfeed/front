@@ -1,4 +1,4 @@
-import type { SessionUser, Feed, FeedCreationInput, FeedCreationResult, FeedInput } from '../types';
+import type { SessionUser, Feed, FeedCreationInput, FeedCreationResult } from '../types';
 import { getObjectProperty } from '../unknownObject';
 import { isAbortError } from '../platform/requestTimeout';
 import {
@@ -78,14 +78,4 @@ export async function createFeed(
     },
   });
   return parseFeedCreationResults(response);
-}
-
-export async function createLegacyFeed(feed: FeedInput, user: SessionUser | null): Promise<FeedCreationResult[]> {
-  requireSessionUser(user);
-  const result = await requestJson(endpoint('add'), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(feed),
-  });
-  return parseFeedCreationResults({ results: [result] });
 }

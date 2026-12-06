@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createFeed,
-  createLegacyFeed,
   deleteFeedById,
   deleteFeedItemById,
   getAllFeeds,
@@ -73,7 +72,7 @@ describe('feed service', () => {
     { type: 'stories', url: 'https://instagram.com/example' },
     { types: ['inst', 'stories'], url: 'https://instagram.com/example' },
   ])('creates subscriptions in one v2 request with explicit values preserved: %j', async (input) => {
-    const results = [{ created: true, item: { ...FEEDS[0], userid: 1 } }];
+    const results = [{ created: true, item: { ...FEEDS[0], userid: 0 } }];
     respondWith({ results });
 
     await expect(createFeed(input, USER)).resolves.toEqual(results);
@@ -85,17 +84,6 @@ describe('feed service', () => {
       body: JSON.stringify(input),
       signal: expect.any(AbortSignal),
     });
-  });
-
-  it('preserves the legacy add response for the existing compatibility path', async () => {
-    const input = { title: 'Wishlist', type: 'steam:wishlist', url: 'https://store.steampowered.com/wishlist/profiles/76561198000000000/' };
-    const result = { created: false, item: { id: 8, userid: 0, ...input } };
-    respondWith(result);
-
-    await expect(createLegacyFeed(input, USER)).resolves.toEqual([result]);
-    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/v1/add', expect.objectContaining({
-      method: 'POST', credentials: 'same-origin', body: JSON.stringify(input),
-    }));
   });
 
   it('accepts mixed existing/new results and a retry returning only existing resources', async () => {

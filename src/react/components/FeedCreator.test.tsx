@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFeed, createLegacyFeed, getAllFeeds } from '../services/feeds';
+import { createFeed, getAllFeeds } from '../services/feeds';
 import { getOpenGraphPreview } from '../services/openGraph';
 import { AppProviders } from '../state/AppProviders';
 import { getControlValue } from '../testUtils';
@@ -13,7 +13,6 @@ vi.mock('../services/feeds');
 vi.mock('../services/openGraph');
 
 const create = vi.mocked(createFeed);
-const legacyCreate = vi.mocked(createLegacyFeed);
 const getPreview = vi.mocked(getOpenGraphPreview);
 
 function renderByUrl() {
@@ -78,7 +77,7 @@ describe('CreateFeedPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Type Automatic' }));
     expect(screen.getByRole('radiogroup', { name: 'Type' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'YouTube' }).getAttribute('value')).toBe('yt');
-    for (const name of ['Author.Today', 'Telegram']) {
+    for (const name of ['Author.Today', 'Telegram', 'Epic Games Store free games', 'Liveball', 'SoundCloud', 'Steam Wishlist']) {
       expect(screen.queryByRole('radio', { name })).toBeNull();
     }
     expect((screen.getByRole('radio', { name: 'Automatic' }) as HTMLInputElement).checked).toBe(true);
@@ -119,18 +118,4 @@ describe('CreateFeedPage', () => {
     expect(create).toHaveBeenCalledExactlyOnceWith({ url: 'https://instagram.com/Example/', ...selection }, null);
     expect(getPreview).not.toHaveBeenCalled();
   });
-  it('uses the existing SoundCloud creation route with a profile URL only', async () => {
-    renderByUrl();
-    legacyCreate.mockResolvedValueOnce([]);
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://soundcloud.com/example/tracks' } });
-    expect(screen.getByRole('button', { name: 'Type SoundCloud' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
-    expect(await screen.findByText('Feed source saved.')).toBeTruthy();
-    expect(legacyCreate).toHaveBeenCalledExactlyOnceWith({
-      type: 'soundcloud', url: 'https://soundcloud.com/example/tracks', title: 'example',
-    }, null);
-    expect(create).not.toHaveBeenCalled();
-    expect(getPreview).not.toHaveBeenCalled();
-  });
-
 });

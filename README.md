@@ -56,10 +56,9 @@ the `results` array. Existing subscriptions retain their titles and count as
 successful results. This requires the unified creation contract from
 [API PR #14](https://github.com/gkfeed/api/pull/14).
 
-The creation form uses the API catalog. Steam Wishlist, Epic Games Store,
-Liveball and SoundCloud retain their existing `POST /api/v1/add` path while
-their types are absent from the v2 catalog. `author.today` and `telegram`
-remain available for display of existing subscriptions.
+The creation picker and presets offer types supported by the v2 API catalog.
+Author.Today, Telegram, Steam Wishlist, Epic Games Store, Liveball and SoundCloud
+are absent from that catalog. Existing subscriptions remain available.
 
 ## BFF metadata routes
 

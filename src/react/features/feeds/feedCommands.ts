@@ -1,5 +1,5 @@
 import type { FeedCreationResult, FeedInput, SessionUser } from '../../types';
-import { getLegacyFeedTitle, isLegacyCreationType, toFeedCreationInput, trimFeed } from '../../domain/feedCreator';
+import { toFeedCreationInput } from '../../domain/feedCreator';
 import type { FeedCommandPort } from '../featurePorts';
 
 export function createFeedCommandUseCases(port: FeedCommandPort) {
@@ -15,11 +15,7 @@ export function createFeedCommandUseCases(port: FeedCommandPort) {
     feed: FeedInput,
     user: SessionUser | null,
   ): Promise<FeedCreationResult[]> {
-    const trimmed = trimFeed(feed);
-    if (isLegacyCreationType(trimmed.type)) {
-      return port.createLegacyFeed({ ...trimmed, title: trimmed.title || getLegacyFeedTitle(trimmed) }, user);
-    }
-    return port.createFeed(toFeedCreationInput(trimmed), user);
+    return port.createFeed(toFeedCreationInput(feed), user);
   }
 
   return { deleteFeed, deleteFeedItem, saveFeed };
