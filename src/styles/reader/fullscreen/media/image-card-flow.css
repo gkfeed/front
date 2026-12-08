@@ -19,6 +19,12 @@
   }
 
   .reader__item--fullscreen.reader__item--card-flow
+  > .reader-card--simple-image:has(> .reader-card__copy--epic) {
+    grid-template-rows: minmax(0, max-content) auto;
+    align-content: center;
+  }
+
+  .reader__item--fullscreen.reader__item--card-flow
   > .reader-card--simple-image:has(> .reader-card__copy)
   > .reader-card__preview {
     height: 100%;

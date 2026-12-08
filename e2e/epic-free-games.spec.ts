@@ -8,6 +8,8 @@ const feed = {
   url: 'https://store.epicgames.com/en-US/free-games',
 };
 
+test.use({ timezoneId: 'UTC' });
+
 test.beforeEach(async ({ page }) => {
   await mockSession(page);
 });
@@ -86,6 +88,11 @@ test('shows the giveaway deadline and store link with a game preview', async ({ 
   const card = page.locator('.reader-card');
   await expect(card.locator('.reader-card__preview img')).toBeVisible();
   await expect(card.getByRole('heading', { name: 'Example Game', exact: true })).toBeVisible();
-  await expect(card.getByText(text)).toBeVisible();
-  await expect(card.getByRole('link', { name: 'Open original' })).toHaveAttribute('href', link);
+  await expect(card.getByText('Free from', { exact: true })).toBeVisible();
+  await expect(card.getByText('Dec 3, 2026', { exact: true })).toBeVisible();
+  await expect(card.getByText('Free until', { exact: true })).toBeVisible();
+  await expect(card.getByText('Dec 10, 2026', { exact: true })).toBeVisible();
+  const storeLink = card.getByRole('link', { name: 'Open in Epic Games Store' });
+  await expect(storeLink).toHaveAttribute('href', link);
+  await expect(storeLink.locator('img')).toBeVisible();
 });

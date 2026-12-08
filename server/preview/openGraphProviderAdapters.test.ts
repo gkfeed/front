@@ -4,9 +4,10 @@ import { findOpenGraphProviderAdapter, openGraphProviderAdapters } from './openG
 
 describe('Open Graph provider adapters', () => {
   it('keeps provider behaviors behind one adapter seam', () => {
-    expect(openGraphProviderAdapters).toHaveLength(11);
+    expect(openGraphProviderAdapters).toHaveLength(12);
 
     for (const value of [
+      'https://store.epicgames.com/en-US/p/strange-antiquities-e37660',
       'https://www.hltv.org/matches/123/team-a-vs-team-b',
       'https://onefootball.com/en/match/2700208',
       'https://liveball.sx/match/1635710',

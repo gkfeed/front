@@ -10,6 +10,71 @@
   padding: 18px 20px 20px;
 }
 
+.reader-card__copy--epic {
+  gap: 12px;
+}
+
+.reader-card--simple-image > .reader-card__copy--epic {
+  padding-inline: 12px;
+}
+
+.reader-card--simple-image .reader-card__copy--epic .reader-card__title {
+  padding: 0;
+}
+
+.reader-card__epic-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.reader-card__epic-store {
+  display: grid;
+  min-width: 88px;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 10px;
+  background: #17171b;
+}
+
+.reader-card__epic-store:hover {
+  background: #2d2d33;
+}
+
+.reader-card__epic-store:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.reader-card__epic-period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 24rem);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.reader-card__epic-period > div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--color-ink) 7%, transparent);
+}
+
+.reader-card__epic-period :is(dt, span) {
+  color: var(--color-muted);
+}
+
+.reader-card__epic-period dd {
+  margin: 3px 0 0;
+}
+
+.reader-card__epic-period time {
+  display: grid;
+  gap: 2px;
+}
+
 .reader-card--player .reader-card__title {
   max-width: none;
   font-size: clamp(1.08rem, 3.5vw, 1.35rem);

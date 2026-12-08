@@ -203,6 +203,9 @@ const ru = {
     remaining_many: 'Осталось {{count}} элементов',
     remaining_other: 'Осталось элементов: {{count}}',
     openOriginal: 'Открыть оригинал',
+    openEpicStore: 'Открыть в Epic Games Store',
+    epicGiveawayStart: 'Бесплатно с',
+    epicGiveawayEnd: 'Бесплатно до',
   },
   article: {
     summarize: 'Саммари',

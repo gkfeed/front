@@ -108,7 +108,7 @@ function resolveMetadata({
   const oneFootballSnapshot = getOneFootballSnapshot(remotePreview.openGraphPreview?.providerData);
 
   return {
-    ...resolveProviderViewModel(providerView, visiblePreview, isEpicGiveaway),
+    ...resolveProviderViewModel(providerView, visiblePreview),
     imagePreview: resolveImagePreview({
       isHltv,
       isReddit: providerView.provider === 'reddit',
@@ -118,6 +118,7 @@ function resolveMetadata({
     openGraphPreview: remotePreview.openGraphPreview,
     liquipediaMatch: remotePreview.liquipediaMatch,
     description,
+    isEpicGiveaway,
     isNsfw,
     shouldBlurNsfw,
     shouldHideNsfw,
@@ -132,7 +133,6 @@ function resolveMetadata({
 function resolveProviderViewModel(
   providerView: FeedItemProviderViewModel,
   visiblePreview: FeedItemPreview | null,
-  isEpicGiveaway: boolean,
 ): FeedItemProviderViewModel {
   switch (providerView.provider) {
     case 'generic':
@@ -140,7 +140,7 @@ function resolveProviderViewModel(
     case 'reddit':
     case 'rezka':
     case 'spotify':
-      return { ...providerView, simpleImage: !isEpicGiveaway && isImagePreview(visiblePreview) };
+      return { ...providerView, simpleImage: isImagePreview(visiblePreview) };
     case 'instagram':
       return { ...providerView, media: isImagePreview(visiblePreview) ? 'photo' : 'video' };
     case 'hltv':
@@ -187,8 +187,9 @@ function canReadFeedItemArticle({
   provider,
   hostname,
   openGraphPreview,
-}: Pick<FeedItemCardPresentation, 'provider' | 'hostname' | 'openGraphPreview'>): boolean {
-  if (provider === 'vk') return false;
+  isEpicGiveaway,
+}: Pick<FeedItemCardPresentation, 'provider' | 'hostname' | 'openGraphPreview' | 'isEpicGiveaway'>): boolean {
+  if (provider === 'vk' || isEpicGiveaway) return false;
   return openGraphPreview?.type?.toLowerCase() === 'article'
     || hostname === 'trashbox.ru'
     || hostname?.endsWith('.trashbox.ru') === true;

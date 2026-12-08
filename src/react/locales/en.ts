@@ -193,6 +193,9 @@ const en = {
     remaining_one: '{{count}} remaining',
     remaining_other: '{{count}} remaining',
     openOriginal: 'Open original',
+    openEpicStore: 'Open in Epic Games Store',
+    epicGiveawayStart: 'Free from',
+    epicGiveawayEnd: 'Free until',
   },
   article: {
     summarize: 'Summary',
