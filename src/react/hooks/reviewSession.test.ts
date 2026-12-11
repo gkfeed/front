@@ -446,6 +446,21 @@ describe('review session', () => {
     expect(state.deletions[0].operationId).not.toBe(operationId);
   });
 
+  it('ignores a late deletion result after switching users and deleting the same item', () => {
+    let state = snapshot(startSession(null), [2, 1], true);
+    state = reviewSessionReducer(state, { type: 'delete', id: 2, title: 'Item 2' });
+    const { operationId } = state.deletions[0];
+
+    state = reviewSessionReducer(state, { type: 'sessionChanged', storageKey: 'other', restoredProgress: null });
+    expect(state.currentItem).toBeUndefined();
+    expect(state.deletions).toEqual([]);
+    state = snapshot(state, [2], true);
+    state = reviewSessionReducer(state, { type: 'delete', id: 2, title: 'Item 2' });
+
+    const lateResult = reviewSessionReducer(state, { type: 'deletionSucceeded', id: 2, operationId });
+    expect(lateResult.deletions[0].status).toBe('pending');
+  });
+
   it('keeps separate final errors for concurrent deletions', () => {
     let state = snapshot(startSession(null), [3, 2, 1], true);
     state = reviewSessionReducer(state, { type: 'delete', id: 3, title: 'Item 3' });

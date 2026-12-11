@@ -94,14 +94,11 @@ export function useReviewSession({
   const recoverDeletion = useCallback((id: number) => {
     dispatch({ type: 'recoverDeletion', id });
   }, []);
-  const reset = useCallback((ids?: number[]) => {
-    dispatch({ type: 'reset', ids });
-  }, []);
+  const reset = useCallback(() => dispatch({ type: 'reset' }), []);
 
   return {
     items: session.items,
     currentItem: session.currentItem,
-    reviewableIds: session.reviewableIds,
     activeReviewIds,
     hasKeptItems: session.progress.keptItemIds.size > 0,
     keep,

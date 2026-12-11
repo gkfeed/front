@@ -5,6 +5,7 @@ import { useNsfwPreferences } from '../../state/useNsfwPreferences';
 import { useTikTokPreferences } from '../../state/useTikTokPreferences';
 import { usePluginPreferences } from '../../state/usePluginPreferences';
 import { useAuth } from '../../state/useAuth';
+import type { ReaderMode } from '../../state/readerMode';
 import type { ReaderItemOrder } from '../../state/readerItemOrder';
 import { useFeedItems } from '../../hooks/useFeedItems';
 import { useReviewSession } from '../../hooks/useReviewSession';
@@ -21,27 +22,27 @@ import type { Feed } from '../../types';
 const EMPTY_SOURCES: Feed[] = [];
 
 /** Connects the Reader transaction model to loading, deletion, and cache I/O. */
-export function useFeedReader({
-  prefetchNextPreviews = false,
-  observeReview = false,
-  itemOrder = 'desc',
-}: {
-  prefetchNextPreviews?: boolean;
-  observeReview?: boolean;
-  itemOrder?: ReaderItemOrder;
-} = {}) {
+export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
+  const isReview = mode === 'review';
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const { nsfwMode } = useNsfwPreferences();
   const { hideTikTokItems } = useTikTokPreferences();
   const { disabledPlugins } = usePluginPreferences();
   const { isManualEnabled, isAutomaticEnabled, priorities } = useFeedPriority();
-  const { decisions, recordDecision } = useFeedDecisions(user?.name ?? null);
+  const username = user?.name ?? null;
+  const { decisions, recordDecision } = useFeedDecisions(username);
   const loadSources = useCallback(
     (signal: AbortSignal) => feeds.loadFeeds(user, signal),
     [user, feeds],
   );
-  const { result: sources = EMPTY_SOURCES, error: sourceError, isLoading: isSourcesLoading, retry: retrySources } = useAsyncResource(loadSources);
+  const {
+    result: sources = EMPTY_SOURCES,
+    error: sourceError,
+    isLoading: isSourcesLoading,
+    retry: retrySources,
+  } = useAsyncResource(loadSources);
+  const sourcesReady = !isSourcesLoading && !sourceError;
   const groupedFeedIds = useMemo(
     () => new Set(sources.filter(({ type }) => type.trim().toLowerCase() === 'rezka').map(({ id }) => id)),
     [sources],
@@ -81,8 +82,8 @@ export function useFeedReader({
     deletions,
     reset,
   } = useReviewSession({
-    loadedItems: isSourcesLoading || sourceError ? undefined : loadedItems,
-    username: user?.name ?? null,
+    loadedItems: sourcesReady ? loadedItems : undefined,
+    username,
     isSyncComplete,
     isSnapshotComplete,
     isSyncFailed: status === 'error',
@@ -94,18 +95,15 @@ export function useFeedReader({
     priorityItemIds,
   });
   const items = sourceError ? undefined : reviewItems;
-  const currentItem = isSourcesLoading || sourceError ? undefined : reviewCurrentItem;
-  const observeDecision = useReviewObservation(observeReview ? currentItem : undefined);
+  const currentItem = sourcesReady ? reviewCurrentItem : undefined;
+  const observeDecision = useReviewObservation(isReview ? currentItem : undefined);
   const attemptedDeletions = useRef(new Set<string>());
-  const deleteRemoteItem = useCallback(
-    (itemId: number) => feeds.deleteFeedItem(itemId, user),
-    [user, feeds],
-  );
-  const isLoading = isFeedLoading || isSourcesLoading
-    || (status !== 'error' && !isSyncComplete && items?.length === 0 && !currentItem);
+  const loadFailed = status === 'error' || sourceError !== null;
+  const waitingForItems = !isSyncComplete && !loadFailed && !currentItem && (isReview || items?.length === 0);
+  const isLoading = isFeedLoading || isSourcesLoading || waitingForItems;
 
-  useReviewPreviewPrefetch({
-    enabled: prefetchNextPreviews,
+  const nextItems = useReviewPreviewPrefetch({
+    enabled: isReview,
     items: items ?? [],
     activeReviewIds,
   });
@@ -117,14 +115,14 @@ export function useFeedReader({
       if (attemptedDeletions.current.has(attemptKey)) return;
       attemptedDeletions.current.add(attemptKey);
 
-      void deleteRemoteItem(deletion.itemId)
+      void feeds.deleteFeedItem(deletion.itemId, user)
         .then(() => {
           deletionSucceeded(deletion.itemId, deletion.operationId);
           removeCachedItem(deletion.itemId);
         })
         .catch(() => deletionFailed(deletion.itemId, deletion.operationId));
     });
-  }, [deleteRemoteItem, deletionFailed, deletionSucceeded, deletions, removeCachedItem]);
+  }, [deletionFailed, deletionSucceeded, deletions, feeds, removeCachedItem, user]);
 
   const keepItem = useCallback(() => {
     if (!currentItem) return;
@@ -145,23 +143,15 @@ export function useFeedReader({
     recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: false, decidedAt: Date.now(),
       activeMs: observation?.activeMs });
     const recorded = import.meta.env.DEV ? performance.now() : 0;
-    startDeletion(currentItem.id, getItemTitle(currentItem));
+    startDeletion(currentItem.id, currentItem.title.trim() || currentItem.text.trim());
     if (import.meta.env.DEV) readerDiagnostic('decision-work', currentItem.id,
       `observe=${Math.round(observed - started)} record=${Math.round(recorded - observed)} dispatch=${Math.round(performance.now() - recorded)}`);
   }, [currentItem, observeDecision, recordDecision, startDeletion]);
-
-  const recoverFailedDeletion = useCallback((itemId: number) => {
-    recoverDeletion(itemId);
-  }, [recoverDeletion]);
 
   const retryLoad = useCallback(() => {
     retry();
     retrySources();
   }, [retry, retrySources]);
-
-  const resetReview = useCallback(() => {
-    reset();
-  }, [reset]);
 
   return {
     items: items ?? [],
@@ -169,23 +159,17 @@ export function useFeedReader({
     currentItem,
     isLoading,
     isSyncComplete,
-    isItemPending: (itemId: number) => deletions.some((deletion) => (
-      deletion.itemId === itemId && deletion.status === 'pending'
-    )),
-    loadFailed: status === 'error' || sourceError !== null,
+    isDeleting: deletions.some(({ itemId, status }) => itemId === currentItem?.id && status === 'pending'),
+    loadFailed,
     loadError: sourceError ?? loadError,
     failedDeletions: deletions.filter((deletion) => deletion.status === 'failed'),
-    activeReviewIds,
+    nextItems,
     remainingCount: activeReviewIds.length,
     hasKeptItems,
     keepItem,
     deleteItem: deleteCurrentItem,
-    recoverDeletion: recoverFailedDeletion,
-    resetReview,
+    recoverDeletion,
+    resetReview: reset,
     retryLoad,
   };
-}
-
-function getItemTitle(item: { title: string; text: string }): string {
-  return item.title.trim() || item.text.trim();
 }
