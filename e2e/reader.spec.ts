@@ -26,7 +26,7 @@ test('keeps the current card after a background server deletion until the user a
       ? { upserted: [], deleted_ids: [], next_cursor: 'first', has_more: false }
       : changeRequests === 2
         ? { upserted: [item(30)], deleted_ids: [], next_cursor: 'second', has_more: false }
-        : { upserted: [], deleted_ids: [20], next_cursor: 'third', has_more: false },
+        : { upserted: [item(5)], deleted_ids: [20], next_cursor: 'third', has_more: false },
     });
   });
   await page.route('**/api/v1/items/*', (route) => {
@@ -40,11 +40,14 @@ test('keeps the current card after a background server deletion until the user a
   await expect.poll(() => changeRequests).toBe(1);
   await page.reload();
   await expect.poll(() => changeRequests).toBe(2);
+  await expect(page.getByText('3 remaining', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
   expect(syncRequests).toBe(1);
 
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect.poll(() => changeRequests).toBe(3);
+  // Item 5 changes the count once Reader has applied the deletion and pinned item 20.
+  await expect(page.getByText('4 remaining', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Item 30' })).toHaveCount(0);
   await page.keyboard.press('d');
