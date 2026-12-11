@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-
 import { abortPrefetches, prefetchFeedItem } from '../services/previewPrefetch';
 import { ImagePrefetchCache } from '../services/imagePrefetchCache';
 import { prefetchStoryVideo } from '../services/storyVideoPrefetch';
@@ -25,7 +24,7 @@ export function useReviewPreviewPrefetch({
   enabled: boolean;
   items: FeedItem[];
   activeReviewIds: number[];
-}): void {
+}): FeedItem[] {
   const { preview: previewUseCases } = useFeatureUseCases();
   const { nsfwMode } = useNsfwPreferences();
   const { playbackMode } = useTikTokPreferences();
@@ -46,15 +45,14 @@ export function useReviewPreviewPrefetch({
       storyPrefetches.clear();
     };
   }, [disabledPlugins, nsfwMode, previewUseCases]);
+  const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const current = enabled ? itemsById.get(activeReviewIds[0]) : undefined;
   const nextItems = useMemo(() => {
-    const itemsById = new Map(items.map((item) => [item.id, item]));
-    return activeReviewIds
-      .slice(1, REVIEW_PREVIEW_PREFETCH_COUNT + 1)
-      .flatMap((itemId) => {
-        const item = itemsById.get(itemId);
-        return item ? [item] : [];
-      });
-  }, [activeReviewIds, items]);
+    if (!enabled) return [];
+    return activeReviewIds.slice(1, REVIEW_PREVIEW_PREFETCH_COUNT + 1).flatMap((id) => (
+      itemsById.get(id) ?? []
+    ));
+  }, [activeReviewIds, enabled, itemsById]);
   const nextTikToks = useMemo(() => playbackMode === 'preview' ? nextItems
     .filter((item) => getFeedItemProvider(item, disabledPlugins) === 'tiktok'
       && (nsfwMode === 'show' || !isNsfwLink(item.link))).slice(0, 2) : [],
@@ -71,12 +69,10 @@ export function useReviewPreviewPrefetch({
 
   useEffect(() => {
     const prefetches = tikTokPrefetchesRef.current;
-    const candidates = enabled ? nextTikToks : [];
-    const retained = new Map(candidates.map((item) => [item.id, item.link]));
-    const current = enabled && playbackMode === 'preview' ? items.find(({ id }) => id === activeReviewIds[0]) : undefined;
-    if (current && getFeedItemProvider(current, disabledPlugins) === 'tiktok'
+    const retained = new Map(nextTikToks.map((item) => [item.id, item.link]));
+    if (playbackMode === 'preview' && current && getFeedItemProvider(current, disabledPlugins) === 'tiktok'
       && (nsfwMode === 'show' || !isNsfwLink(current.link))) retained.set(current.id, current.link);
-    for (const item of candidates) {
+    for (const item of nextTikToks) {
       const priority = nextItems.findIndex(({ id }) => id === item.id) + 1;
       reprioritizeTikTokPlayback(item.link, priority);
     }
@@ -86,7 +82,7 @@ export function useReviewPreviewPrefetch({
       prefetches.delete(id);
     }
     const timer = window.setTimeout(() => {
-      for (const item of candidates) {
+      for (const item of nextTikToks) {
         if (!prefetches.has(item.id)) {
           const priority = nextItems.findIndex(({ id }) => id === item.id) + 1;
           prefetches.set(item.id, { link: item.link, dispose: prefetchTikTok(item.link, priority) });
@@ -94,7 +90,7 @@ export function useReviewPreviewPrefetch({
       }
     }, PREFETCH_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [activeReviewIds, disabledPlugins, enabled, items, nextItems, nextTikToks, nsfwMode, playbackMode]);
+  }, [current, disabledPlugins, nextItems, nextTikToks, nsfwMode, playbackMode]);
 
   useEffect(() => () => {
     tikTokPrefetchesRef.current.forEach(({ dispose }) => dispose());
@@ -103,9 +99,7 @@ export function useReviewPreviewPrefetch({
 
   useEffect(() => {
     const prefetches = storyPrefetchesRef.current;
-    const candidates = enabled ? nextStories : [];
-    const retained = new Map(candidates.map((item) => [item.id, item]));
-    const current = enabled ? items.find(({ id }) => id === activeReviewIds[0]) : undefined;
+    const retained = new Map(nextStories.map((item) => [item.id, item]));
     // Keep an in-flight video alive while its card is visible so navigation
     // does not cancel the request just before the player needs it.
     if (current) retained.set(current.id, current);
@@ -115,11 +109,11 @@ export function useReviewPreviewPrefetch({
       entry.dispose();
       prefetches.delete(id);
     }
-    if (candidates.length === 0) return undefined;
+    if (nextStories.length === 0) return undefined;
 
     // Give the visible card a chance to start before speculative video loads.
     const timeoutId = window.setTimeout(() => {
-      for (const item of candidates) {
+      for (const item of nextStories) {
         if (prefetches.has(item.id)) continue;
         const priority = nextItems.findIndex(({ id }) => id === item.id) + 1;
         prefetches.set(item.id, {
@@ -129,7 +123,7 @@ export function useReviewPreviewPrefetch({
       }
     }, PREFETCH_DELAY_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [activeReviewIds, enabled, items, nextItems, nextStories, nsfwMode, previewUseCases]);
+  }, [current, nextItems, nextStories, nsfwMode, previewUseCases]);
 
   useEffect(() => {
     if (!enabled) {
@@ -137,16 +131,13 @@ export function useReviewPreviewPrefetch({
       abortPrefetches(prefetchControllersRef.current);
       return undefined;
     }
-    const retainedIds = new Set(activeReviewIds.slice(0, REVIEW_PREVIEW_PREFETCH_COUNT + 1));
-    const retainedKeys = new Set(items.filter((item) => retainedIds.has(item.id)).flatMap((item) => [
+    const retainedItems = current ? [current, ...nextItems] : nextItems;
+    const retainedKeys = new Set(retainedItems.flatMap((item) => [
       `open-graph:${item.link}`,
       `liquipedia:${item.link}`,
     ]));
     // Reorder work that is already queued before cancellations release slots.
-    const itemsById = new Map(items.map((item) => [item.id, item]));
-    activeReviewIds.slice(1, REVIEW_PREVIEW_PREFETCH_COUNT + 1).forEach((id, index) => {
-      const item = itemsById.get(id);
-      if (!item) return;
+    nextItems.forEach((item, index) => {
       previewUseCases.reprioritizeRemotePreview?.(item.link, 'open-graph', index + 1);
       previewUseCases.reprioritizeRemotePreview?.(item.link, 'liquipedia', index + 1);
     });
@@ -174,9 +165,7 @@ export function useReviewPreviewPrefetch({
     }, PREFETCH_DELAY_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [activeReviewIds, disabledPlugins, enabled, items, nextItems, nsfwMode, previewUseCases]);
+  }, [current, disabledPlugins, enabled, nextItems, nsfwMode, previewUseCases]);
 
-  useEffect(() => () => {
-    abortPrefetches(prefetchControllersRef.current);
-  }, []);
+  return nextItems;
 }

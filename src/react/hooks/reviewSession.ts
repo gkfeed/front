@@ -59,7 +59,7 @@ export type ReviewSessionEvent =
   | { type: 'deletionSucceeded'; id: number; operationId: number }
   | { type: 'deletionFailed'; id: number; operationId: number }
   | { type: 'recoverDeletion'; id: number }
-  | { type: 'reset'; ids?: number[] }
+  | { type: 'reset' }
   | { type: 'persistenceCompleted'; progress: ReviewProgress };
 
 export function createReviewSessionState(presentation: ReviewPresentation): ReviewSessionState {
@@ -91,17 +91,14 @@ export function reviewSessionReducer(
 
   next = continueUrgentFeed(state, next, event);
 
-  // Background data and priority updates may change the queue, but the card
-  // already on screen remains the target of Keep and Delete until user action.
+  // Wait for the first snapshot before applying a changed order to a saved queue.
+  if (next.reorderRestoredProgress) return { ...next, currentItem: undefined };
+
+  // Keep the rendered card as the target of Keep and Delete across background updates.
+  if (state.currentItem && preservesCurrentItem(state, event)) return next;
+
   const nextId = getQueuedReviewIds(next)[0];
-  // A restored queue with a newly selected order needs the initial snapshot
-  // before choosing a card. Once chosen, background updates keep it stable.
-  const currentItem = next.reorderRestoredProgress
-    ? undefined
-    : state.currentItem && preservesCurrentItem(state, event)
-      ? state.currentItem
-      : next.items?.find(({ id }) => id === nextId);
-  return { ...next, currentItem };
+  return { ...next, currentItem: next.items?.find(({ id }) => id === nextId) };
 }
 
 // Priority scores can change after each decision. Finish the current live
@@ -157,21 +154,15 @@ function reduceReviewSession(
   switch (event.type) {
     case 'sessionChanged': {
       if (event.storageKey === state.storageKey) return state;
-      const progress = event.restoredProgress ?? createProgress([]);
+      const initial = createReviewSessionState(state.presentation);
       return {
-        ...state,
+        ...initial,
         storageKey: event.storageKey,
-        snapshot: undefined,
-        isSyncComplete: false,
-        items: undefined,
-        currentItem: undefined,
-        reviewableIds: [],
-        visibleItemIds: new Set(),
-        progress,
-        deletions: [],
+        // A previous session may still have deletions in flight.
+        nextDeletionOperationId: state.nextDeletionOperationId,
+        progress: event.restoredProgress ?? initial.progress,
         hasProgress: event.restoredProgress !== null,
         restoredSession: event.restoredProgress !== null,
-        progressToPersist: null,
         reorderRestoredProgress: event.restoredItemOrder != null
           && event.restoredItemOrder !== state.presentation.itemOrder,
       };
@@ -179,7 +170,11 @@ function reduceReviewSession(
     case 'snapshotChanged':
       return reduceSnapshotChanged(state, event.items, event.isComplete);
     case 'syncFailed':
-      return reduceSyncFailed(state);
+      if (!state.snapshot) return state;
+      return finishSync(
+        { ...state, isSyncComplete: false },
+        mergePartialProgress(state.progress, state.reviewableIds),
+      );
     case 'presentationChanged':
       return reducePresentationChanged(state, event.presentation);
     case 'keep':
@@ -204,7 +199,7 @@ function reduceReviewSession(
     case 'recoverDeletion':
       return reduceRecoverDeletion(state, event.id);
     case 'reset':
-      return updateProgress(state, createProgress(event.ids ?? state.reviewableIds));
+      return updateProgress(state, createProgress(state.reviewableIds));
     case 'persistenceCompleted':
       return state.progressToPersist !== event.progress
         ? state
@@ -212,25 +207,9 @@ function reduceReviewSession(
   }
 }
 
-function reduceSyncFailed(state: ReviewSessionState): ReviewSessionState {
-  if (!state.snapshot) return state;
-
-  const projection = projectSnapshot(state.snapshot, state.presentation, state.deletions);
-  const reconciledProgress = state.hasProgress
-    ? mergePartialProgress(state.progress, projection.reviewableIds)
-    : createProgress(projection.reviewableIds);
-  const progress = state.reorderRestoredProgress
-    ? reorderProgress(reconciledProgress, projection.reviewableIds)
-    : reconciledProgress;
-  return {
-    ...state,
-    isSyncComplete: false,
-    ...projection,
-    progress,
-    hasProgress: true,
-    progressToPersist: progress,
-    reorderRestoredProgress: false,
-  };
+function finishSync(state: ReviewSessionState, progress: ReviewProgress): ReviewSessionState {
+  const ordered = state.reorderRestoredProgress ? reorderProgress(progress, state.reviewableIds) : progress;
+  return { ...updateProgress(state, ordered), reorderRestoredProgress: false };
 }
 
 export function getActiveReviewIds(state: ReviewSessionState): number[] {
@@ -262,57 +241,38 @@ function reduceSnapshotChanged(
   const deletions = isComplete
     ? reconcileDeletions(state.deletions, snapshot)
     : state.deletions;
-  const projection = projectSnapshot(snapshot, state.presentation, deletions);
-  const groupedProgress = applyKeptFeeds(state.progress, snapshot, deletions);
-
-  if (isComplete) {
-    const reconciledProgress = state.hasProgress
-      ? reconcileProgress(groupedProgress, projection.reviewableIds, state.currentItem?.id)
-      : createProgress(projection.reviewableIds);
-    const progress = state.reorderRestoredProgress
-      ? reorderProgress(reconciledProgress, projection.reviewableIds)
-      : reconciledProgress;
-    return {
-      ...state,
-      snapshot,
-      isSyncComplete: true,
-      ...projection,
-      deletions,
-      progress,
-      hasProgress: true,
-      progressToPersist: progress,
-      reorderRestoredProgress: false,
-    };
-  }
-
-  if (state.hasProgress) {
-    // Restored sessions cannot distinguish unseen old cards from new cards
-    // until the snapshot completes. Fresh sessions can safely append IDs first
-    // seen on a later page without resurrecting already reviewed cards.
-    const previousIds = new Set(state.snapshot?.map(({ id }) => id));
-    const queuedIds = new Set([...groupedProgress.pendingIds, ...groupedProgress.revisitIds, ...groupedProgress.keptItemIds]);
-    const addedIds = state.restoredSession ? [] : projection.reviewableIds.filter((id) => (
-      !previousIds.has(id) && !queuedIds.has(id)
-    ));
-    const progress = addedIds.length ? { ...groupedProgress, pendingIds: [...groupedProgress.pendingIds, ...addedIds] } : groupedProgress;
-    return {
-      ...state, snapshot, isSyncComplete: false, deletions, ...projection,
-      progress,
-      progressToPersist: progress === state.progress ? state.progressToPersist : progress,
-    };
-  }
-
-  // The first partial page starts the initial session.
-  const progress = createProgress(projection.reviewableIds);
-  return {
+  const next = {
     ...state,
     snapshot,
-    isSyncComplete: false,
-    ...projection,
     deletions,
-    progress,
-    hasProgress: true,
+    isSyncComplete: isComplete,
+    ...projectSnapshot(snapshot, state.presentation, deletions),
   };
+  if (!state.hasProgress) {
+    const progress = createProgress(next.reviewableIds);
+    // The first partial page is usable immediately, but isn't persisted yet.
+    return isComplete ? finishSync(next, progress) : { ...next, progress, hasProgress: true };
+  }
+
+  const grouped = applyKeptFeeds(state.progress, snapshot, deletions);
+  if (isComplete) {
+    return finishSync(next, reconcileProgress(grouped, next.reviewableIds, state.currentItem?.id));
+  }
+
+  // Restored sessions cannot distinguish unseen old cards from new cards
+  // until the snapshot completes. Only fresh sessions can append new IDs.
+  const progress = state.restoredSession ? grouped : appendNewItems(grouped, state.snapshot, next.reviewableIds);
+  return progress === state.progress ? next : updateProgress(next, progress);
+}
+
+function appendNewItems(
+  progress: ReviewProgress,
+  previous: FeedItem[] | undefined,
+  reviewableIds: number[],
+): ReviewProgress {
+  const knownIds = getKnownIds(progress, (previous ?? []).map(({ id }) => id));
+  const addedIds = reviewableIds.filter((id) => !knownIds.has(id));
+  return addedIds.length ? { ...progress, pendingIds: [...progress.pendingIds, ...addedIds] } : progress;
 }
 
 function reducePresentationChanged(
@@ -375,15 +335,11 @@ function reduceDelete(state: ReviewSessionState, id: number, title: string): Rev
     status: 'pending',
   };
   const deletions = [...state.deletions, deletion];
-  const progress = removeItem(state.progress, id);
   return {
-    ...state,
+    ...updateProgress(state, removeItem(state.progress, id)),
     ...projectSnapshot(state.snapshot, state.presentation, deletions),
     deletions,
     nextDeletionOperationId: state.nextDeletionOperationId + 1,
-    progress,
-    hasProgress: true,
-    progressToPersist: progress,
   };
 }
 
@@ -407,31 +363,17 @@ function reduceRecoverDeletion(state: ReviewSessionState, id: number): ReviewSes
   if (deletion?.status !== 'failed') return state;
 
   const deletions = state.deletions.filter((candidate) => candidate !== deletion);
-  const progress = restoreAsCurrent(state.progress, id);
+  const progress = removeItem(state.progress, id);
   return {
-    ...state,
+    ...updateProgress(state, { ...progress, pendingIds: [id, ...progress.pendingIds] }),
     ...projectSnapshot(state.snapshot, state.presentation, deletions),
     deletions,
-    progress,
-    hasProgress: true,
-    progressToPersist: progress,
   };
 }
 
 function reconcileDeletions(deletions: FeedItemDeletion[], snapshot: FeedItem[]): FeedItemDeletion[] {
   const serverIds = new Set(snapshot.map(({ id }) => id));
   return deletions.filter((deletion) => deletion.status !== 'failed' && serverIds.has(deletion.itemId));
-}
-
-function restoreAsCurrent(progress: ReviewProgress, id: number): ReviewProgress {
-  const keptItemIds = new Set(progress.keptItemIds);
-  keptItemIds.delete(id);
-  return {
-    ...progress,
-    pendingIds: [id, ...removeId(progress.pendingIds, id)],
-    revisitIds: removeId(progress.revisitIds, id),
-    keptItemIds,
-  };
 }
 
 function createProgress(ids: number[]): ReviewProgress {
@@ -504,13 +446,16 @@ function removeItem(progress: ReviewProgress, id: number): ReviewProgress {
 function mergePartialProgress(progress: ReviewProgress, orderedIds: number[]): ReviewProgress {
   // Missing cards may be on pages that failed to load. Keep their decisions
   // until a complete snapshot confirms which cards are still available.
-  const knownIds = new Set([
+  return reconcileProgress(progress, [...getKnownIds(progress, orderedIds)]);
+}
+
+function getKnownIds(progress: ReviewProgress, orderedIds: number[]): Set<number> {
+  return new Set([
     ...orderedIds,
     ...progress.pendingIds,
     ...progress.revisitIds,
     ...progress.keptItemIds,
   ]);
-  return reconcileProgress(progress, [...knownIds]);
 }
 
 function reconcileProgress(
@@ -521,30 +466,22 @@ function reconcileProgress(
   const availableIds = new Set(orderedIds);
   const activeId = currentId ?? progress.pendingIds[0] ?? progress.revisitIds[0];
   const keptItemIds = new Set([...progress.keptItemIds].filter((id) => availableIds.has(id)));
-  const pendingIds = new Set(progress.pendingIds.filter((id) => availableIds.has(id)));
-  const revisitIds = new Set(progress.revisitIds.filter((id) => availableIds.has(id)));
-  const knownIds = new Set([...pendingIds, ...revisitIds, ...keptItemIds]);
-  const nextPending = orderedIds.filter((id) => pendingIds.has(id) || !knownIds.has(id));
+  const pendingIds = new Set(progress.pendingIds);
+  const revisitIds = new Set(progress.revisitIds);
+  const nextPending = orderedIds.filter((id) => (
+    pendingIds.has(id) || (!keptItemIds.has(id) && !revisitIds.has(id))
+  ));
   const nextRevisit = orderedIds.filter((id) => revisitIds.has(id));
-  if (activeId !== undefined && (nextPending.includes(activeId) || revisitIds.has(activeId))) {
-    const activeIsPending = nextPending.includes(activeId);
-    return {
-      ...progress,
-      pendingIds: activeIsPending
-        ? [activeId, ...nextPending.filter((id) => id !== activeId)]
-        : nextPending,
-      revisitIds: activeIsPending
-        ? nextRevisit
-        : [activeId, ...nextRevisit.filter((id) => id !== activeId)],
-      keptItemIds,
-    };
-  }
   return {
     ...progress,
-    pendingIds: nextPending,
-    revisitIds: nextRevisit,
+    pendingIds: pinQueuedItem(nextPending, activeId),
+    revisitIds: pinQueuedItem(nextRevisit, activeId),
     keptItemIds,
   };
+}
+
+function pinQueuedItem(ids: number[], id: number | undefined): number[] {
+  return id === undefined || ids.indexOf(id) <= 0 ? ids : [id, ...removeId(ids, id)];
 }
 
 function reorderProgress(progress: ReviewProgress, orderedIds: number[]): ReviewProgress {

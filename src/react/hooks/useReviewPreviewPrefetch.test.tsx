@@ -168,6 +168,18 @@ describe('useReviewPreviewPrefetch', () => {
     );
   });
 
+  it('keeps the first upcoming card when the visible card is missing from the snapshot', async () => {
+    const load = vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW);
+    const items = [createItem(2), createItem(3)];
+    const { result } = renderHook(() => useReviewPreviewPrefetch({
+      enabled: true, items, activeReviewIds: [1, 3, 2],
+    }), { wrapper: createWrapper(load) });
+
+    expect(result.current).toEqual([items[1], items[0]]);
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(load.mock.calls.map(([url]) => url)).toEqual([items[1].link, items[0].link]);
+  });
+
   it('does not prefetch while disabled', async () => {
     const loadRemotePreview = vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW);
     const items = [createItem(1), createItem(2)];
