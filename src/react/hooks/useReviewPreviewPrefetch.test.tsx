@@ -152,6 +152,37 @@ describe('useReviewPreviewPrefetch', () => {
     expect(video.hasAttribute('src')).toBe(false);
   });
 
+  it('allows only the current story to take its prefetch and leaves that video owned by the player', async () => {
+    const createElement = vi.spyOn(document, 'createElement');
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
+    const items = [1, 2, 3].map((id) => ({
+      ...createItem(id), title: 'inst: author', link: `https://upload.example.test/files/${id}`,
+    }));
+    const { result, rerender, unmount } = renderHook(({ ids, feedItems }) => useReviewPreviewPrefetch({
+      enabled: true, items: feedItems, activeReviewIds: ids,
+    }), {
+      initialProps: { ids: [1, 2, 3], feedItems: items },
+      wrapper: createWrapper(vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW)),
+    });
+
+    const videos = () => createElement.mock.results
+      .map(({ value }) => value as HTMLElement)
+      .filter((element) => element.tagName === 'VIDEO') as HTMLVideoElement[];
+    await waitFor(() => expect(videos()).toHaveLength(2));
+    const [next, later] = videos();
+    expect(result.current.takeStoryVideo?.(items[1]!.link)).toBeUndefined();
+
+    const changed = items.map((item) => item.id === 2 ? { ...item, title: 'inst: updated' } : item);
+    rerender({ ids: [2, 3], feedItems: changed });
+    expect(result.current.takeStoryVideo?.(items[1]!.link)).toBeUndefined();
+    expect(next?.hasAttribute('src')).toBe(false);
+
+    rerender({ ids: [3], feedItems: changed });
+    expect(result.current.takeStoryVideo?.(items[2]!.link)).toBe(later);
+    unmount();
+    expect(later?.src).toBe(items[2]!.link);
+  });
+
   it('prefetches only the next few remote previews in queue order', async () => {
     const loadRemotePreview = vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW);
     const items = Array.from({ length: 13 }, (_, index) => createItem(index + 1));
@@ -175,7 +206,7 @@ describe('useReviewPreviewPrefetch', () => {
       enabled: true, items, activeReviewIds: [1, 3, 2],
     }), { wrapper: createWrapper(load) });
 
-    expect(result.current).toEqual([items[1], items[0]]);
+    expect(result.current.nextItems).toEqual([items[1], items[0]]);
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
     expect(load.mock.calls.map(([url]) => url)).toEqual([items[1].link, items[0].link]);
   });

@@ -6,6 +6,7 @@ import { ReaderReview } from '../components/ReaderReview';
 import { ReaderProviderPreloader } from '../components/ReaderProviderPreloader';
 import { ReaderScroll } from '../components/ReaderScroll';
 import { ReaderFullscreenButton } from '../components/ReaderFullscreenButton';
+import { StoryVideoContext } from '../components/previews/storyVideoContext';
 import {
   useReaderPageModel,
   type FeedItemDeletion,
@@ -24,6 +25,7 @@ export function ReaderPage() {
     failedDeletions,
     remainingCount,
     nextItems,
+    takeStoryVideo,
     hasKeptItems,
     keepItem,
     deleteItem,
@@ -76,18 +78,20 @@ export function ReaderPage() {
           </div>
         ) : null}
         {mode === 'review' && currentItem ? (
-          <ReaderReview
-            key={currentItem.id}
-            item={currentItem}
-            feedScore={currentFeedScore}
-            sourceTitle={sources.find((source) => source.id === currentItem.feedId)?.title}
-            remainingCount={remainingCount}
-            hasKeptItems={hasKeptItems}
-            isDeleting={isDeleting}
-            onKeep={keepItem}
-            onDelete={deleteItem}
-            onReset={resetReview}
-          />
+          <StoryVideoContext value={takeStoryVideo}>
+            <ReaderReview
+              key={currentItem.id}
+              item={currentItem}
+              feedScore={currentFeedScore}
+              sourceTitle={sources.find((source) => source.id === currentItem.feedId)?.title}
+              remainingCount={remainingCount}
+              hasKeptItems={hasKeptItems}
+              isDeleting={isDeleting}
+              onKeep={keepItem}
+              onDelete={deleteItem}
+              onReset={resetReview}
+            />
+          </StoryVideoContext>
         ) : null}
         {mode === 'review' && hasLoadedContent && items.length > 0 && !currentItem ? (
           <div id="reader-review-panel" className="reader__state" role="region" aria-label="Review view">
