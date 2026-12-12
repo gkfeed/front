@@ -14,15 +14,10 @@
   }
 
   .reader-card {
-    min-height: 0;
     padding: 16px;
   }
 
-  .reader-card--landscape-media {
-    padding: 0;
-  }
-
-  .reader-card--vk {
+  :is(.reader-card--landscape-media, .reader-card--vk) {
     padding: 0;
   }
 

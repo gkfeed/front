@@ -3,7 +3,6 @@
   display: grid;
   gap: 18px;
   min-width: 0;
-  min-height: 330px;
   padding: clamp(18px, 4vw, 28px);
   color: var(--color-ink);
   border: 1px solid var(--color-card-border);
@@ -35,4 +34,8 @@
   max-width: 100%;
   height: auto;
   -webkit-user-drag: none;
+}
+
+.reader-card__preview--image {
+  border-radius: 22px;
 }
