@@ -102,7 +102,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
   const waitingForItems = !isSyncComplete && !loadFailed && !currentItem && (isReview || items?.length === 0);
   const isLoading = isFeedLoading || isSourcesLoading || waitingForItems;
 
-  const nextItems = useReviewPreviewPrefetch({
+  const { nextItems, takeStoryVideo } = useReviewPreviewPrefetch({
     enabled: isReview,
     items: items ?? [],
     activeReviewIds,
@@ -164,6 +164,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     loadError: sourceError ?? loadError,
     failedDeletions: deletions.filter((deletion) => deletion.status === 'failed'),
     nextItems,
+    takeStoryVideo,
     remainingCount: activeReviewIds.length,
     hasKeptItems,
     keepItem,

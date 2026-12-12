@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
@@ -10,6 +10,8 @@ import { useTikTokNormalization } from './useTikTokNormalization';
 import { TikTokNormalizeButton } from './TikTokNormalizeButton';
 import { tikTokDiagnostic, tikTokMediaDiagnostic } from '../../services/readerDiagnostics';
 import { useHlsVideo } from './useHlsVideo';
+import { releaseStoryVideo } from '../../services/storyVideoPrefetch';
+import { StoryVideoContext } from './storyVideoContext';
 
 type VideoPreview = LocalizedFeedItemPreview & { type: 'video' };
 type TempfileFallback = 'none' | 'image' | 'error';
@@ -40,11 +42,16 @@ export function FeedItemVideoMedia({
   const [readySource, setReadySource] = useState<string | null>(null);
   const [slowMedia, setSlowMedia] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const storyVideoRef = useRef<{ src: string; video: HTMLVideoElement; reportedError: boolean }>(null);
+  const takeStoryVideo = useContext(StoryVideoContext);
   const normalization = useTikTokNormalization(videoRef);
   const hasAutoAppliedDoubleSpeed = useRef(false);
   const localSoundGesture = useSoundGesture(isAppleMobileDevice(), preview.src);
   const soundGesture = sharedSoundGesture ?? localSoundGesture;
   const isHls = /\.m3u8(?:$|[?#])/i.test(preview.src) || hlsFallbackSrc === preview.src;
+  const managesStoryVideo = Boolean(takeStoryVideo) && isShortVideo && !isTikTok
+    && !isHls && tempfileFallback === 'none';
   useHlsVideo({ enabled: isHls, src: preview.src, videoRef, onFatalError: onPreviewError });
 
   // Reset before cached media can dispatch metadata for the new source.
@@ -103,8 +110,86 @@ export function FeedItemVideoMedia({
     onPreviewError();
   };
 
+  const updateMetadata = (video: HTMLVideoElement) => {
+    updateDuration(video);
+    const { videoHeight, videoWidth } = video;
+    if (videoHeight > 0 && videoWidth > 0) setAspectRatio(videoWidth / videoHeight);
+  };
+  const onStoryMetadata = useEffectEvent(updateMetadata);
+  const onStoryReady = useEffectEvent(() => setReadySource(preview.src));
+  const onStoryError = useEffectEvent(handlePreviewError);
+
+  const mountStoryVideo = useEffectEvent((container: HTMLDivElement, src: string) => {
+    const previous = storyVideoRef.current;
+    const story = previous?.src === src ? previous : {
+      src,
+      video: takeStoryVideo?.(src) ?? document.createElement('video'),
+      reportedError: false,
+    };
+    const { video } = story;
+    storyVideoRef.current = story;
+    videoRef.current = video;
+
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    const metadata = () => onStoryMetadata(video);
+    const ready = () => onStoryReady();
+    const error = () => {
+      if (story.reportedError) return;
+      story.reportedError = true;
+      onStoryError();
+    };
+    video.addEventListener('loadedmetadata', metadata, options);
+    video.addEventListener('loadeddata', ready, options);
+    video.addEventListener('playing', ready, options);
+    video.addEventListener('error', error, options);
+    video.controls = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.muted = soundGesture.isMuted;
+    video.preload = 'auto';
+    video.autoplay = true;
+    if (video.parentElement !== container) container.prepend(video);
+    // Setting src or calling load() on the adopted node would discard its buffer.
+    if (!video.hasAttribute('src')) video.src = src;
+    if (video.error) error();
+    else {
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) metadata();
+      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) ready();
+      void video.play().catch(() => undefined);
+    }
+
+    return () => {
+      listeners.abort();
+      if (videoRef.current === video) videoRef.current = null;
+      queueMicrotask(() => {
+        // Keep the node attached through React's synchronous effect replay.
+        if (videoRef.current === video || !video.hasAttribute('src')) return;
+        if (storyVideoRef.current === story) storyVideoRef.current = null;
+        video.remove();
+        releaseStoryVideo(video);
+      });
+    };
+  });
+
+  useLayoutEffect(() => {
+    if (managesStoryVideo && previewRef.current) {
+      return mountStoryVideo(previewRef.current, preview.src);
+    }
+  }, [managesStoryVideo, preview.src]);
+
+  useLayoutEffect(() => {
+    const video = videoRef.current;
+    if (!managesStoryVideo || !video) return;
+    video.muted = soundGesture.isMuted;
+    video.setAttribute('aria-label', preview.alt);
+    if (preview.poster) video.poster = preview.poster;
+    else video.removeAttribute('poster');
+  }, [managesStoryVideo, preview.alt, preview.poster, preview.src, soundGesture.isMuted]);
+
   return (
     <div
+      ref={previewRef}
       className={[
         'reader-card__preview',
         'reader-card__preview--video',
@@ -144,7 +229,7 @@ export function FeedItemVideoMedia({
           }}
           onError={() => setTempfileFallback('error')}
         />
-      ) : (
+      ) : managesStoryVideo ? null : (
         <video
           key={preview.src}
           ref={videoRef}
@@ -162,9 +247,7 @@ export function FeedItemVideoMedia({
           onWaiting={() => { if (diagnosticId) tikTokDiagnostic('visible-waiting', diagnosticId); }}
           onLoadedMetadata={(event) => {
             if (diagnosticId) tikTokDiagnostic('visible-loadedmetadata', diagnosticId);
-            updateDuration(event.currentTarget);
-            const { videoHeight, videoWidth } = event.currentTarget;
-            if (videoHeight > 0 && videoWidth > 0) setAspectRatio(videoWidth / videoHeight);
+            updateMetadata(event.currentTarget);
           }}
           onDurationChange={(event) => updateDuration(event.currentTarget)}
           onRateChange={(event) => setPlaybackRate(event.currentTarget.playbackRate)}

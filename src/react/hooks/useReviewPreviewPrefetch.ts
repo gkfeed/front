@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { abortPrefetches, prefetchFeedItem } from '../services/previewPrefetch';
 import { ImagePrefetchCache } from '../services/imagePrefetchCache';
-import { prefetchStoryVideo } from '../services/storyVideoPrefetch';
+import { prefetchStoryVideo, type StoryVideoPrefetch, type TakeStoryVideo } from '../services/storyVideoPrefetch';
 import { prefetchTikTok } from '../services/tiktokPrefetch';
 import { reprioritizeTikTokPlayback } from '../services/tiktokPlayback';
 import { useTikTokPreferences } from '../state/useTikTokPreferences';
@@ -24,7 +24,7 @@ export function useReviewPreviewPrefetch({
   enabled: boolean;
   items: FeedItem[];
   activeReviewIds: number[];
-}): FeedItem[] {
+}) {
   const { preview: previewUseCases } = useFeatureUseCases();
   const { nsfwMode } = useNsfwPreferences();
   const { playbackMode } = useTikTokPreferences();
@@ -32,11 +32,14 @@ export function useReviewPreviewPrefetch({
   const prefetchedImageUrlsRef = useRef(new ImagePrefetchCache());
   const prefetchControllersRef = useRef<Map<string, AbortController>>(new Map());
   const tikTokPrefetchesRef = useRef<Map<number, { link: string; dispose: () => void }>>(new Map());
-  const storyPrefetchesRef = useRef<Map<number, { item: FeedItem; dispose: () => void }>>(new Map());
+  const storyScope = useMemo(() => ({
+    disabledPlugins, nsfwMode, previewUseCases,
+    prefetches: new Map<number, StoryVideoPrefetch & { item: FeedItem }>(),
+  }), [disabledPlugins, nsfwMode, previewUseCases]);
+  const storyPrefetches = storyScope.prefetches;
   // Navigation may retain overlapping work, but a policy change invalidates it.
   useEffect(() => {
     const controllers = prefetchControllersRef.current;
-    const storyPrefetches = storyPrefetchesRef.current;
     const images = prefetchedImageUrlsRef.current;
     return () => {
       abortPrefetches(controllers);
@@ -44,9 +47,17 @@ export function useReviewPreviewPrefetch({
       storyPrefetches.forEach(({ dispose }) => dispose());
       storyPrefetches.clear();
     };
-  }, [disabledPlugins, nsfwMode, previewUseCases]);
+  }, [disabledPlugins, nsfwMode, previewUseCases, storyPrefetches]);
   const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const current = enabled ? itemsById.get(activeReviewIds[0]) : undefined;
+  const takeStoryVideo: TakeStoryVideo = useCallback((src: string) => {
+    if (!current) return undefined;
+    const entry = storyPrefetches.get(current.id);
+    if (!entry || !matchesStory(current, entry.item)) return undefined;
+    const video = entry.takeVideo(src);
+    if (video) storyPrefetches.delete(current.id);
+    return video;
+  }, [current, storyPrefetches]);
   const nextItems = useMemo(() => {
     if (!enabled) return [];
     return activeReviewIds.slice(1, REVIEW_PREVIEW_PREFETCH_COUNT + 1).flatMap((id) => (
@@ -58,14 +69,14 @@ export function useReviewPreviewPrefetch({
       && (nsfwMode === 'show' || !isNsfwLink(item.link))).slice(0, 2) : [],
   [disabledPlugins, nextItems, nsfwMode, playbackMode]);
   const nextStories = useMemo(() => {
-    const stories = nextItems.filter((item) => getFeedItemProvider(item, disabledPlugins) === 'instagram'
-      && (nsfwMode !== 'hide' || !isNsfwLink(item.link)));
+    const stories = nextItems.filter((item) => getFeedItemProvider(item, storyScope.disabledPlugins) === 'instagram'
+      && (storyScope.nsfwMode !== 'hide' || !isNsfwLink(item.link)));
     const first = stories[0];
     if (!first) return [];
     const second = stories.find((item) => item.link !== first.link && item.feedId !== first.feedId)
       ?? stories.find((item) => item.link !== first.link);
     return second ? [first, second] : [first];
-  }, [disabledPlugins, nextItems, nsfwMode]);
+  }, [nextItems, storyScope]);
 
   useEffect(() => {
     const prefetches = tikTokPrefetchesRef.current;
@@ -98,32 +109,29 @@ export function useReviewPreviewPrefetch({
   }, []);
 
   useEffect(() => {
-    const prefetches = storyPrefetchesRef.current;
     const retained = new Map(nextStories.map((item) => [item.id, item]));
     // Keep an in-flight video alive while its card is visible so navigation
     // does not cancel the request just before the player needs it.
     if (current) retained.set(current.id, current);
-    for (const [id, entry] of prefetches) {
+    for (const [id, entry] of storyPrefetches) {
       const item = retained.get(id);
-      if (item && item.link === entry.item.link && item.title === entry.item.title && item.text === entry.item.text) continue;
+      if (item && matchesStory(item, entry.item)) continue;
       entry.dispose();
-      prefetches.delete(id);
+      storyPrefetches.delete(id);
     }
     if (nextStories.length === 0) return undefined;
 
     // Give the visible card a chance to start before speculative video loads.
     const timeoutId = window.setTimeout(() => {
       for (const item of nextStories) {
-        if (prefetches.has(item.id)) continue;
+        if (storyPrefetches.has(item.id)) continue;
         const priority = nextItems.findIndex(({ id }) => id === item.id) + 1;
-        prefetches.set(item.id, {
-          item,
-          dispose: prefetchStoryVideo(item, previewUseCases, nsfwMode, priority),
-        });
+        const prefetch = prefetchStoryVideo(item, storyScope.previewUseCases, storyScope.nsfwMode, priority);
+        if (prefetch) storyPrefetches.set(item.id, { item, ...prefetch });
       }
     }, PREFETCH_DELAY_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [current, nextItems, nextStories, nsfwMode, previewUseCases]);
+  }, [current, nextItems, nextStories, storyPrefetches, storyScope]);
 
   useEffect(() => {
     if (!enabled) {
@@ -167,5 +175,14 @@ export function useReviewPreviewPrefetch({
     return () => window.clearTimeout(timeoutId);
   }, [current, disabledPlugins, enabled, nextItems, nsfwMode, previewUseCases]);
 
-  return nextItems;
+  return {
+    nextItems,
+    takeStoryVideo: current && getFeedItemProvider(current, disabledPlugins) === 'instagram'
+      ? takeStoryVideo
+      : undefined,
+  };
+}
+
+function matchesStory(a: FeedItem, b: FeedItem): boolean {
+  return a.link === b.link && a.title === b.title && a.text === b.text;
 }
