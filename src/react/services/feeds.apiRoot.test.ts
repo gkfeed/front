@@ -4,7 +4,6 @@ const USER = { id: 1, name: 'user' };
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
   vi.resetModules();
 });
 
@@ -29,6 +28,18 @@ describe('development API root', () => {
 
     expect(fetch).toHaveBeenCalledWith('/api/v1/delete?id=7', expect.objectContaining({
       method: 'DELETE',
+    }));
+  });
+
+  it('creates feeds with a same-origin session', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ results: [{
+      created: false,
+      item: { id: 1, userid: 1, title: 'Original name', type: 'web', url: 'https://example.com' },
+    }] })));
+    const { createFeed } = await import('./feeds');
+    await createFeed({ url: 'https://example.com' }, USER);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/v2/feeds', expect.objectContaining({
+      method: 'POST', credentials: 'same-origin', redirect: 'error',
     }));
   });
 });

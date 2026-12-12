@@ -1,7 +1,4 @@
-import type { OpenGraphPreview } from '../../../shared/previewContracts';
-import type { FeedTypeSuggestion } from '../../../shared/feedTypeSuggestion';
-import type { YoutubeChannelResolution } from '../../../shared/youtubeChannel';
-import type { Credentials, SessionUser, Feed, FeedInput, FeedItem, FeedLazyInput } from '../types';
+import type { Credentials, SessionUser, Feed, FeedCreationInput, FeedCreationResult, FeedItem } from '../types';
 import type { ItemSnapshot, ItemChangesPage, CachedFeedItems } from '../domain/itemSync';
 
 export type FeedQueryPort = {
@@ -30,18 +27,7 @@ export type FeedItemsPort = {
 export type FeedCommandPort = {
   deleteFeedItemById: (id: number, user: SessionUser | null) => Promise<void>;
   deleteFeedById: (id: number, user: SessionUser | null) => Promise<void>;
-  createFeed: (feed: FeedInput, user: SessionUser | null) => Promise<void>;
-  createFeedFromUrl: (feed: FeedLazyInput, user: SessionUser | null) => Promise<void>;
-};
-
-export type FeedMetadataPort = {
-  resolveYoutubeChannel: (url: string, signal?: AbortSignal) => Promise<YoutubeChannelResolution>;
-  getOpenGraphPreview: (url: string, signal?: AbortSignal) => Promise<OpenGraphPreview>;
-  getFeedTypeSuggestion: (
-    url: string,
-    title: string,
-    signal?: AbortSignal,
-  ) => Promise<FeedTypeSuggestion>;
+  createFeed: (feed: FeedCreationInput, user: SessionUser | null) => Promise<FeedCreationResult[]>;
 };
 
 export type FeedItemsCachePort = {

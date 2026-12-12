@@ -152,21 +152,6 @@
   border-top: 1px solid var(--color-control-border);
 }
 
-.creator__detection {
-  margin: 7px 0 0;
-  color: color-mix(in oklch, var(--color-ink-inverse) 72%, var(--color-page));
-  font-size: 0.82rem;
-}
-
-.creator__detection--success {
-  color: color-mix(in oklch, var(--color-accent) 46%, var(--color-focus-light));
-}
-
-.creator__detection--error,
-.creator__detection--uncertain {
-  color: color-mix(in oklch, var(--color-danger) 58%, var(--color-focus-light));
-}
-
 .creator .field__control {
   display: block;
   border-color: var(--color-input-border);
@@ -190,15 +175,6 @@
 
 .creator input::placeholder {
   color: color-mix(in oklch, var(--color-muted) 76%, var(--color-page));
-}
-
-.creator .field__hint {
-  color: color-mix(in oklch, var(--color-ink-inverse) 78%, var(--color-page));
-}
-
-.creator .field__hint a {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 
 .creator .field__error {

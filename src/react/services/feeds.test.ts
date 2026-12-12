@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createFeed,
-  createFeedFromUrl,
   deleteFeedById,
   deleteFeedItemById,
   getAllFeeds,
@@ -66,12 +65,18 @@ describe('feed service', () => {
     await expect(getAllFeeds(USER)).rejects.toThrow('Invalid API response');
   });
 
-  it('creates a feed with JSON and a browser session', async () => {
-    const input = { title: 'News', type: 'rss', url: 'https://example.com/feed.xml' };
-    respondWithoutBody();
+  it.each([
+    { title: 'My title', type: 'yt', url: 'https://youtube.com/@example/shorts?si=shared' },
+    { url: 'https://instagram.com/example' },
+    { title: 'Posts', type: 'inst', url: 'https://instagram.com/example' },
+    { type: 'stories', url: 'https://instagram.com/example' },
+    { types: ['inst', 'stories'], url: 'https://instagram.com/example' },
+  ])('creates subscriptions in one v2 request with explicit values preserved: %j', async (input) => {
+    const results = [{ created: true, item: { ...FEEDS[0], userid: 0 } }];
+    respondWith({ results });
 
-    await expect(createFeed(input, USER)).resolves.toBeUndefined();
-    expect(fetch).toHaveBeenCalledWith('/api/v1/add', {
+    await expect(createFeed(input, USER)).resolves.toEqual(results);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/v2/feeds', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
@@ -81,19 +86,76 @@ describe('feed service', () => {
     });
   });
 
-  it('creates a feed lazily from URL only', async () => {
-    const input = { url: 'https://www.youtube.com/@gkfeed' };
-    respondWithoutBody();
+  it('accepts mixed existing/new results and a retry returning only existing resources', async () => {
+    const input = { url: 'https://instagram.com/example', types: ['inst', 'stories'] };
+    const posts = { id: 1, title: 'Original posts name', type: 'inst', url: input.url, userid: 1 };
+    const stories = { ...posts, id: 2, title: 'Stories', type: 'stories' };
+    const first = [{ created: false, item: posts }, { created: true, item: stories }];
+    const retry = first.map((result) => ({ ...result, created: false }));
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError('Network error'))
+      .mockResolvedValueOnce(Response.json({ results: first }))
+      .mockResolvedValueOnce(Response.json({ results: retry }));
+    vi.stubGlobal('fetch', fetchMock);
 
-    await expect(createFeedFromUrl(input, USER)).resolves.toBeUndefined();
-    expect(fetch).toHaveBeenCalledWith('/api/v1/add_lazy', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      redirect: 'error',
-      body: JSON.stringify(input),
-      signal: expect.any(AbortSignal),
+    await expect(createFeed(input, USER)).rejects.toThrow('Network error');
+    await expect(createFeed(input, USER)).resolves.toEqual(first);
+    await expect(createFeed(input, USER)).resolves.toEqual(retry);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls.every(([url]) => url.endsWith('/api/v2/feeds'))).toBe(true);
+  });
+
+  it.each([
+    {}, { created: true, item: FEEDS[0] }, { results: [] }, { results: null },
+    { results: [{ created: 'true', item: { ...FEEDS[0], userid: 1 } }] },
+    { results: [{ created: false, item: { ...FEEDS[0], id: 0, userid: 1 } }] },
+    { results: [{ created: false, item: { ...FEEDS[0], userid: -1 } }] },
+    { results: [{ created: false, item: FEEDS[0] }] },
+    { results: [{ created: true, item: { ...FEEDS[0], userid: 1 } }, null] },
+  ])('rejects a malformed creation result: %j', async (body) => {
+    respondWith(body);
+    await expect(createFeed({ url: 'https://example.com' }, USER)).rejects.toThrow('Invalid API response');
+  });
+
+  it('rejects invalid JSON instead of reporting success', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not JSON')));
+    await expect(createFeed({ url: 'https://example.com' }, USER)).rejects.toThrow();
+  });
+
+  it.each([
+    [400, 'invalid_creation'], [422, 'type_required'], [502, 'detection_failed'],
+    [502, 'youtube_channel_unresolved'], [503, 'detection_unavailable'], [504, 'resolution_timeout'],
+  ])('preserves structured creation errors: %s %s', async (status, code) => {
+    respondWith({ error: { code, message: 'Creation failed' } }, status);
+    await expect(createFeed({ url: 'https://example.com' }, USER)).rejects.toMatchObject({
+      name: 'FeedCreationError', status, code, message: 'Creation failed',
     });
+  });
+
+  it.each([[401, { error: 'Unauthorized' }], [500, 'storage failed']])('handles legacy error responses: %s', async (status, body) => {
+    respondWith(body, status);
+    await expect(createFeed({ url: 'https://example.com' }, USER)).rejects.toMatchObject({
+      status, message: `Request failed with ${status}`,
+    });
+  });
+
+  it('rejects creation without credentials before sending a request', async () => {
+    respondWith({});
+    await expect(createFeed({ url: 'https://example.com' }, null)).rejects.toMatchObject({ status: 401 });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('allows the API resolution budget before applying the client timeout', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((_input, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    })));
+    const creation = createFeed({ url: 'https://example.com' }, USER);
+    const assertion = expect(creation).rejects.toMatchObject({ name: 'ApiTimeoutError', timeoutMs: 20_000 });
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(5_000);
+    await assertion;
   });
 
   it('loads and normalizes items from the v2 sync endpoint', async () => {

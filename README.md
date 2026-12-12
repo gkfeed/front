@@ -39,62 +39,33 @@ Run `npm run build` to create a production build in `dist/`.
 Run `npm start` after building to serve both the frontend and BFF on port 3000.
 Set `PORT` to use a different port.
 
-Set `OPENROUTER_API_KEY` on the BFF process to enable Jev-assisted feed type detection in the
-manual source form. The key stays on the server. GKFEED sends the source URL and optional title
-to OpenRouter's Decisions API with the `typesafe/jev-1.13` model.
-For local development, put the key in `.env`; the `dev`, `dev:bff`, and `start` scripts load that
-file when it exists. Docker Compose passes the same variable from its environment or `.env` into
-the application container.
-
 If the BFF runs behind a reverse proxy, set `BFF_TRUSTED_PROXY_CIDRS` to the comma-separated
 IP addresses or CIDR ranges of proxies that connect directly to the BFF. The proxy must append
 the client address to `X-Forwarded-For`. Direct connections and requests from unlisted proxies
 ignore that header. Docker Compose passes this setting from its environment or `.env`.
 
-## YouTube channel URLs on creation
+## Feed creation
 
-Before saving a channel feed, `saveFeed` converts handle URLs such as
-`https://www.youtube.com/@sendependa_dio_games/videos` to
-`https://www.youtube.com/channel/UC5TRrMsWLy7flttFTyS-bOA/videos`.
-It preserves the selected channel tab, including `/videos`, `/shorts`, and
-`/streams`, and removes query/share parameters and fragments. Both manual and
-URL-only creation use this conversion. Already permanent URLs need no lookup;
-video and playlist URLs are left unchanged. Existing feeds are not migrated.
+The form sends one `POST /api/v2/feeds` request. The URL is required. A title
+and type can be supplied manually. When either is omitted, the API resolves it.
+Automatic type detection uses `OPENROUTER_API_KEY` on the feed API server.
 
-The bundled BFF provides the resolver API:
+The API normalizes YouTube channel URLs while preserving the selected tab.
+It can create Instagram posts and stories together and returns each result in
+the `results` array. Existing subscriptions retain their titles and count as
+successful results. This requires the unified creation contract from
+[API PR #14](https://github.com/gkfeed/api/pull/14).
 
-```text
-GET /bff/youtube-channel?url=<encoded YouTube channel URL>
-200 {"channelId":"UC5TRrMsWLy7flttFTyS-bOA","url":"https://www.youtube.com/channel/UC5TRrMsWLy7flttFTyS-bOA/videos"}
-```
+The creation picker and presets offer types supported by the v2 API catalog.
+Author.Today, Telegram, Steam Wishlist, Epic Games Store, Liveball and SoundCloud
+are absent from that catalog. Existing subscriptions remain available.
 
-Accepted channel addresses use `youtube.com`, `www.youtube.com`, or
-`m.youtube.com` and `/@handle`, `/c/name`, `/user/name`, or `/channel/<ID>`,
-optionally followed by a recognized channel tab. The resolver fetches the
-channel root and reads its explicit canonical, Open Graph URL, RSS link, or
-head `channelId` metadata. It never searches for a similar handle or uses IDs
-from recommended content. Missing or conflicting IDs, non-channel redirects,
-upstream errors, timeouts, and oversized/non-HTML pages fail without saving a
-feed. These failures use the existing BFF error response and the form's existing
-save-error state, preserving entered values for retry.
+## BFF metadata routes
 
-Errors have the existing shape `{"error":{"code":"...","message":"..."}}`.
-Missing/invalid input returns 400; unresolved or inconsistent channel metadata
-returns 502 with `youtube_channel_unresolved`. Upstream fetch failures use the
-existing provider codes/statuses. No create request is sent after any failure.
-
-Requests use the BFF concurrency/rate limits, public-address validation, and
-deadlines. Channel HTML has a 3 MB limit because YouTube emits page metadata
-after large inline styles/scripts. Completed resolutions are not cached since
-handle ownership can change. The client validates the ID, canonical URL, and
-unchanged tab before sending the existing `/api/v1/add` request.
-
-This frontend depends on the new `/bff/youtube-channel` route in this repository's
-BFF; frontend and BFF must be released together. No external feed API or parser
-change, YouTube API key, or new environment variable is required. YouTube Data
-API [`channels.list`](https://developers.google.com/youtube/v3/docs/channels/list)
-also offers exact `forHandle`/`forUsername` lookup, but this implementation uses
-the available public page metadata without adding a key dependency.
+The BFF also exposes `/bff/youtube-channel` for channel resolution and
+`/bff/feed-type` for type suggestions. The suggestion route uses
+`OPENROUTER_API_KEY` from the BFF environment or local `.env` file.
+Feed creation does not call either route.
 
 ## Open Graph preview
 

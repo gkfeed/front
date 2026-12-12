@@ -27,7 +27,7 @@ export function FeedCreator({ drafts, presets }: {
     fields,
     submitted,
     saveStatus,
-    detectionStatus,
+    saveErrorCode,
     isSaving,
     isAlreadyAdded,
     isFeedFieldValid,
@@ -66,8 +66,8 @@ export function FeedCreator({ drafts, presets }: {
           <div className="creator__presets" role="group" aria-label={t('creator.presets.heading')}>
             {FEED_SUBSCRIPTION_PRESETS.map(({ type, url, copyKey, mark }) => {
               const title = t(`creator.presets.${copyKey}.title`);
-              const isAdded = url !== '' && presets.added.has(type);
-              const isSelected = feed.type === type && (url === '' || feed.url === url);
+              const isAdded = presets.added.has(type);
+              const isSelected = feed.type === type && feed.url === url;
               return (
                 <button
                   key={type}
@@ -75,10 +75,8 @@ export function FeedCreator({ drafts, presets }: {
                   type="button"
                   aria-label={isAdded ? t('creator.presets.addedLabel', { title }) : title}
                   aria-pressed={isAdded ? undefined : isSelected}
-                  disabled={isAdded || isSaving || (url !== '' && presetsUnavailable)}
-                  onClick={() => {
-                    if (url !== '' || !isSelected) applyPreset({ type, url, title });
-                  }}
+                  disabled={isAdded || isSaving || presetsUnavailable}
+                  onClick={() => applyPreset({ type, url, title })}
                 >
                   <span className="creator__preset-mark" aria-hidden="true">{mark}</span>
                   <span className="creator__preset-copy">
@@ -108,7 +106,6 @@ export function FeedCreator({ drafts, presets }: {
             feed={feed}
             submitted={submitted}
             isSaving={isSaving}
-            detectionStatus={detectionStatus}
             isFeedFieldValid={isFeedFieldValid}
             updateFeed={updateFeed}
           />
@@ -116,6 +113,7 @@ export function FeedCreator({ drafts, presets }: {
         {(showFields || saveStatus === 'success') && (
           <FeedCreatorActions
             saveStatus={saveStatus}
+            saveErrorCode={saveErrorCode}
             isSaving={isSaving}
             isAlreadyAdded={isAlreadyAdded}
             showSubmit={showFields}
