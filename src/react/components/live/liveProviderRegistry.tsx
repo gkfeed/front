@@ -33,10 +33,12 @@ export type LiveProviderAdapter = LiveProviderRuntime & {
   }) => ReactNode;
 };
 
+type BuiltInLiveAdapter = LiveProviderAdapter & { id: FeedPluginId };
+
 const STREAMS: LiveCategory = { id: 'streams', titleKey: 'live.streams', order: 10, layout: 'grid' };
 const ESPORTS: LiveCategory = { id: 'esports', titleKey: 'live.esports', order: 20, layout: 'list' };
 
-const twitchAdapter: LiveProviderAdapter = {
+const twitchAdapter: BuiltInLiveAdapter = {
   id: 'twitch',
   category: STREAMS,
   strategy: 'round-robin',
@@ -93,7 +95,7 @@ const twitchAdapter: LiveProviderAdapter = {
   },
 };
 
-const hltvAdapter: LiveProviderAdapter = {
+const hltvAdapter: BuiltInLiveAdapter = {
   id: 'hltv',
   category: ESPORTS,
   strategy: 'live-index',
@@ -146,7 +148,7 @@ const hltvAdapter: LiveProviderAdapter = {
   },
 };
 
-const oneFootballAdapter: LiveProviderAdapter = {
+const oneFootballAdapter: BuiltInLiveAdapter = {
   id: 'onefootball',
   category: { id: 'football', titleKey: 'live.football', order: 30, layout: 'list', hideWhileLoading: true },
   strategy: 'round-robin',
@@ -187,13 +189,13 @@ const oneFootballAdapter: LiveProviderAdapter = {
   },
 };
 
-const liveAdapters: Partial<Record<FeedPluginId, LiveProviderAdapter>> = {
+const liveAdapters: Partial<Record<FeedPluginId, BuiltInLiveAdapter>> = {
   twitch: twitchAdapter,
   hltv: hltvAdapter,
   onefootball: oneFootballAdapter,
 };
 
-export const liveProviderRegistry: readonly LiveProviderAdapter[] = feedPluginCatalog.flatMap((plugin) => {
+export const liveProviderRegistry: readonly BuiltInLiveAdapter[] = feedPluginCatalog.flatMap((plugin) => {
   const adapter = plugin.live ? liveAdapters[plugin.id] : undefined;
   return adapter ? [adapter] : [];
 });

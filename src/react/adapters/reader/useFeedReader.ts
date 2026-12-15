@@ -65,8 +65,8 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     [decisions, isAutomaticEnabled, isManualEnabled, priorities],
   );
   const priorityItemIds = useMemo(
-    () => getPriorityReaderItemIds(loadedItems ?? [], sources),
-    [loadedItems, sources],
+    () => getPriorityReaderItemIds(loadedItems ?? [], sources, disabledPlugins),
+    [loadedItems, sources, disabledPlugins],
   );
   const {
     items: reviewItems,
