@@ -1075,7 +1075,9 @@ test.describe('TikTok player on iPad-sized readers', () => {
         copyTop: copy?.getBoundingClientRect().top ?? 0,
         actionsBottom: actions?.getBoundingClientRect().bottom ?? 0,
         viewportHeight: window.innerHeight,
-        previewCenter: previewBox ? previewBox.left + previewBox.width / 2 : 0,
+        copyLeft: copy?.getBoundingClientRect().left ?? 0,
+        copyBottom: copy?.getBoundingClientRect().bottom ?? 0,
+        previewTop: previewBox?.top ?? 0,
       };
     });
 
@@ -1091,9 +1093,10 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(bounds.imageRight).toBeLessThanOrEqual(bounds.previewRight);
     expect(Math.abs(bounds.imageWidth / bounds.imageHeight - 9 / 10)).toBeLessThan(0.01);
     expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.viewportHeight);
-    expect(Math.abs(bounds.previewCenter - bounds.viewportWidth / 2)).toBeLessThan(1);
-    expect(bounds.copyTop - bounds.previewBottom).toBeGreaterThanOrEqual(0);
-    expect(bounds.copyTop - bounds.previewBottom).toBeLessThanOrEqual(24);
+    expect(bounds.copyLeft - bounds.previewRight).toBeGreaterThanOrEqual(0);
+    expect(bounds.copyLeft - bounds.previewRight).toBeLessThanOrEqual(24);
+    expect(bounds.copyTop).toBeLessThan(bounds.previewBottom);
+    expect(bounds.copyBottom).toBeGreaterThan(bounds.previewTop);
   });
 
   test('uses more of the fullscreen stage for Rezka posters', async ({ page }) => {

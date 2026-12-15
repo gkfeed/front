@@ -40,7 +40,7 @@
   .reader__item--fullscreen.reader__item--card-flow
   > .reader-card--simple-image:not(.reader-card--rezka):has(> .reader-card__copy)
   > .reader-card__preview--image {
-    height: min(100%, calc(100cqw / var(--reader-media-aspect-ratio, 1)));
+    height: min(100%, calc(var(--reader-image-width, 100cqw) / var(--reader-media-aspect-ratio, 1)));
   }
 
   .reader__item--fullscreen.reader__item--card-flow
@@ -139,5 +139,24 @@
     height: 100%;
     max-height: 100%;
     object-fit: contain;
+  }
+}
+
+@container (min-width: 640px) {
+  .reader__item--fullscreen.reader__item--card-flow
+  > .reader-card--generic-image:has(> .reader-card__copy) {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .reader__item--fullscreen.reader__item--card-flow
+  > .reader-card--generic-image:has(> .reader-card__copy)
+  > .reader-card__preview--image {
+    justify-self: end;
+  }
+
+  .reader__item--fullscreen > .reader-card--generic-image > .reader-card__copy {
+    max-height: 100%;
+    overflow-y: auto;
   }
 }
