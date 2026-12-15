@@ -1,18 +1,10 @@
-import type { LiveCandidate } from '../domain/liveEvents';
+import type { LiveCandidate, LiveCandidateCatalog } from '../domain/liveEvents';
 import { openCacheDatabase, readCacheRequest, writeCacheTransaction } from '../platform/indexedDbCache';
 import { isCachedFeedItem } from './cachedFeedItem';
 
 const DATABASE_NAME = 'gkfeed-live';
 const DATABASE_VERSION = 1;
 const STORE_NAME = 'catalogs';
-
-type LiveCandidateCatalog = {
-  candidates: LiveCandidate[];
-  lastReconciledAt: number | null;
-  newestItemId: number | null;
-  /** Providers covered by the scan; legacy catalogs require reconciliation. */
-  providerIds?: string[];
-};
 
 type CatalogRecord = LiveCandidateCatalog & { username: string };
 
