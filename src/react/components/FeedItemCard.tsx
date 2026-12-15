@@ -13,12 +13,14 @@ import { getFeedItemCardClassNames } from './providers/feedItemCardClassNames';
 export const FeedItemCard = memo(function FeedItemCard({
   item,
   sourceTitle,
+  eagerPreview = false,
 }: {
+  eagerPreview?: boolean;
   item: Parameters<typeof useFeedItemCardModel>[0];
   sourceTitle?: string;
 }) {
   const { t } = useTranslation();
-  const model = useFeedItemCardModel(item);
+  const model = useFeedItemCardModel(item, eagerPreview);
   const [areTikTokCommentsExpanded] = useTikTokCommentsPreference();
   const articleReader = useArticleReader(item.link);
   const { cardRef, isPreviewPending, shouldBlurNsfw, shouldHideNsfw } = model;

@@ -91,7 +91,7 @@ export function ReaderReview({
         readerDiagnostic('decision-click', item.id, `dispatch-delay-ms=${Math.max(0, Math.round(performance.now() - event.timeStamp))}`);
       } : undefined}
     >
-      <FeedItemCard key={item.id} item={item} sourceTitle={sourceTitle} />
+      <FeedItemCard eagerPreview key={item.id} item={item} sourceTitle={sourceTitle} />
       {isShortVideo ? (
         <ReaderMobileRail
           {...reviewActions}
