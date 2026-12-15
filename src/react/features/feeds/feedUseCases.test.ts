@@ -122,8 +122,8 @@ describe('feed use cases', () => {
     const ports = createPorts();
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'saved' });
     let finishWrite!: () => void;
-    vi.mocked(ports.cachePort.write).mockImplementationOnce(() => new Promise<void>((resolve) => {
-      finishWrite = resolve;
+    vi.mocked(ports.cachePort.write).mockImplementationOnce(() => new Promise<boolean>((resolve) => {
+      finishWrite = () => resolve(true);
     }));
     vi.mocked(ports.itemsPort.getFeedItemChanges)
       .mockResolvedValueOnce({ upserted: [currentItem], deletedIds: [], nextCursor: 'page2', hasMore: true })
@@ -158,7 +158,7 @@ describe('feed use cases', () => {
 
   it('persists local deletions without rewriting the full cached snapshot', async () => {
     const ports = createPorts();
-    const removeItem = vi.fn().mockResolvedValue(undefined);
+    const removeItem = vi.fn().mockResolvedValue(true);
     ports.cachePort.removeItem = removeItem;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [currentItem, cachedItem], cursor: 'saved' });
     const useCases = createFeedUseCases(ports);
@@ -183,7 +183,7 @@ describe('feed use cases', () => {
 
   it('advances a cursor without rewriting an unchanged snapshot', async () => {
     const ports = createPorts();
-    const updateCursor = vi.fn().mockResolvedValue(undefined);
+    const updateCursor = vi.fn().mockResolvedValue(true);
     ports.cachePort.updateCursor = updateCursor;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'saved' });
     vi.mocked(ports.itemsPort.getFeedItemChanges).mockResolvedValue({ upserted: [], deletedIds: [], nextCursor: 'next', hasMore: false });
@@ -197,7 +197,7 @@ describe('feed use cases', () => {
 
   it('persists remote deletions and their cursor without rewriting the snapshot', async () => {
     const ports = createPorts();
-    const applyChanges = vi.fn().mockResolvedValue(undefined);
+    const applyChanges = vi.fn().mockResolvedValue(true);
     ports.cachePort.applyChanges = applyChanges;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [currentItem, cachedItem], cursor: 'saved' });
     vi.mocked(ports.itemsPort.getFeedItemChanges).mockResolvedValue({
@@ -211,7 +211,7 @@ describe('feed use cases', () => {
 
   it('persists new and changed items without rewriting the full snapshot', async () => {
     const ports = createPorts();
-    const applyChanges = vi.fn().mockResolvedValue(undefined);
+    const applyChanges = vi.fn().mockResolvedValue(true);
     ports.cachePort.applyChanges = applyChanges;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'saved' });
     vi.mocked(ports.itemsPort.getFeedItemChanges).mockResolvedValue({
@@ -221,6 +221,49 @@ describe('feed use cases', () => {
     await useCases.loadFeedItems(user);
     expect(applyChanges).toHaveBeenCalledWith('reader', [currentItem], [], 'next');
     expect(ports.cachePort.write).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('repairs a failed delta before advancing the cursor (empty page: %s)', async (empty) => {
+    const ports = createPorts();
+    let disk = { items: [cachedItem], cursor: 'a' };
+    const third = { ...currentItem, id: 3 };
+    vi.mocked(ports.cachePort.read).mockImplementation(async () => disk);
+    vi.mocked(ports.cachePort.write).mockImplementation(async (_, snapshot) => {
+      disk = snapshot;
+      return true;
+    });
+    ports.cachePort.applyChanges = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    ports.cachePort.updateCursor = vi.fn().mockResolvedValue(true);
+    vi.mocked(ports.itemsPort.getFeedItemChanges)
+      .mockResolvedValueOnce({ upserted: [currentItem], deletedIds: [], nextCursor: 'b', hasMore: true })
+      .mockResolvedValueOnce({ upserted: empty ? [] : [third], deletedIds: [], nextCursor: 'c', hasMore: false })
+      .mockResolvedValueOnce({ upserted: [], deletedIds: [], nextCursor: 'c', hasMore: false });
+
+    const expected = empty ? [currentItem, cachedItem] : [third, currentItem, cachedItem];
+    await expect(createFeedUseCases(ports).loadFeedItems(user)).resolves.toEqual(expected);
+    expect(ports.cachePort.applyChanges).toHaveBeenCalledOnce();
+    expect(ports.cachePort.updateCursor).not.toHaveBeenCalled();
+    expect(disk).toEqual({ items: expected, cursor: 'c' });
+    await expect(createFeedUseCases(ports).loadFeedItems(user)).resolves.toEqual(expected);
+  });
+
+  it('keeps the baseline dirty across polls until a full write succeeds', async () => {
+    const ports = createPorts();
+    vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'a' });
+    ports.cachePort.applyChanges = vi.fn().mockRejectedValueOnce(new Error('storage offline'));
+    ports.cachePort.updateCursor = vi.fn().mockResolvedValue(true);
+    vi.mocked(ports.cachePort.write).mockResolvedValueOnce(false);
+    vi.mocked(ports.itemsPort.getFeedItemChanges)
+      .mockResolvedValueOnce({ upserted: [currentItem], deletedIds: [], nextCursor: 'b', hasMore: false })
+      .mockResolvedValueOnce({ upserted: [], deletedIds: [], nextCursor: 'c', hasMore: false })
+      .mockResolvedValueOnce({ upserted: [], deletedIds: [], nextCursor: 'd', hasMore: false });
+    const feeds = createFeedUseCases(ports);
+    for (let poll = 0; poll < 4; poll++) {
+      await expect(feeds.loadFeedItems(user)).resolves.toEqual([currentItem, cachedItem]);
+    }
+    expect(ports.cachePort.write).toHaveBeenCalledTimes(2);
+    expect(ports.cachePort.write).toHaveBeenLastCalledWith('reader', { items: [currentItem, cachedItem], cursor: 'd' });
+    expect(ports.cachePort.updateCursor).toHaveBeenCalledExactlyOnceWith('reader', 'next');
   });
 
   it('does not restore an in-flight snapshot after cache invalidation', async () => {
@@ -329,8 +372,8 @@ function createPorts(): {
     },
     cachePort: {
       read: vi.fn().mockResolvedValue(undefined),
-      write: vi.fn().mockResolvedValue(undefined),
-      delete: vi.fn().mockResolvedValue(undefined),
+      write: vi.fn().mockResolvedValue(true),
+      delete: vi.fn().mockResolvedValue(true),
     },
   };
 }

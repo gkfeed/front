@@ -13,8 +13,8 @@ export type LoadFeedItemsOptions = {
 
 const NO_FEED_ITEMS_CACHE: FeedItemsCachePort = {
   read: async () => undefined,
-  write: async () => undefined,
-  delete: async () => undefined,
+  write: async () => false,
+  delete: async () => false,
 };
 
 export function createFeedItemsLoader(
@@ -25,10 +25,18 @@ export function createFeedItemsLoader(
   const cacheOperations = new Map<string, Promise<void>>();
   const snapshots = new Map<string, ItemSnapshot>();
 
-  function queueCacheOperation(username: string, operation: () => Promise<void>): Promise<void> {
+  // A delta is safe only when every preceding write reached disk. Keep serving
+  // memory while storage is unavailable and repair the baseline on the next write.
+  const needsSnapshot = new Set<string>();
+
+  function queueCacheOperation(username: string, operation: () => Promise<boolean>): Promise<void> {
     const previous = cacheOperations.get(username);
     const pending = (previous ? previous.then(operation) : Promise.resolve().then(operation))
-      .catch(() => undefined);
+      .catch(() => false)
+      .then((saved) => {
+        if (saved) needsSnapshot.delete(username);
+        else needsSnapshot.add(username);
+      });
     cacheOperations.set(username, pending);
     void pending.then(() => {
       if (cacheOperations.get(username) === pending) cacheOperations.delete(username);
@@ -81,10 +89,10 @@ export function createFeedItemsLoader(
       }
     }
 
-    async function commitSnapshot(snapshot: ItemSnapshot, changes?: { upserted: FeedItem[]; deletedIds: number[] }): Promise<void> {
+    async function commitSnapshot(snapshot: ItemSnapshot, delta?: () => Promise<boolean>): Promise<void> {
       if (!username || getCacheRevision(username) !== revision) return;
-      await queueCacheOperation(username, () => changes && cachePort.applyChanges
-        ? cachePort.applyChanges(username, changes.upserted, changes.deletedIds, snapshot.cursor)
+      await queueCacheOperation(username, () => delta && !needsSnapshot.has(username)
+        ? delta()
         : cachePort.write(username, snapshot));
       if (getCacheRevision(username) === revision) snapshots.set(username, snapshot);
     }
@@ -100,10 +108,10 @@ export function createFeedItemsLoader(
         if (page.upserted.length === 0 && page.deletedIds.length === 0 && !page.hasMore
           && (page.nextCursor === snapshot.cursor || cachePort.updateCursor)) {
           if (page.nextCursor !== snapshot.cursor) {
-            if (username && getCacheRevision(username) === revision && cachePort.updateCursor) {
-              await queueCacheOperation(username, () => cachePort.updateCursor!(username, page.nextCursor));
-            }
             snapshot = { ...snapshot, cursor: page.nextCursor };
+            const updateCursor = cachePort.updateCursor;
+            await commitSnapshot(snapshot, username && updateCursor
+              ? () => updateCursor(username, page.nextCursor) : undefined);
           }
           if (username && getCacheRevision(username) === revision) snapshots.set(username, snapshot);
           onProgress?.(snapshot.items, true);
@@ -117,7 +125,9 @@ export function createFeedItemsLoader(
           items: [...itemsById.values()].sort((left, right) => right.id - left.id),
           cursor: page.nextCursor,
         };
-        await commitSnapshot(snapshot, { upserted: page.upserted, deletedIds: page.deletedIds });
+        const applyChanges = cachePort.applyChanges;
+        await commitSnapshot(snapshot, username && applyChanges
+          ? () => applyChanges(username, page.upserted, page.deletedIds, page.nextCursor) : undefined);
         signal?.throwIfAborted();
         // A change page updates a full baseline, even while more changes remain.
         const shouldContinue = onProgress?.(snapshot.items, true);
@@ -149,7 +159,7 @@ export function createFeedItemsLoader(
     cacheRevisions.set(username, getCacheRevision(username) + 1);
     const updated = { ...current, items: current.items.filter((item) => item.id !== id) };
     snapshots.set(username, updated);
-    void queueCacheOperation(username, () => cachePort.removeItem
+    void queueCacheOperation(username, () => cachePort.removeItem && !needsSnapshot.has(username)
       ? cachePort.removeItem(username, id)
       : cachePort.write(username, updated));
   }
