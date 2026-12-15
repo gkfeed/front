@@ -1,5 +1,6 @@
 import type { SessionUser, FeedItem } from '../../types';
 import type { FeedItemsPort, FeedItemsCachePort } from '../featurePorts';
+import { createSnapshotProgress } from './snapshotProgress';
 import type { ItemSnapshot } from '../../domain/itemSync';
 
 const INITIAL_PAGE_SIZE = 10;
@@ -69,7 +70,11 @@ export function createFeedItemsLoader(
     return fullSync(true);
 
     async function fullSync(retryInvalidCursor: boolean): Promise<FeedItem[]> {
-      const initial = await feedPort.syncFeedItems(user, signal, onProgress, INITIAL_PAGE_SIZE);
+      const progress = onProgress && createSnapshotProgress(onProgress);
+      const initial = await feedPort.syncFeedItems(user, signal, progress?.observe, INITIAL_PAGE_SIZE)
+        .finally(() => {
+          if (!signal?.aborted) progress?.flush();
+        });
       signal?.throwIfAborted();
       if (!initial.cursor) return initial.items;
       await commitSnapshot(initial);

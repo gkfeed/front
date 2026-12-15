@@ -1,5 +1,6 @@
 // Controlled benchmark. API pages and preview providers are simulated; the BFF
 // transport is a zero-delay pass-through, so this is not production telemetry.
+import { createSnapshotProgress } from '../src/react/features/feeds/snapshotProgress';
 import { JSDOM } from 'jsdom';
 import React from 'react';
 import { flushSync } from 'react-dom';
@@ -115,13 +116,15 @@ const credentials = { username: 'benchmark', password: 'benchmark' };
 // provides to Reader, then uses the real API changes client in the background.
 const cachedItems = rawItems.map(({ id, feed_id: feedId, link, title, text }) => ({ id, feedId, link, title, text }));
 if (mode === 'cached') dispatch({ type: 'snapshotChanged', items: cachedItems, isComplete: false });
+const progress = createSnapshotProgress((items) => {
+  dispatch({ type: 'snapshotChanged', items, isComplete: false });
+});
 const apiPromise = (mode === 'cached'
   ? getFeedItemChanges(credentials, 'sync-1', apiController.signal).then(() => {
     dispatch({ type: 'snapshotChanged', items: cachedItems, isComplete: true });
   })
-  : syncFeedItems(credentials, apiController.signal, (items) => {
-    dispatch({ type: 'snapshotChanged', items, isComplete: false });
-  }, 10).then((snapshot) => {
+  : syncFeedItems(credentials, apiController.signal, progress.observe, 10).then((snapshot) => {
+    progress.flush();
     dispatch({ type: 'snapshotChanged', items: snapshot.items, isComplete: true });
   })).catch((error: unknown) => {
   if (!apiController.signal.aborted) throw error;

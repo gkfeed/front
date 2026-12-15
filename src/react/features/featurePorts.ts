@@ -14,7 +14,7 @@ export type FeedItemsPort = {
   syncFeedItems: (
     user: SessionUser | null,
     signal?: AbortSignal,
-    onProgress?: (items: FeedItem[]) => boolean | void,
+    onProgress?: (items: readonly FeedItem[]) => boolean | void,
     initialPageSize?: number,
   ) => Promise<ItemSnapshot>;
   getFeedItemChanges: (

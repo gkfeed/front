@@ -27,6 +27,12 @@ for variant in baseline window current; do
     [[ "$variant" == window ]] && revision=$window
     git -C "$root" archive "$revision" src shared | tar -x -C "$dir"
   fi
+  # Earlier revisions published every progress update directly.
+  progress="$dir/src/react/features/feeds/snapshotProgress.ts"
+  if [[ ! -f "$progress" ]]; then
+    mkdir -p "$(dirname "$progress")"
+    echo 'export const createSnapshotProgress = (observe) => ({ observe, flush() {} });' > "$progress"
+  fi
   mkdir -p "$dir/scripts"
   cp "$root/scripts/benchmark-review-prefetch.tsx" "$dir/scripts/"
   ln -s "$root/node_modules" "$dir/node_modules"

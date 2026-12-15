@@ -6,6 +6,7 @@ import { parseItemChangesPage, parseItemsSyncPage } from './feedSchemas';
 const ITEMS_PAGE_SIZE = 100;
 const ITEMS_REQUEST_TIMEOUT_MS = 100_000;
 
+/** Borrowed for the duration of the callback. Copy any items retained across pages. */
 export type FeedItemsProgress = (items: FeedItem[]) => boolean | void;
 export type FeedItemsResult = FeedItem[] & { syncCursor?: string };
 
@@ -39,7 +40,7 @@ export async function syncFeedItems(
     const page = parseItemsSyncPage(response);
     syncCursor ??= page.syncCursor;
     items.push(...page.items);
-    const shouldContinue = onProgress?.([...items]);
+    const shouldContinue = onProgress?.(items);
     signal?.throwIfAborted();
     if (shouldContinue === false) break;
     if (!page.hasMore || (limit !== undefined && items.length >= limit)) break;
