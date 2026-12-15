@@ -20,7 +20,7 @@ vi.mock('../state/useAuth', () => {
 beforeEach(stubLocalStorage);
 afterEach(resetReaderPageTest);
 
-const NEW_ITEM = { ...ITEMS[0], id: 12, title: 'New story' };
+const NEW_ITEM = { ...ITEMS[0], feedId: 4, id: 12, title: 'New story' };
 
 describe('ReaderPage background refresh', () => {
   it('keeps a revisited card and deletes that exact card after new items arrive', async () => {

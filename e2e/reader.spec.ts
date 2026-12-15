@@ -59,7 +59,7 @@ test('keeps the revisited card when background changes add new pending items', a
   let addItem = false;
   const deletedIds: number[] = [];
   const item = (id: number) => ({
-    id, feed_id: 4, link: `https://example.com/${id}`, title: `Item ${id}`, text: '',
+    id, feed_id: id, link: `https://example.com/${id}`, title: `Item ${id}`, text: '',
   });
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await mockItemSnapshot(page, [item(20), item(10)], 'initial');
@@ -130,7 +130,7 @@ test.describe('Reader deletion recovery', () => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
     await mockItemSnapshot(page, [
       { id: 20, feed_id: 4, link: 'https://example.com/first', title: 'First item', text: '' },
-      { id: 10, feed_id: 4, link: 'https://example.com/second', title: 'Second item', text: '' },
+      { id: 10, feed_id: 5, link: 'https://example.com/second', title: 'Second item', text: '' },
     ]);
     await page.route('**/api/v1/items/20', (route) => {
       deletionAttempts += 1;

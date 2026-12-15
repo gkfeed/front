@@ -67,7 +67,7 @@ describe('review session', () => {
     expect(getActiveReviewIds(state)).toEqual([5, 3, 4, 2, 1]);
     state = reviewSessionReducer(state, { type: 'snapshotChanged', isComplete: true, items: state.snapshot });
     expect(getActiveReviewIds(state)).toEqual([5, 3, 4, 2, 1]);
-    state = reviewSessionReducer(state, { type: 'delete', id: 5, title: 'Story' });
+    state = reviewSessionReducer(state, { type: 'delete', id: 5, title: 'Story', quick: true });
     expect(state.currentItem?.id).toBe(3);
     state = reviewSessionReducer(state, { type: 'keep', id: 3 });
     expect(state.currentItem?.id).toBe(4);

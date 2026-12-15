@@ -14,6 +14,7 @@ import {
 } from '../state/readerMode';
 import { usePluginPreferences } from '../state/usePluginPreferences';
 import { useReaderItemOrderPreferences } from '../state/useReaderItemOrderPreferences';
+import { readViewedSeconds, saveViewedSeconds } from '../state/viewedThreshold';
 import { useThemePreference } from '../components/useThemePreference';
 
 export function SettingsPage() {
@@ -53,6 +54,23 @@ export function SettingsPage() {
           value={itemOrder}
           onSelect={setItemOrder}
         />
+        <div className="settings-menu__section">
+          <label className="settings-page__threshold">
+            <span className="settings-menu__section-title">{t('settings.viewedThreshold')}</span>
+            <input type="number" min={1} step={1} inputMode="numeric" required
+              aria-describedby="viewed-threshold-help" defaultValue={readViewedSeconds()}
+              onChange={({ currentTarget }) => {
+                if (currentTarget.validity.valid && Number.isSafeInteger(currentTarget.valueAsNumber * 1000)) {
+                  saveViewedSeconds(currentTarget.valueAsNumber);
+                }
+              }}
+              onBlur={({ currentTarget }) => { currentTarget.value = String(readViewedSeconds()); }}
+            />
+          </label>
+          <span id="viewed-threshold-help" className="settings-menu__content-description">
+            {t('settings.viewedThresholdHelp')}
+          </span>
+        </div>
       </SettingsSection>
       <SettingsSection title={t('settings.content')}>
         <NsfwPicker />

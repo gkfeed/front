@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
+import { classifyRecommendationEvent } from '../../../../shared/recommendationScoring';
 import { readerDiagnostic } from '../../services/readerDiagnostics';
 import { useNsfwPreferences } from '../../state/useNsfwPreferences';
 import { useTikTokPreferences } from '../../state/useTikTokPreferences';
@@ -43,10 +44,6 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     retry: retrySources,
   } = useAsyncResource(loadSources);
   const sourcesReady = !isSourcesLoading && !sourceError;
-  const groupedFeedIds = useMemo(
-    () => new Set(sources.filter(({ type }) => type.trim().toLowerCase() === 'rezka').map(({ id }) => id)),
-    [sources],
-  );
   const {
     loadedItems,
     status,
@@ -72,7 +69,6 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     currentItem: reviewCurrentItem,
     activeReviewIds,
     hasKeptItems,
-    keep,
     keepFeed,
     deleteItem: startDeletion,
     deletionSucceeded,
@@ -126,9 +122,8 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     const observation = observeDecision('keep');
     recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: true, decidedAt: Date.now(),
       activeMs: observation?.activeMs });
-    if (groupedFeedIds.has(currentItem.feedId)) keepFeed(currentItem.id, currentItem.feedId);
-    else keep(currentItem.id);
-  }, [currentItem, groupedFeedIds, keep, keepFeed, observeDecision, recordDecision]);
+    keepFeed(currentItem.id, currentItem.feedId);
+  }, [currentItem, keepFeed, observeDecision, recordDecision]);
 
   const deleteCurrentItem = useCallback(() => {
     if (!currentItem) return;
@@ -139,7 +134,8 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: false, decidedAt: Date.now(),
       activeMs: observation?.activeMs });
     const recorded = import.meta.env.DEV ? performance.now() : 0;
-    startDeletion(currentItem.id, currentItem.title.trim() || currentItem.text.trim());
+    const quick = observation !== null && classifyRecommendationEvent(observation) === 'delete_immediately';
+    startDeletion(currentItem.id, currentItem.title.trim() || currentItem.text.trim(), quick);
     if (import.meta.env.DEV) readerDiagnostic('decision-work', currentItem.id,
       `observe=${Math.round(observed - started)} record=${Math.round(recorded - observed)} dispatch=${Math.round(performance.now() - recorded)}`);
   }, [currentItem, observeDecision, recordDecision, startDeletion]);

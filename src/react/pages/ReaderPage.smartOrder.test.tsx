@@ -11,6 +11,7 @@ import {
   FeedPriorityProvider,
   MANUAL_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
 } from '../state/FeedPriorityProvider';
+import { VIEWED_THRESHOLD_KEY } from '../state/viewedThreshold';
 import { FEED_PRIORITIES_STORAGE_KEY } from '../state/feedPriority';
 import { getFeedDecisionsStorageKey } from '../state/useFeedDecisions';
 import { deleteFeedItemById, getAllFeeds } from '../services/feeds';
@@ -38,7 +39,7 @@ describe('ReaderPage smart order', () => {
     let resolveFeeds!: (feeds: Awaited<ReturnType<typeof getAllFeeds>>) => void;
     vi.mocked(getAllFeeds).mockReturnValue(new Promise((resolve) => { resolveFeeds = resolve; }));
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
-      { id: 30, feedId: 1, link: '', title: 'Regular post', text: '' },
+      { id: 30, feedId: 3, link: '', title: 'Regular post', text: '' },
       { id: 20, feedId: 2, link: '', title: 'Expiring story', text: '' },
       { id: 10, feedId: 1, link: 'https://www.twitch.tv/channel', title: 'Live stream', text: '' },
     ]));
@@ -58,7 +59,7 @@ describe('ReaderPage smart order', () => {
     expect(await screen.findByText('Regular post')).toBeTruthy();
   });
 
-  it.each([true, false])('finishes each live source after Delete and Keep with automatic ordering %s', async (automatic) => {
+  it.each([true, false])('continues a live source on quick Delete and skips it on Keep with automatic ordering %s', async (automatic) => {
     const storage = stubLocalStorage();
     storage.set(AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY, String(automatic));
     vi.mocked(getAllFeeds).mockResolvedValue([
@@ -84,8 +85,6 @@ describe('ReaderPage smart order', () => {
     expect(await screen.findByText('First user story two')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
     expect(await screen.findByText('Second user story one')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /keep/i }));
-    expect(await screen.findByText('Second user story two')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
     expect(await screen.findByText('Regular post')).toBeTruthy();
   });
@@ -125,12 +124,13 @@ describe('ReaderPage smart order', () => {
     }));
   });
 
-  it('alternates a preferred source with another source after Keep and Delete', async () => {
+  it('switches to the highest ranked other source after viewing and stays there on quick Delete', async () => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
     const storage = stubLocalStorage();
-    storage.set(getFeedDecisionsStorageKey('reader'), JSON.stringify(
-      Array.from({ length: 20 }, (_, index) => ({ itemId: index + 1, feedId: 6, kept: true })),
-    ));
+    storage.set(VIEWED_THRESHOLD_KEY, '10');
+    storage.set(FEED_PRIORITIES_STORAGE_KEY, JSON.stringify({ 6: 2, 5: 1 }));
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
+      { id: 36, feedId: 4, link: '', title: 'Newest but lowest priority', text: '' },
       { id: 35, feedId: 6, link: '', title: 'Preferred first', text: '' },
       { id: 34, feedId: 6, link: '', title: 'Preferred second', text: '' },
       { id: 33, feedId: 6, link: '', title: 'Preferred third', text: '' },
@@ -145,15 +145,17 @@ describe('ReaderPage smart order', () => {
     );
 
     expect(await screen.findByText('Preferred first')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /keep/i }));
-    expect(await screen.findByText('Other first')).toBeTruthy();
+    clock.mockReturnValue(10_000);
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
-    expect(await screen.findByText('Preferred second')).toBeTruthy();
+    expect(await screen.findByText('Other first')).toBeTruthy();
+    clock.mockReturnValue(19_999);
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
     expect(await screen.findByText('Other second')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /delete/i }));
+    expect(await screen.findByText('Preferred second')).toBeTruthy();
 
     await waitFor(() => expect(JSON.parse(storage.get(getFeedDecisionsStorageKey('reader')) ?? '[]'))
-      .toContainEqual({ itemId: 34, feedId: 6, kept: false, activeMs: expect.any(Number), decidedAt: expect.any(Number) }));
+      .toContainEqual({ itemId: 32, feedId: 5, kept: false, activeMs: 9999, decidedAt: expect.any(Number) }));
   });
 
   it('does not use keep rates when automatic prioritization is disabled', async () => {

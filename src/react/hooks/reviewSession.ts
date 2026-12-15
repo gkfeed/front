@@ -55,7 +55,7 @@ export type ReviewSessionEvent =
   | { type: 'keep'; id: number }
   | { type: 'keepFeed'; id: number; feedId: number }
   | { type: 'remove'; id: number }
-  | { type: 'delete'; id: number; title: string }
+  | { type: 'delete'; id: number; title: string; quick?: boolean }
   | { type: 'deletionSucceeded'; id: number; operationId: number }
   | { type: 'deletionFailed'; id: number; operationId: number }
   | { type: 'recoverDeletion'; id: number }
@@ -89,7 +89,11 @@ export function reviewSessionReducer(
   let next = reduceReviewSession(state, event);
   if (next === state) return state;
 
-  next = continueUrgentFeed(state, next, event);
+  if (event.type === 'delete' && state.currentItem?.id === event.id) {
+    next = selectAfterDelete(next, state.currentItem.feedId, event.quick ?? false);
+  } else {
+    next = continueUrgentFeed(state, next, event);
+  }
 
   // Wait for the first snapshot before applying a changed order to a saved queue.
   if (next.reorderRestoredProgress) return { ...next, currentItem: undefined };
@@ -99,6 +103,16 @@ export function reviewSessionReducer(
 
   const nextId = getQueuedReviewIds(next)[0];
   return { ...next, currentItem: next.items?.find(({ id }) => id === nextId) };
+}
+
+function selectAfterDelete(state: ReviewSessionState, feedId: number, quick: boolean): ReviewSessionState {
+  const active = new Set(getQueuedReviewIds(state));
+  // Items are already ranked. Stay within the active round and fall back to
+  // its normal order if no card matches the requested source change.
+  const next = state.items?.find((item) => active.has(item.id) && (item.feedId === feedId) === quick);
+  if (!next) return state;
+  const key = state.progress.pendingIds.includes(next.id) ? 'pendingIds' : 'revisitIds';
+  return updateProgress(state, { ...state.progress, [key]: pinQueuedItem(state.progress[key], next.id) });
 }
 
 // Priority scores can change after each decision. Finish the current live
@@ -408,7 +422,7 @@ function keepFeed(state: ReviewSessionState, id: number, feedId: number): Review
   const otherRevisits = grouped.revisitIds.filter((itemId) => !feedItemIds.has(itemId));
   return updateProgress(state, {
     ...grouped,
-    // Revisit the exact episode chosen by the user, never a different episode.
+    // Revisit the exact item chosen by the user.
     revisitIds: state.progress.pendingIds.includes(id) ? appendId(otherRevisits, id) : otherRevisits,
   });
 }

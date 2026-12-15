@@ -80,10 +80,9 @@ export function useReviewSession({
 
   const activeReviewIds = useMemo(() => getActiveReviewIds(session), [session]);
 
-  const keep = useCallback((id: number) => dispatch({ type: 'keep', id }), []);
   const keepFeed = useCallback((id: number, feedId: number) => dispatch({ type: 'keepFeed', id, feedId }), []);
-  const deleteItem = useCallback((id: number, title: string) => {
-    dispatch({ type: 'delete', id, title });
+  const deleteItem = useCallback((id: number, title: string, quick: boolean) => {
+    dispatch({ type: 'delete', id, title, quick });
   }, []);
   const deletionSucceeded = useCallback((id: number, operationId: number) => {
     dispatch({ type: 'deletionSucceeded', id, operationId });
@@ -101,7 +100,6 @@ export function useReviewSession({
     currentItem: session.currentItem,
     activeReviewIds,
     hasKeptItems: session.progress.keptItemIds.size > 0,
-    keep,
     keepFeed,
     deleteItem,
     deletionSucceeded,

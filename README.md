@@ -115,8 +115,8 @@ and an item snapshot. Hidden-tab time is excluded. Buttons and A/D shortcuts use
 the same recorder; scroll mode does not record viewing time. The BFF assigns:
 
 - `keep_for_later`: keep, regardless of time.
-- `delete_immediately`: delete before 10 seconds.
-- `delete_after_viewing`: delete at 10 seconds or later.
+- `delete_immediately`: delete before the configured viewing threshold (default 20 seconds).
+- `delete_after_viewing`: delete at or after the threshold recorded with the decision.
 
 Items are unique: each subject/item contributes once. Retries are deduplicated;
 there is no decision history selection or replacement. Time measures exposure to

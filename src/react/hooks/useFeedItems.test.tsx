@@ -80,9 +80,9 @@ describe('useFeedItems', () => {
     expect(result.current.session.activeReviewIds).toEqual([DELETED_ITEM.id, CURRENT_ITEM.id]);
     expect(applyCachedFeedChanges).toHaveBeenCalledWith('reader', [CURRENT_ITEM], [DELETED_ITEM.id], 'page2');
 
-    act(() => result.current.session.keep(DELETED_ITEM.id));
-    expect(result.current.session.currentItem).toEqual(CURRENT_ITEM);
-    expect(result.current.session.activeReviewIds).toEqual([CURRENT_ITEM.id]);
+    act(() => result.current.session.keepFeed(DELETED_ITEM.id, DELETED_ITEM.feedId));
+    expect(result.current.session.currentItem).toBeUndefined();
+    expect(result.current.session.activeReviewIds).toEqual([]);
   });
 
   it('uses a fresh cache as an initial snapshot and revalidates in background', async () => {

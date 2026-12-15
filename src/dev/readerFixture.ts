@@ -82,7 +82,7 @@ export async function installReaderFixture(): Promise<string> {
       const configured = responses[`${url.pathname}${url.search}`] ?? responses[url.pathname];
       if (configured !== undefined) return json(configured);
       if (url.pathname === '/bff/recommendation-feed-scores') {
-        return json({ classificationVersion: 1, viewedThresholdMs: 10000, feeds: [] });
+        return json({ classificationVersion: 2, viewedThresholdMs: 20000, feeds: [] });
       }
       if (url.pathname === '/bff/open-graph') {
         const link = url.searchParams.get('url') ?? '';

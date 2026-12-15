@@ -25,11 +25,6 @@ for (const type of ['rezka', 'rezka:collection']) {
     await expect(page.getByRole('heading', { name: 'Other story' })).toBeVisible();
     await page.getByRole('button', { name: /keep/i }).click();
 
-    if (type === 'rezka:collection') {
-      await expect(page.getByRole('heading', { name: 'Next episode' })).toBeVisible();
-      return;
-    }
-
     await expect(page.getByRole('heading', { name: 'Selected episode' })).toBeVisible();
     addEpisode = true;
     await page.reload();
