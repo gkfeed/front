@@ -261,13 +261,14 @@
 
 @container (min-width: 640px) {
   .reader-card--generic-image:has(> .reader-card__copy) {
-    --reader-image-width: calc((100cqw - 18px) * 0.6);
+    --reader-image-gap: clamp(18px, 1.6cqw, 32px);
+    --reader-image-width: calc((100cqw - var(--reader-image-gap)) * 0.6);
     grid-template-columns: var(--reader-image-width) minmax(0, 1fr);
     align-items: center;
   }
 
   .reader-card--generic-image .reader-card__title {
     padding: 0;
-    font-size: clamp(1.4rem, 3.2cqw, 2.4rem);
+    font-size: clamp(1.4rem, 3.2cqw, 3.5rem);
   }
 }

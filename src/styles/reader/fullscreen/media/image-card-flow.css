@@ -10,7 +10,7 @@
     height: 100%;
     align-items: stretch;
     justify-content: center;
-    gap: 18px;
+    gap: var(--reader-image-gap, 18px);
   }
 
   /* Reserve the title's natural height before sizing a portrait image. */

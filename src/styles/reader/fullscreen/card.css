@@ -13,6 +13,10 @@
     justify-self: center;
   }
 
+  .reader__item--fullscreen.reader__item--card-flow:has(> .reader-card--generic-image > .reader-card__copy) {
+    width: min(100%, clamp(1200px, 84vw, 2048px));
+  }
+
   .reader__item--fullscreen.reader__item--card-flow:has(> .reader-card > .reader-card__copy):not(
     :has(> .reader-card :is(.reader-card__preview, .reader-card__preview-placeholder))
   ) {
