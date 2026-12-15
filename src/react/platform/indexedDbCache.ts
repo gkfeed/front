@@ -44,14 +44,14 @@ export async function writeCacheTransaction(
   stores: string | string[],
   write: (transaction: IDBTransaction) => void,
   signal?: AbortSignal,
-): Promise<void> {
-  if (!database) return;
+): Promise<boolean> {
+  if (!database) return false;
   let transaction: IDBTransaction | undefined;
   const abort = () => {
     try { transaction?.abort(); } catch { /* The transaction already completed. */ }
   };
   try {
-    if (signal?.aborted) return;
+    if (signal?.aborted) return false;
     transaction = database.transaction(stores, 'readwrite');
     const active = transaction;
     signal?.addEventListener('abort', abort, { once: true });
@@ -61,9 +61,11 @@ export async function writeCacheTransaction(
       active.onerror = () => reject(active.error ?? new Error('IndexedDB transaction failed'));
       write(active);
     });
+    return true;
   } catch {
     // The caches are optional. A failed write must never block the caller.
     abort();
+    return false;
   } finally {
     signal?.removeEventListener('abort', abort);
     database.close();
