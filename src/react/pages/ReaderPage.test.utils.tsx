@@ -2,6 +2,7 @@ import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
+import { FeatureUseCasesProvider } from '../state/FeatureUseCasesProvider';
 import { NsfwPreferencesContext, type NsfwMode } from '../state/nsfwPreferencesContext';
 import type { ReaderItemOrder } from '../state/readerItemOrder';
 import { ReaderItemOrderPreferencesContext } from '../state/readerItemOrderPreferencesContext';
@@ -30,7 +31,7 @@ export function renderReader(
         <PluginSettingsContext value={{ values: { tiktok: { playbackMode: 'embed', hideItems: hideTikTokItems } }, setValue: vi.fn() }}>
           <ReaderItemOrderPreferencesContext value={{ itemOrder, setItemOrder: vi.fn() }}>
             <PluginPreferencesContext value={{ disabledPlugins, isPluginEnabled: (id) => !disabledPlugins.has(id), setPluginEnabled: vi.fn(), enableAllPlugins: vi.fn() }}>
-              <ReaderPage />
+              <FeatureUseCasesProvider><ReaderPage /></FeatureUseCasesProvider>
             </PluginPreferencesContext>
           </ReaderItemOrderPreferencesContext>
         </PluginSettingsContext>

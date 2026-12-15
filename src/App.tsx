@@ -6,10 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { Navbar } from './react/components/Navbar';
 import { RequireAuth } from './react/components/RequireAuth';
 import { AppProviders } from './react/state/AppProviders';
-import { NsfwPreferencesProvider } from './react/state/NsfwPreferencesProvider';
-import { ReaderItemOrderPreferencesProvider } from './react/state/ReaderItemOrderPreferencesProvider';
-import { PluginSettingsProvider } from './react/state/PluginSettingsProvider';
-import { PluginPreferencesProvider } from './react/state/PluginPreferencesProvider';
 import { useAuth } from './react/state/useAuth';
 import { usePluginCatalogPolicy } from './react/hooks/usePluginCatalogPolicy';
 
@@ -69,36 +65,28 @@ export function App({ basename }: { basename?: string } = {}) {
   return (
     <BrowserRouter basename={basename}>
       <AppProviders>
-        <NsfwPreferencesProvider>
-          <PluginPreferencesProvider>
-            <PluginSettingsProvider>
-              <ReaderItemOrderPreferencesProvider>
-              <RouteEffects />
-              <a className="skip-link" href="#main">{t('app.skipToContent')}</a>
-              <Navbar />
-              <main id="main" tabIndex={-1}>
-                <Suspense fallback={<p className="ui-status" role="status">{t('app.loading')}</p>}>
-                  <Routes>
-                    <Route path="/" element={<RequireAuth><FeedListPage /></RequireAuth>} />
-                    <Route path="/scores" element={<RequireAuth><FeedScoresPage /></RequireAuth>} />
-                    <Route path="/create" element={<RequireAuth><CreateFeedPage /></RequireAuth>} />
-                    <Route path="/reader" element={<RequireAuth>{import.meta.env.DEV ? (
-                      <Profiler id="reader" onRender={(_id, phase, actualDuration, baseDuration) => {
-                        readerDiagnostic('reader-render', 'unknown', `${phase}:actual=${Math.round(actualDuration)}:base=${Math.round(baseDuration)}`);
-                      }}><ReaderPage /></Profiler>
-                    ) : <ReaderPage />}</RequireAuth>} />
-                    <Route path="/live" element={<RequireAuth><LivePage /></RequireAuth>} />
-                    <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/feed/:id" element={<RequireAuth><FeedPage /></RequireAuth>} />
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                  </Routes>
-                </Suspense>
-              </main>
-              </ReaderItemOrderPreferencesProvider>
-            </PluginSettingsProvider>
-          </PluginPreferencesProvider>
-        </NsfwPreferencesProvider>
+        <RouteEffects />
+        <a className="skip-link" href="#main">{t('app.skipToContent')}</a>
+        <Navbar />
+        <main id="main" tabIndex={-1}>
+          <Suspense fallback={<p className="ui-status" role="status">{t('app.loading')}</p>}>
+            <Routes>
+              <Route path="/" element={<RequireAuth><FeedListPage /></RequireAuth>} />
+              <Route path="/scores" element={<RequireAuth><FeedScoresPage /></RequireAuth>} />
+              <Route path="/create" element={<RequireAuth><CreateFeedPage /></RequireAuth>} />
+              <Route path="/reader" element={<RequireAuth>{import.meta.env.DEV ? (
+                <Profiler id="reader" onRender={(_id, phase, actualDuration, baseDuration) => {
+                  readerDiagnostic('reader-render', 'unknown', `${phase}:actual=${Math.round(actualDuration)}:base=${Math.round(baseDuration)}`);
+                }}><ReaderPage /></Profiler>
+              ) : <ReaderPage />}</RequireAuth>} />
+              <Route path="/live" element={<RequireAuth><LivePage /></RequireAuth>} />
+              <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/feed/:id" element={<RequireAuth><FeedPage /></RequireAuth>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </main>
       </AppProviders>
     </BrowserRouter>
   );

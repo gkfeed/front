@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ArticlePreview } from '../../../shared/articleContracts';
 import { useAsyncResource } from '../hooks/useAsyncResource';
 import { useFeatureUseCases } from '../state/useFeatureUseCases';
-import { BffHttpError } from '../services/bffClient';
+import { getErrorStatus } from '../domain/requestError';
 import { trapFocus } from '../platform/focusTrap';
 import { ArticleContent } from './ArticleReaderContent';
 
@@ -108,7 +108,7 @@ export function ArticleReaderDialog({
               {summary.isLoading ? <p role="status">{t('article.summarizing')}</p> : null}
               {summary.result ? <p lang="ru" role="status">{summary.result.summary}</p> : null}
               {summary.status === 'error' ? <div role="alert">
-                <p>{t(summary.error instanceof BffHttpError && summary.error.status === 503
+                <p>{t(getErrorStatus(summary.error) === 503
                   ? 'article.summaryUnavailable' : 'article.summaryError')}</p>
                 <button type="button" onClick={summary.retry}>{t('article.retry')}</button>
               </div> : null}

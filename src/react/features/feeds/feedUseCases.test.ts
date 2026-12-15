@@ -139,6 +139,18 @@ describe('feed use cases', () => {
     });
   });
 
+  it('keeps the cached item available when the server rejects deletion', async () => {
+    const ports = createPorts();
+    ports.cachePort.removeItem = vi.fn();
+    vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [currentItem], cursor: 'next' });
+    vi.mocked(ports.commandPort.deleteFeedItemById).mockRejectedValue(new Error('offline'));
+    const feeds = createFeedUseCases(ports);
+    await feeds.loadFeedItems(user);
+    await expect(feeds.deleteFeedItem(currentItem.id, user)).rejects.toThrow('offline');
+    expect(ports.cachePort.removeItem).not.toHaveBeenCalled();
+    await expect(feeds.loadFeedItems(user)).resolves.toEqual([currentItem]);
+  });
+
   it('removes a locally deleted item without discarding the change cursor', async () => {
     const ports = createPorts();
     vi.mocked(ports.cachePort.read).mockResolvedValue({
@@ -147,7 +159,7 @@ describe('feed use cases', () => {
     const useCases = createFeedUseCases(ports);
     await useCases.loadFeedItems(user);
 
-    useCases.removeFeedItemFromCache(user, currentItem.id);
+    await useCases.deleteFeedItem(currentItem.id, user);
     await vi.waitFor(() => expect(ports.cachePort.write).toHaveBeenLastCalledWith('reader', {
       items: [cachedItem], cursor: 'next',
     }));
@@ -164,7 +176,7 @@ describe('feed use cases', () => {
     const useCases = createFeedUseCases(ports);
     await useCases.loadFeedItems(user);
     vi.mocked(ports.cachePort.write).mockClear();
-    useCases.removeFeedItemFromCache(user, currentItem.id);
+    await useCases.deleteFeedItem(currentItem.id, user);
     await vi.waitFor(() => expect(removeItem).toHaveBeenCalledWith('reader', currentItem.id));
     expect(ports.cachePort.write).not.toHaveBeenCalled();
     await expect(useCases.loadFeedItems(user)).resolves.toEqual([cachedItem]);

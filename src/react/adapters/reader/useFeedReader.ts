@@ -54,7 +54,6 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     isLoading: isFeedLoading,
     isSyncComplete,
     isSnapshotComplete,
-    removeCachedItem,
     retry,
   } = useFeedItems(user);
   const feedPriorities = useMemo(
@@ -116,13 +115,10 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
       attemptedDeletions.current.add(attemptKey);
 
       void feeds.deleteFeedItem(deletion.itemId, user)
-        .then(() => {
-          deletionSucceeded(deletion.itemId, deletion.operationId);
-          removeCachedItem(deletion.itemId);
-        })
+        .then(() => deletionSucceeded(deletion.itemId, deletion.operationId))
         .catch(() => deletionFailed(deletion.itemId, deletion.operationId));
     });
-  }, [deletionFailed, deletionSucceeded, deletions, feeds, removeCachedItem, user]);
+  }, [deletionFailed, deletionSucceeded, deletions, feeds, user]);
 
   const keepItem = useCallback(() => {
     if (!currentItem) return;
