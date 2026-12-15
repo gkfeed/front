@@ -3,14 +3,14 @@
 import { act, cleanup, fireEvent, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { syncFeedItems, getFeedItemChanges } from '../services/feedItems';
+import { snapshot, changes } from '../services/feedItems.test.utils';
 import {
   applyCachedFeedChanges,
   deleteFeedItemsCache,
   readFeedItemsCache,
   writeFeedItemsCache,
 } from '../services/feedItemsCache';
-import { getFeedItems } from '../services/feeds';
-import { getFeedItemChanges } from '../services/feedItems';
 import type { FeedItem } from '../types';
 import { useFeedItems } from './useFeedItems';
 import { useReviewSession } from './useReviewSession';
@@ -18,8 +18,7 @@ import { getReviewStateStorageKey, readReviewState, writeReviewState } from './r
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
 
 vi.mock('../services/feedItemsCache');
-vi.mock('../services/feeds');
-vi.mock('../services/feedItems');
+vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
 
 const USER = { id: 1, name: 'reader' };
 const REVIEW_PRESENTATION = {
@@ -89,8 +88,8 @@ describe('useFeedItems', () => {
   it('uses a fresh cache as an initial snapshot and revalidates in background', async () => {
     vi.mocked(readFeedItemsCache).mockResolvedValue({ items: [DELETED_ITEM, CURRENT_ITEM] });
     let finishRevalidation!: (items: FeedItem[]) => void;
-    vi.mocked(getFeedItems).mockImplementation(() => new Promise<FeedItem[]>((resolve) => {
-      finishRevalidation = resolve;
+    vi.mocked(syncFeedItems).mockImplementation(() => new Promise((resolve) => {
+      finishRevalidation = (items) => resolve(snapshot(items));
     }));
 
     const { result } = renderHook(() => useFeedItems(USER));
@@ -98,23 +97,23 @@ describe('useFeedItems', () => {
     await waitFor(() => expect(result.current.loadedItems).toEqual([DELETED_ITEM, CURRENT_ITEM]));
     expect(readFeedItemsCache).toHaveBeenCalledWith('reader');
     expect(result.current.isSyncComplete).toBe(false);
-    expect(getFeedItems).toHaveBeenCalledOnce();
+    expect(syncFeedItems).toHaveBeenCalledOnce();
     await act(async () => finishRevalidation([CURRENT_ITEM]));
     await waitFor(() => expect(result.current.isSyncComplete).toBe(true));
     expect(result.current.loadedItems).toEqual([CURRENT_ITEM]);
-    expect(writeFeedItemsCache).not.toHaveBeenCalled();
+    expect(writeFeedItemsCache).toHaveBeenCalledWith(USER.name, snapshot([CURRENT_ITEM]));
   });
 
   it('revalidates when the window regains focus', async () => {
     vi.mocked(readFeedItemsCache).mockResolvedValue(undefined);
-    vi.mocked(getFeedItems).mockResolvedValue([CURRENT_ITEM]);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([CURRENT_ITEM]));
 
     const { result } = renderHook(() => useFeedItems(USER));
     await waitFor(() => expect(result.current.isSyncComplete).toBe(true));
     const initialItems = result.current.loadedItems;
 
     await act(async () => fireEvent.focus(window));
-    expect(getFeedItems).toHaveBeenCalledTimes(2);
+    expect(getFeedItemChanges).toHaveBeenCalledTimes(2);
     expect(result.current.loadedItems).toBe(initialItems);
   });
 
@@ -126,7 +125,7 @@ describe('useFeedItems', () => {
     });
     vi.mocked(readFeedItemsCache).mockResolvedValue({ items: [CURRENT_ITEM] });
     let finishLoad!: (items: FeedItem[]) => void;
-    vi.mocked(getFeedItems).mockImplementation(() => new Promise((resolve) => { finishLoad = resolve; }));
+    vi.mocked(syncFeedItems).mockImplementation(() => new Promise((resolve) => { finishLoad = (items) => resolve(snapshot(items)); }));
     const { result } = renderHook(() => {
       const loaded = useFeedItems(USER);
       return useReviewSession({
@@ -148,16 +147,16 @@ describe('useFeedItems', () => {
   it('checks for changes every minute while the tab is visible', async () => {
     const interval = vi.spyOn(window, 'setInterval');
     vi.mocked(readFeedItemsCache).mockResolvedValue(undefined);
-    vi.mocked(getFeedItems).mockResolvedValue([CURRENT_ITEM]);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([CURRENT_ITEM]));
 
     const { result } = renderHook(() => useFeedItems(USER));
     await waitFor(() => expect(result.current.isSyncComplete).toBe(true));
-    expect(getFeedItems).toHaveBeenCalledOnce();
+    expect(syncFeedItems).toHaveBeenCalledOnce();
     expect(interval).toHaveBeenCalledWith(expect.any(Function), 60_000);
     const poll = interval.mock.calls.find(([, delay]) => delay === 60_000)?.[0];
 
     await act(async () => (poll as (() => void) | undefined)?.());
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getFeedItemChanges).toHaveBeenCalledTimes(2));
   });
 
   it('starts with 10 items and publishes each accumulated cursor page', async () => {
@@ -165,21 +164,20 @@ describe('useFeedItems', () => {
     let finishLoad: ((items: FeedItem[]) => void) | undefined;
     const secondPageItem = { ...DELETED_ITEM, id: 8, title: 'Older item' };
     vi.mocked(readFeedItemsCache).mockResolvedValue(undefined);
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => (
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => (
       new Promise((resolve) => {
         publishProgress = onProgress;
-        finishLoad = resolve;
+        finishLoad = (items) => resolve(snapshot(items));
       })
     ));
 
     const { result } = renderHook(() => useFeedItems(USER));
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     expect(result.current.loadedItems).toBeUndefined();
     expect(result.current.isSyncComplete).toBe(false);
-    expect(getFeedItems).toHaveBeenCalledWith(
+    expect(syncFeedItems).toHaveBeenCalledWith(
       USER,
-      undefined,
       expect.any(AbortSignal),
       expect.any(Function),
       10,
@@ -200,7 +198,7 @@ describe('useFeedItems', () => {
     let publishProgress: ((items: FeedItem[]) => boolean | void) | undefined;
     let failLoad: ((error: Error) => void) | undefined;
     vi.mocked(readFeedItemsCache).mockResolvedValue(undefined);
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => (
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => (
       new Promise((_resolve, reject) => {
         publishProgress = onProgress;
         failLoad = reject;
@@ -208,7 +206,7 @@ describe('useFeedItems', () => {
     ));
 
     const { result } = renderHook(() => useFeedItems(USER));
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
 
     act(() => publishProgress?.([CURRENT_ITEM]));
     await act(async () => failLoad?.(new Error('Later page failed')));
@@ -220,11 +218,11 @@ describe('useFeedItems', () => {
     expect(result.current.isLoading).toBe(false);
   });
 
-  it('bypasses the cache only after an explicit retry', async () => {
+  it('retries from the in-memory cursor without reading stale disk data again', async () => {
     vi.mocked(readFeedItemsCache).mockResolvedValue({ items: [DELETED_ITEM] });
     let finishInitialLoad!: (items: FeedItem[]) => void;
-    vi.mocked(getFeedItems).mockImplementation(() => new Promise<FeedItem[]>((resolve) => {
-      finishInitialLoad = resolve;
+    vi.mocked(syncFeedItems).mockImplementation(() => new Promise((resolve) => {
+      finishInitialLoad = (items) => resolve(snapshot(items));
     }));
     const { result } = renderHook(() => useFeedItems(USER));
     await waitFor(() => expect(result.current.loadedItems).toEqual([DELETED_ITEM]));
@@ -233,24 +231,24 @@ describe('useFeedItems', () => {
     await waitFor(() => expect(result.current.isSyncComplete).toBe(true));
     expect(result.current.loadedItems).toEqual([CURRENT_ITEM]);
     expect(readFeedItemsCache).toHaveBeenCalledOnce();
-    expect(getFeedItems).toHaveBeenCalledOnce();
+    expect(syncFeedItems).toHaveBeenCalledOnce();
 
-    vi.mocked(getFeedItems).mockResolvedValue([DELETED_ITEM]);
+    vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes([DELETED_ITEM], [CURRENT_ITEM.id]));
     act(result.current.retry);
 
     await waitFor(() => expect(result.current.loadedItems).toEqual([DELETED_ITEM]));
-    expect(readFeedItemsCache).toHaveBeenCalledTimes(2);
-    expect(getFeedItems).toHaveBeenCalledTimes(2);
+    expect(readFeedItemsCache).toHaveBeenCalledOnce();
+    expect(getFeedItemChanges).toHaveBeenCalledTimes(2);
   });
 
   it('invalidates the current user cache and prevents an in-flight stale write', async () => {
     let finishLoad: ((items: FeedItem[]) => void) | undefined;
     vi.mocked(readFeedItemsCache).mockResolvedValue(undefined);
-    vi.mocked(getFeedItems).mockImplementation(() => new Promise((resolve) => {
-      finishLoad = resolve;
+    vi.mocked(syncFeedItems).mockImplementation(() => new Promise((resolve) => {
+      finishLoad = (items) => resolve(snapshot(items));
     }));
     const { result } = renderHook(() => useFeedItems(USER));
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
 
     act(result.current.invalidateCache);
     await act(async () => finishLoad?.([CURRENT_ITEM]));
