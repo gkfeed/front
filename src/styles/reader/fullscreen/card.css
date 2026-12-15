@@ -24,7 +24,10 @@
   }
 
   /* Match summaries have no media to fill the flexible card row. */
-  .reader__item--fullscreen.reader__item--card-flow:has(> .reader-card--liveball) {
+  .reader__item--fullscreen.reader__item--card-flow:has(
+    > .reader-card--liveball,
+    > .reader-card > .reader-card__hltv-live-card
+  ) {
     height: fit-content;
     grid-template-rows: auto;
   }
