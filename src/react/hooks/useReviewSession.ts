@@ -78,7 +78,12 @@ export function useReviewSession({
     dispatch({ type: 'persistenceCompleted', progress: session.progressToPersist });
   }, [session.presentation.itemOrder, session.progressToPersist, storageKey]);
 
-  const activeReviewIds = useMemo(() => getActiveReviewIds(session), [session]);
+  // Persistence and deletion acknowledgements should not restart prefetches.
+  const { currentItem, progress, visibleItemIds } = session;
+  const activeReviewIds = useMemo(
+    () => getActiveReviewIds({ currentItem, progress, visibleItemIds }),
+    [currentItem, progress, visibleItemIds],
+  );
 
   const keepFeed = useCallback((id: number, feedId: number) => dispatch({ type: 'keepFeed', id, feedId }), []);
   const deleteItem = useCallback((id: number, title: string, quick: boolean) => {

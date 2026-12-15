@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
-import { mockItemSnapshot } from './mockReader';
+import { mockItemSnapshot, mockNoItemChanges } from './mockReader';
 
 for (const type of ['rezka', 'rezka:collection']) {
   test(`${type} Keep preserves the selected episode across rounds and reloads`, async ({ page }) => {
@@ -37,3 +37,34 @@ for (const type of ['rezka', 'rezka:collection']) {
     await expect(page.getByRole('heading', { name: 'New episode' })).toBeVisible();
   });
 }
+
+test('quick Delete advances without waiting for a later page or the delete response', async ({ page }) => {
+  const item = (id: number, feedId: number) => ({
+    id, feed_id: feedId, title: `Story ${id}`, link: `https://example.com/${id}`, text: '',
+  });
+  let release!: () => void;
+  const nextPage = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/items/*', async (route) => {
+    await nextPage;
+    await route.fulfill({ json: {} });
+  });
+  await page.route('**/api/v2/items/sync?**', async (route) => {
+    const later = new URL(route.request().url()).searchParams.has('cursor');
+    if (later) await nextPage;
+    await route.fulfill({ json: {
+      items: later ? [item(10, 1)] : [item(30, 1), item(20, 2)],
+      next_cursor: later ? '' : 'next', has_more: !later, sync_cursor: 'sync',
+    } });
+  });
+  await mockNoItemChanges(page);
+  await mockSession(page);
+  await page.goto('/reader');
+  await expect(page.getByRole('heading', { name: 'Story 30' })).toBeVisible();
+  await page.keyboard.press('d');
+  await expect(page.getByRole('heading', { name: 'Story 20' })).toBeVisible();
+  release();
+  await expect(page.getByText('2 remaining', { exact: true })).toBeVisible();
+  await page.keyboard.press('d');
+  await expect(page.getByRole('heading', { name: 'Story 10' })).toBeVisible();
+});

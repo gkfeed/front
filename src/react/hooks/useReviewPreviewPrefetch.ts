@@ -14,7 +14,8 @@ import type { FeedItem } from '../types';
 import { usePluginPreferences } from '../state/usePluginPreferences';
 
 export const REVIEW_PREVIEW_PREFETCH_COUNT = 10;
-const PREFETCH_DELAY_MS = 10;
+// Yield to the visible card, then start warming the next cards on the next task.
+const PREFETCH_DELAY_MS = 0;
 
 export function useReviewPreviewPrefetch({
   enabled,
@@ -59,11 +60,29 @@ export function useReviewPreviewPrefetch({
     return video;
   }, [current, storyPrefetches]);
   const nextItems = useMemo(() => {
-    if (!enabled) return [];
-    return activeReviewIds.slice(1, REVIEW_PREVIEW_PREFETCH_COUNT + 1).flatMap((id) => (
-      itemsById.get(id) ?? []
-    ));
-  }, [activeReviewIds, enabled, itemsById]);
+    if (!enabled || activeReviewIds.length < 2) return [];
+    if (!current) {
+      return activeReviewIds.slice(1, REVIEW_PREVIEW_PREFETCH_COUNT + 1).flatMap((id) => itemsById.get(id) ?? []);
+    }
+
+    // Match selectAfterDelete: search the ranked, visible items in this round
+    // before applying the prefetch budget. Warm both paths for rapid decisions.
+    const active = new Set(activeReviewIds);
+    const same: FeedItem[] = [];
+    const other: FeedItem[] = [];
+    for (const item of items) {
+      if (item.id === current.id || !active.has(item.id)) continue;
+      const candidates = item.feedId === current.feedId ? same : other;
+      if (candidates.length < REVIEW_PREVIEW_PREFETCH_COUNT) candidates.push(item);
+      if (Math.min(same.length, other.length) >= REVIEW_PREVIEW_PREFETCH_COUNT / 2) break;
+    }
+    const upcoming: FeedItem[] = [];
+    for (let i = 0; i < Math.max(same.length, other.length); i++) {
+      if (same[i]) upcoming.push(same[i]);
+      if (other[i]) upcoming.push(other[i]);
+    }
+    return upcoming.slice(0, REVIEW_PREVIEW_PREFETCH_COUNT);
+  }, [activeReviewIds, current, enabled, items, itemsById]);
   const nextTikToks = useMemo(() => playbackMode === 'preview' ? nextItems
     .filter((item) => getFeedItemProvider(item, disabledPlugins) === 'tiktok'
       && (nsfwMode === 'show' || !isNsfwLink(item.link))).slice(0, 2) : [],

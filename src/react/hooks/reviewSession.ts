@@ -226,15 +226,17 @@ function finishSync(state: ReviewSessionState, progress: ReviewProgress): Review
   return { ...updateProgress(state, ordered), reorderRestoredProgress: false };
 }
 
-export function getActiveReviewIds(state: ReviewSessionState): number[] {
+type ReviewQueue = Pick<ReviewSessionState, 'progress' | 'visibleItemIds' | 'currentItem'>;
+
+export function getActiveReviewIds(state: ReviewQueue): number[] {
   const queuedIds = getQueuedReviewIds(state);
   const currentId = state.currentItem?.id;
-  return currentId === undefined
+  return currentId === undefined || queuedIds[0] === currentId
     ? queuedIds
     : [currentId, ...queuedIds.filter((id) => id !== currentId)];
 }
 
-function getQueuedReviewIds(state: ReviewSessionState): number[] {
+function getQueuedReviewIds(state: ReviewQueue): number[] {
   const pendingIds = state.progress.pendingIds.filter((id) => state.visibleItemIds.has(id));
   if (pendingIds.length > 0) return pendingIds;
   return state.progress.revisitIds.filter((id) => state.visibleItemIds.has(id));
@@ -348,11 +350,16 @@ function reduceDelete(state: ReviewSessionState, id: number, title: string): Rev
     attempt: 1,
     status: 'pending',
   };
-  const deletions = [...state.deletions, deletion];
+  // Projection ranks the full snapshot before excluding deletions. Removing
+  // one card preserves that order without sorting the feed on every click.
+  const visibleItemIds = new Set(state.visibleItemIds);
+  visibleItemIds.delete(id);
   return {
     ...updateProgress(state, removeItem(state.progress, id)),
-    ...projectSnapshot(state.snapshot, state.presentation, deletions),
-    deletions,
+    items: state.items?.filter((item) => item.id !== id),
+    reviewableIds: removeId(state.reviewableIds, id),
+    visibleItemIds,
+    deletions: [...state.deletions, deletion],
     nextDeletionOperationId: state.nextDeletionOperationId + 1,
   };
 }

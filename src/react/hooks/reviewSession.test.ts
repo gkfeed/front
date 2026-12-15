@@ -18,6 +18,15 @@ const presentation: ReviewPresentation = {
 };
 
 describe('review session', () => {
+  it('finds a same-source card beyond 3,000 intervening cards on quick Delete', () => {
+    const items = [item(4000), ...Array.from({ length: 3000 }, (_, i) => item(3999 - i)),
+      { ...item(1), feedId: 4000 }];
+    const state = reviewSessionReducer(startSession(null), { type: 'snapshotChanged', items, isComplete: true });
+    const next = reviewSessionReducer(state, { type: 'delete', id: 4000, title: 'First', quick: true });
+    expect(next.currentItem?.id).toBe(1);
+    expect(getActiveReviewIds(next)).toHaveLength(3001);
+  });
+
   it('promotes urgent items in a saved 3,000-item queue while preserving the current card and kept decisions', () => {
     const ordinaryIds = Array.from({ length: 3000 }, (_, index) => 4000 - index);
     let state = reviewSessionReducer(createReviewSessionState({

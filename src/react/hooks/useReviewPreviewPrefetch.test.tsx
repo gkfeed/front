@@ -126,12 +126,11 @@ describe('useReviewPreviewPrefetch', () => {
       .map((result) => result.value as HTMLElement)
       .filter((element) => element.tagName === 'VIDEO') as HTMLVideoElement[];
     await waitFor(() => expect(videos()).toHaveLength(2));
-    expect(videos().map((video) => video.src)).toEqual([items[1]!.link, items[2]!.link]);
+    expect(videos().map((video) => video.src)).toEqual([items[1]!.link, items[899]!.link]);
     rerender({ activeReviewIds: [1, 2, 900, ...ids.filter((id) => id > 2 && id !== 900)] });
-    await waitFor(() => expect(videos()).toHaveLength(3));
-    expect(videos()[0]!.src).toBe(items[1]!.link);
-    expect(videos()[1]!.hasAttribute('src')).toBe(false);
-    expect(videos()[2]!.src).toBe(items[899]!.link);
+    await new Promise((resolve) => window.setTimeout(resolve, 10));
+    expect(videos()).toHaveLength(2);
+    expect(videos()[1]!.src).toBe(items[899]!.link);
   });
 
   it('releases buffered stories when the Instagram plugin is disabled', async () => {
@@ -181,6 +180,23 @@ describe('useReviewPreviewPrefetch', () => {
     expect(result.current.takeStoryVideo?.(items[2]!.link)).toBe(later);
     unmount();
     expect(later?.src).toBe(items[2]!.link);
+  });
+
+  it('warms distant same-source cards and the priority alternative before a quick delete', async () => {
+    const load = vi.fn(() => new Promise<typeof EMPTY_REMOTE_PREVIEW>(() => undefined));
+    const items = Array.from({ length: 3000 }, (_, i) => createItem(i + 1));
+    for (const index of [1, 2500, 2999]) items[index]!.feedId = 1;
+    const ids = items.map(({ id }) => id).filter((id) => id !== 2);
+    const { result, rerender } = renderHook(({ activeReviewIds }) => useReviewPreviewPrefetch({
+      enabled: true, items, activeReviewIds,
+    }), { initialProps: { activeReviewIds: ids }, wrapper: createWrapper(load) });
+
+    expect(result.current.nextItems.slice(0, 4).map(({ id }) => id)).toEqual([2501, 3, 3000, 4]);
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(REVIEW_PREVIEW_PREFETCH_COUNT));
+    expect(load).toHaveBeenNthCalledWith(1, items[2500]!.link, 'open-graph', expect.any(AbortSignal), 1);
+    expect(load).toHaveBeenNthCalledWith(2, items[2]!.link, 'open-graph', expect.any(AbortSignal), 2);
+    rerender({ activeReviewIds: [2501, ...ids.filter((id) => id !== 1 && id !== 2501)] });
+    expect(result.current.nextItems[0]?.id).toBe(3000);
   });
 
   it('prefetches only the next few remote previews in queue order', async () => {
