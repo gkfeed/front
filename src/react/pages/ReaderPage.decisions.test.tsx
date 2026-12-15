@@ -4,15 +4,18 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { syncFeedItems } from '../services/feedItems';
+import { snapshot } from '../services/feedItems.test.utils';
 import { classifyRecommendationEvent } from '../../../shared/recommendationScoring';
 import { enqueueRecommendationEvent } from '../telemetry/recommendationQueue';
 import { getFeedDecisionsStorageKey } from '../state/useFeedDecisions';
-import { deleteFeedItemById, getAllFeeds, getFeedItems } from '../services/feeds';
+import { deleteFeedItemById, getAllFeeds } from '../services/feeds';
 import { stubLocalStorage } from '../testUtils';
 import { READER_ITEMS as ITEMS, resetReaderPageTest } from './ReaderPage.test.utils';
 import { ReaderPage } from './ReaderPage';
 
 vi.mock('../services/feeds');
+vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
 vi.mock('../telemetry/recommendationQueue', () => ({
   enqueueRecommendationEvent: vi.fn(), startRecommendationDelivery: vi.fn(),
 }));
@@ -37,11 +40,11 @@ describe('ReaderPage decisions', () => {
       { id: 5, title: 'Series', type, url: 'https://hdrezka.me/series/story.html' },
       { id: 6, title: 'Other series', type: 'rezka', url: 'https://hdrezka.me/series/other.html' },
     ]);
-    vi.mocked(getFeedItems).mockResolvedValue([
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       { id: 14, feedId: 5, link: 'https://hdrezka.me/series/story.html?episode=1', title: 'Episode one', text: '' },
       { id: 13, feedId: 5, link: 'https://hdrezka.me/series/story.html?episode=2', title: 'Episode two', text: '' },
       { id: 12, feedId: 6, link: 'https://example.com/other', title: 'Other series', text: '' },
-    ]);
+    ]));
     renderReaderPage();
 
     expect(await screen.findByText('Episode one')).toBeTruthy();
@@ -62,7 +65,7 @@ describe('ReaderPage decisions', () => {
   });
 
   it('waits for feed types before allowing Keep and retries a failed type lookup', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     vi.mocked(getAllFeeds).mockRejectedValueOnce(new Error('Unable to load feed types')).mockResolvedValueOnce([]);
     renderReaderPage();
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -79,7 +82,7 @@ describe('ReaderPage decisions', () => {
     const storage = stubLocalStorage();
     const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
     vi.mocked(deleteFeedItemById).mockResolvedValue();
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     render(
       <MemoryRouter initialEntries={['/reader']}>
         <ReaderPage />

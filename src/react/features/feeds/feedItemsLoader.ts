@@ -71,7 +71,6 @@ export function createFeedItemsLoader(
     async function fullSync(retryInvalidCursor: boolean): Promise<FeedItem[]> {
       const initial = await feedPort.syncFeedItems(user, signal, onProgress, INITIAL_PAGE_SIZE);
       signal?.throwIfAborted();
-      if (!initial.cursor) return initial.items;
       await commitSnapshot(initial);
       try {
         return (await drainChanges(initial)).items;

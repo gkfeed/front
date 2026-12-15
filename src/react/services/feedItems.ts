@@ -7,7 +7,6 @@ const ITEMS_PAGE_SIZE = 100;
 const ITEMS_REQUEST_TIMEOUT_MS = 100_000;
 
 export type FeedItemsProgress = (items: FeedItem[]) => boolean | void;
-export type FeedItemsResult = FeedItem[] & { syncCursor?: string };
 
 export async function syncFeedItems(
   user: SessionUser | null,
@@ -65,16 +64,15 @@ export async function getFeedItemChanges(
   return parseItemChangesPage(response);
 }
 
-// Live views still request a bounded snapshot. The Reader uses the cursor as well.
+// Live can stop scanning early. Its partial results never carry a sync cursor.
 export async function getFeedItems(
   user: SessionUser | null,
   limit?: number,
   signal?: AbortSignal,
   onProgress?: FeedItemsProgress,
   initialPageSize = ITEMS_PAGE_SIZE,
-): Promise<FeedItemsResult> {
+): Promise<FeedItem[]> {
   if (limit !== undefined && (!Number.isSafeInteger(limit) || limit <= 0)) return [];
   const snapshot = await syncFeedItems(user, signal, onProgress, initialPageSize, limit);
-  Object.defineProperty(snapshot.items, 'syncCursor', { value: snapshot.cursor });
   return snapshot.items;
 }

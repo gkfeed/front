@@ -6,9 +6,8 @@ import {
   deleteFeedItemById,
   getAllFeeds,
   getFeedById,
-  getFeedItems,
 } from '../services/feeds';
-import { getFeedItemChanges } from '../services/feedItems';
+import { getFeedItemChanges, syncFeedItems } from '../services/feedItems';
 import * as auth from '../services/auth';
 import { loadRemotePreview as loadRemotePreviewRequest, reprioritizeRemotePreview, getCachedRemotePreview } from '../services/remotePreview';
 import { getOpenGraphPreview } from '../services/openGraph';
@@ -57,10 +56,7 @@ export function createFeatureComposition() {
         getFeedById,
       },
       itemsPort: {
-        syncFeedItems: async (user, signal, onProgress, initialPageSize) => {
-          const items = await getFeedItems(user, undefined, signal, onProgress, initialPageSize);
-          return { items, cursor: items.syncCursor ?? '' };
-        },
+        syncFeedItems,
         getFeedItemChanges,
       },
       commandPort: {
