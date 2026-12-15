@@ -60,3 +60,10 @@ export function getMatreshkaVideoId(url: URL): string | null {
 export function getSasflixPublicationId(url: URL): string | null {
   return getSasflixPublicationIdFromUrl(url);
 }
+
+export function isTelegramPost(link: string): boolean {
+  const url = parseUrl(link);
+  return !!url && (url.protocol === 'https:' || url.protocol === 'http:')
+    && url.hostname === 't.me' && !url.username && !url.password && !url.port
+    && /^\/[a-z0-9_]+\/\d+\/?$/i.test(url.pathname);
+}

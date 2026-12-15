@@ -12,11 +12,11 @@ Automatic scores use a smoothed keep rate: `(weightedKeeps + 2) / (weightedRevie
 
 Keeping an item from a feed whose exact type is `rezka` keeps all items in that feed for the current review session, including episodes arriving during synchronization or after a reload. Only the selected episode returns in the revisit round. Another episode never replaces it if it disappears. Reset clears the grouped keep. `rezka:collection` and other feed types retain per-item Keep behavior. Grouped Keep contributes only the user's explicit decision to automatic prioritization, rather than recording inferred decisions for unseen episodes. Reader loads feed types before enabling review actions and offers retry if this lookup fails.
 - **Article reader:** supported article links open in a focused in-app reading dialog with parsed headings, text, lists, quotes, and images. Users can return to the feed or open the original page; unsupported links open the original directly.
-- **Live:** the Live page checks configured Twitch sources, lists channels that are currently online, and lets the user select and play a stream. Empty and failed checks can be retried.
+- **Live:** the Live page checks enabled Twitch, HLTV and OneFootball providers for active streams and matches. Users can select and play a Twitch stream. Empty and failed checks can be retried.
 - **Settings:** users can choose the Reader view and item order, show, blur, or hide supported NSFW sources, include or exclude TikTok items, and select system, light, dark, or Catppuccin themes. Reader-specific choices appear while using Reader.
 - **Provider previews:** feed cards show available images, video, embeds, and rich provider data. There are tailored experiences for YouTube, TikTok, Twitch, Instagram, VK, Spotify, Matreshka, Sasflix, HLTV, OneFootball, Liquipedia, Reddit, and ordinary web links, with a usable text or original-link fallback when a preview is unavailable.
 
-The user-facing routes are `/`, `/create`, `/feed/:id`, `/reader`, `/live`, and `/login`.
+The user-facing routes are `/`, `/create`, `/feed/:id`, `/reader`, `/live`, `/scores`, `/settings`, and `/login`.
 
 ## Product principles
 

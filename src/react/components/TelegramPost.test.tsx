@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { TelegramPost, isTelegramPost } from './TelegramPost';
+import { TelegramPost } from './TelegramPost';
+import { isTelegramPost } from '../domain/feedItemUrls';
 
 afterEach(cleanup);
 it('recognizes Telegram posts and excludes channel roots and lookalike hosts', () => {

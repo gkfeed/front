@@ -1,7 +1,7 @@
 import { memo, useEffect, useState } from 'react';
 import { readerDiagnostic } from '../services/readerDiagnostics';
 import { parseLiveballMatch } from '../domain/liveballMatch';
-import { isTelegramPost } from './TelegramPost';
+import { isTelegramPost } from '../domain/feedItemUrls';
 import { useTranslation } from 'react-i18next';
 import { FeedItemCardContent } from './FeedItemCardContent';
 import { useFeedItemCardModel } from './useFeedItemCardModel';

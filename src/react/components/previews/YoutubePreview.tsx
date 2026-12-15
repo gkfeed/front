@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { formatYoutubeTimecode } from '../../services/youtubeTimecodes';
+import { formatYoutubeTimecode } from '../../domain/youtubePreview';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { useYoutubePreviewSession } from './useYoutubePreviewSession';
