@@ -834,6 +834,13 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await next.click();
     await expect(image).toHaveAttribute('src', 'https://example.com/second.svg');
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
+    await expect(page.locator('main')).toHaveAttribute('data-reader-fullscreen', 'true');
+    const fullscreenImageBox = (await image.boundingBox())!;
+    const fullscreenPreviousBox = (await previous.boundingBox())!;
+    const fullscreenNextBox = (await next.boundingBox())!;
+    expect(fullscreenPreviousBox.x).toBeGreaterThan(fullscreenImageBox.x);
+    expect(fullscreenNextBox.x + fullscreenNextBox.width)
+      .toBeLessThan(fullscreenImageBox.x + fullscreenImageBox.width);
     await next.click();
     await expect(image).toHaveAttribute('src', 'https://example.com/third.svg');
     await expect(carousel.getByText('3 / 3')).toBeVisible();
