@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LiveCandidate, LiveEvent, LiveProviderRuntime } from '../../domain/liveEvents';
-import { scheduleProviderCandidates } from './useLivePageModel';
+import { needsFullScan, reconcileCatalog, scheduleProviderCandidates } from './liveCatalog';
 
 const provider: LiveProviderRuntime = {
   id: 'test',
@@ -56,3 +56,26 @@ function candidate(index: number): LiveCandidate {
     item: { id: index, feedId: 1, link: `https://example.com/${index}`, title: String(index), text: '' },
   };
 }
+
+describe('catalog reconciliation', () => {
+  const previous = {
+    candidates: [candidate(5)], newestItemId: 5, providerIds: ['test'], lastReconciledAt: 1_000,
+  };
+
+  it('clears the previous boundary on an empty full scan', () => {
+    const now = 1_000 + 86_400_000;
+    expect(needsFullScan(previous, [provider], now)).toBe(true);
+    expect(reconcileCatalog([], [provider], new Set([1]), undefined, now)).toEqual({
+      candidates: [], newestItemId: null, providerIds: ['test'], lastReconciledAt: now,
+    });
+  });
+
+  it('offsets older candidates only by the items before the existing boundary', () => {
+    const now = 2_000;
+    expect(needsFullScan(previous, [provider], now)).toBe(false);
+    const items = [candidate(6).item, candidate(5).item];
+    expect(reconcileCatalog(items, [provider], new Set([1]), previous, now)).toEqual({
+      ...previous, newestItemId: 6, candidates: [{ ...candidate(5), feedOrder: 6 }],
+    });
+  });
+});
