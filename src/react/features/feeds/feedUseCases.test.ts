@@ -54,8 +54,24 @@ describe('feed use cases', () => {
     await expect(useCases.loadFeedItems(user, { onCached, onProgress }))
       .resolves.toEqual([currentItem]);
     expect(onCached).toHaveBeenCalledWith([cachedItem]);
-    expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledWith(user, undefined, onProgress, 10);
+    expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledWith(user, undefined, expect.any(Function), 10);
     expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(user, 'sync', undefined);
+  });
+
+  it('publishes buffered records when a later initial page fails', async () => {
+    const ports = createPorts();
+    const first = Array.from({ length: 10 }, (_, id) => ({ ...cachedItem, id: id + 10 }));
+    const buffer = [...first];
+    vi.mocked(ports.itemsPort.syncFeedItems).mockImplementation(async (_, __, progress) => {
+      progress?.(buffer);
+      buffer.push(currentItem);
+      progress?.(buffer);
+      throw new Error('page failed');
+    });
+    const onProgress = vi.fn();
+    await expect(createFeedUseCases(ports).loadFeedItems(user, { onProgress })).rejects.toThrow('page failed');
+    expect(onProgress.mock.calls).toEqual([[first], [buffer]]);
+    expect(ports.cachePort.write).not.toHaveBeenCalled();
   });
 
   it('publishes each committed change snapshot before a later page fails', async () => {
