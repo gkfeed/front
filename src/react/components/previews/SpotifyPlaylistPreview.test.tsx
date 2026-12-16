@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -48,7 +48,7 @@ describe('SpotifyPlaylistPreview', () => {
     const play = vi.fn();
     const destroy = vi.fn();
     const createController = vi.fn<SpotifyIframeApi['createController']>((_element, _options, callback) => {
-      callback({ play, destroy });
+      callback({ play, destroy, addListener: vi.fn() });
     });
     mockedLoadSpotifyIframeApi.mockResolvedValue({ createController });
 
@@ -66,6 +66,69 @@ describe('SpotifyPlaylistPreview', () => {
       expect.any(Function),
     );
     expect(screen.getByTitle('Spotify player: Example track').hasAttribute('hidden')).toBe(true);
+  });
+
+  it('targets the playing song and clears the previous song when playback changes', async () => {
+    const listeners = new Map<string, (event: { data: { playingURI: string } }) => void>();
+    mockedLoadSpotifyIframeApi.mockResolvedValue({
+      createController: (_, __, callback) => callback({
+        play: vi.fn(),
+        destroy: vi.fn(),
+        addListener: (event, listener) => listeners.set(event, listener),
+      }),
+    });
+    render(<SpotifyPlaylistPreview
+      {...props}
+      embedUrl="https://open.spotify.com/embed/album/5n9oHQlYB2XRQZqFrJILxx"
+      spotifyUrl="https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx"
+      embedHeight={352}
+    />);
+    fireEvent.click(screen.getByRole('button'));
+    await waitFor(() => expect(listeners.has('playback_started')).toBe(true));
+    expect(screen.queryByRole('link')).toBeNull();
+
+    function play(event: string, playingURI: string) {
+      act(() => listeners.get(event)!({ data: { playingURI } }));
+    }
+    play('playback_started', 'spotify:track:11dFghVXANMlKmJXsNCbNl');
+    expect(screen.getByRole('link').getAttribute('href')).toBe(props.spotifyUrl);
+    play('playback_update', 'spotify:track:7a3LWj5xSFhFRYmztS8wgK');
+    expect(screen.getByRole('link').getAttribute('href')).toBe('https://open.spotify.com/track/7a3LWj5xSFhFRYmztS8wgK');
+    play('playback_started', 'spotify:album:5n9oHQlYB2XRQZqFrJILxx');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('opens a single as a track with actions even when the controller is unavailable', async () => {
+    mockedLoadSpotifyIframeApi.mockRejectedValue(new Error('blocked'));
+    render(<SpotifyPlaylistPreview
+      {...props}
+      embedUrl="https://open.spotify.com/embed/album/5n9oHQlYB2XRQZqFrJILxx"
+      spotifyUrl="https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx"
+      embedHeight={352}
+      trackIds={['11dFghVXANMlKmJXsNCbNl']}
+    />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByTitle('Spotify player: Example track').getAttribute('src')).toBe(props.embedUrl);
+    expect(screen.getByRole('link').getAttribute('href')).toBe(props.spotifyUrl);
+    fireEvent.click(screen.getByRole('button', { name: /Like track/ }));
+    expect(await screen.findByText(/Liked Songs/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Add to playlist/ }));
+    expect(await screen.findByText(/Open the track in Spotify and choose/)).toBeTruthy();
+  });
+
+  it('lets the listener choose a track if Spotify reports only the album', () => {
+    mockedLoadSpotifyIframeApi.mockRejectedValue(new Error('blocked'));
+    render(<SpotifyPlaylistPreview
+      {...props}
+      embedUrl="https://open.spotify.com/embed/album/5n9oHQlYB2XRQZqFrJILxx"
+      spotifyUrl="https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx"
+      embedHeight={352}
+      trackIds={['4Wg5L3M5gdP9E3yJr9tZZG', '11dFghVXANMlKmJXsNCbNl']}
+    />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.queryByRole('link')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '11dFghVXANMlKmJXsNCbNl' } });
+    expect(screen.getByRole('link').getAttribute('href')).toBe(props.spotifyUrl);
   });
 
   it('keeps the ordinary player on Apple mobile devices', () => {

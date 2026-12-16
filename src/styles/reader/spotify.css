@@ -25,7 +25,8 @@
 
 .reader-card__preview--spotify-player {
   display: block;
-  width: min(100%, 640px);
+  width: min(100%, 960px);
+  height: 352px;
   justify-self: center;
   border: 0;
   border-radius: 0;
@@ -55,6 +56,7 @@
   align-self: center;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: max-content max-content;
+  grid-auto-rows: max-content;
 }
 
 .reader-card--spotify:has(> .reader-card__preview--spotify-player) .reader-card__title {
@@ -81,4 +83,96 @@
 .reader-card__spotify-api-player {
   width: 100%;
   height: 100%;
+}
+
+.reader-card__preview--spotify-player[data-track-size="152"] {
+  height: 152px;
+}
+
+/* Spotify renders tracks at fixed heights. Account for the iframe bleed and zoom. */
+.reader-card__preview--spotify-player[data-track-size="352"] {
+  height: 347px;
+}
+
+@media (min-width: 900px) and (min-height: 740px) {
+  .reader-card__preview--spotify-player {
+    height: clamp(396px, 46dvh, 528px);
+  }
+
+  .reader-card__preview--spotify-player[data-track-size="152"] {
+    height: 185px;
+  }
+
+  .reader-card__preview--spotify-player[data-track-size="352"] {
+    height: 434px;
+  }
+
+  .reader-card__preview--spotify-player iframe {
+    zoom: 1.25;
+  }
+}
+
+.reader-card__spotify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.94rem;
+}
+
+.reader-card__spotify-actions :is(button, select, a) {
+  max-width: 100%;
+  padding: 9px 14px;
+  border-radius: 20px;
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reader-card__spotify-actions :is(button, select) {
+  background: var(--color-card);
+  border: 1px solid var(--color-card-border);
+}
+
+.reader-card__spotify-actions select {
+  max-width: min(100%, 280px);
+}
+
+.reader-card__spotify-actions :is(button, select):hover {
+  background: var(--color-card-hover);
+}
+
+.reader-card__spotify-actions button[aria-pressed="true"] {
+  color: var(--color-page);
+  background: var(--color-ink);
+}
+
+.reader-card__spotify-actions span {
+  width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.reader-card__spotify-actions a,
+.reader-card__spotify-actions span {
+  color: var(--color-ink);
+  background: var(--color-card);
+}
+
+.reader-card__spotify-actions input {
+  width: min(100%, 340px);
+  padding: 9px 14px;
+  border: 1px solid var(--color-card-border);
+  border-radius: 20px;
+  color: var(--color-ink);
+  background: var(--color-card);
+  font: inherit;
+}
+
+.reader-card__spotify-actions :disabled {
+  opacity: 0.6;
+  cursor: default;
 }

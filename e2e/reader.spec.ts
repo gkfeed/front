@@ -406,9 +406,13 @@ test('keeps the Spotify album title close to the fullscreen player without movin
   const previewBox = (await preview.boundingBox())!;
   const titleBox = (await page.getByRole('heading', { name: title }).boundingBox())!;
 
-  expect(previewBox.width).toBeGreaterThanOrEqual(600);
-  expect(previewBox.height).toBe(352);
-  const titleGap = titleBox.y - (previewBox.y + previewBox.height);
+  expect(previewBox.width).toBeGreaterThanOrEqual(900);
+  expect(previewBox.height).toBeGreaterThan(352);
+  await expect(page.getByRole('button', { name: '♡ Like track' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '+ Add to playlist' })).toBeDisabled();
+  const toolbarBox = (await page.locator('.reader-card__spotify-actions').last().boundingBox())!;
+  expect(toolbarBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height);
+  const titleGap = titleBox.y - (toolbarBox.y + toolbarBox.height);
   expect(titleGap).toBeGreaterThanOrEqual(0);
   expect(titleGap).toBeLessThanOrEqual(24);
   expect(await actions.boundingBox()).toEqual(originalActions);
