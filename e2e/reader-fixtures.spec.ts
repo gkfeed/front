@@ -114,8 +114,9 @@ test('plays the prefetched Instagram story after Keep with one no-store media re
   const files = ['/files/fixture-story-current', '/files/fixture-story-next'];
   await page.route('**/__fixtures/story-prefetch.local.json', (route) => route.fulfill({
     json: {
+      // Keep applies to the whole feed, so the next story needs a different feed.
       items: files.map((file, index) => ({
-        id: 2 - index, feed_id: 42, link: `{{origin}}${file}`, title: 'inst: fixture story', text: '',
+        id: 2 - index, feed_id: 42 + index, link: `{{origin}}${file}`, title: 'inst: fixture story', text: '',
       })),
     },
   }));
