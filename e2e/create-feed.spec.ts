@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './mockReader';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
 import { mockSession } from './mockSession';
 
 const url = 'https://instagram.com/Example/?source=shared';
@@ -303,12 +303,17 @@ test('validates and saves a RuTube channel, then displays its video in the Reade
   const sourceCard = page.getByRole('link', { name: `Open feed ${feed.title}` });
   await expect(sourceCard.getByRole('img', { name: 'RuTube feed type' })).toBeVisible();
 
-  await mockItemSnapshot(page, [{ id: 20, feed_id: feed.id, link, title: 'Example video', text: 'Example video<br><br>Video description' }]);
+  await mockItemSnapshot(page, [{
+    id: 20, feed_id: feed.id, link, title: 'Example video',
+    text: 'Example video<br><br>Video description<br>Second line',
+  }]);
   await mockNoItemChanges(page);
-  await mockOpenGraphPreview(page, { url: link });
+  const image = 'https://example.com/rutube-cover.svg';
+  await mockOpenGraphPreview(page, { url: link, image });
+  await mockSolidImage(page, image, 640, 360, 'blue');
   await page.goto('/reader?view=review');
   const videoCard = page.locator('.reader-card');
   await expect(videoCard.getByRole('heading', { name: 'Example video' })).toBeVisible();
-  await expect(videoCard.getByText(/Video description/)).toBeVisible();
-  await expect(videoCard.getByRole('link', { name: 'Open original' })).toHaveAttribute('href', link);
+  await expect(videoCard.getByText('Video description Second line', { exact: true })).toBeVisible();
+  await expect(videoCard.getByRole('link', { name: 'Open Example video' })).toHaveAttribute('href', link);
 });
