@@ -13,6 +13,7 @@ const baseFeed: Feed = {
 describe('getFeedIcon', () => {
   it('matches known feed types and aliases', () => {
     expect(getFeedIcon({ ...baseFeed, type: 'yt' }).label).toBe('YouTube feed type');
+    expect(getFeedIcon({ ...baseFeed, type: 'rutube' }).label).toBe('RuTube feed type');
     expect(getFeedIcon({ ...baseFeed, type: 'twitter' }).label).toBe('X feed type');
     expect(getFeedIcon({ ...baseFeed, type: 'rss-custom' }).label).toBe('RSS feed type');
   });

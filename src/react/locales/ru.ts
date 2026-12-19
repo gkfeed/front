@@ -112,6 +112,7 @@ const ru = {
     url: 'URL',
     titlePlaceholder: 'Обновления продукта',
     validUrl: 'Введите корректный URL ленты.',
+    validRutubeChannelUrl: 'Введите ссылку на публичный канал RuTube.',
     titleRequired: 'Введите название ленты.',
     typeRequired: 'Выберите тип ленты.',
     saving: 'Сохранение источника...',
