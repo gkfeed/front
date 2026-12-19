@@ -70,6 +70,7 @@ export function FeedItemMediaPreview({
       hltvImageScore={facts.hltvImageScore}
       onPreviewError={facts.onPreviewError}
       imagePresentation={facts.provider === 'vk' ? 'vk' : 'standard'}
+      spotifyTrackIds={facts.openGraphPreview?.spotifyTrackIds}
       spotifyReleaseDate={releaseDate && formattedReleaseDate ? {
         dateTime: releaseDate,
         text: formattedReleaseDate,
