@@ -16,8 +16,8 @@ const frontendLayers = [
   'pages',
 ];
 
-// Feature modules contain pure use cases and view models. React adapters own
-// the UI wiring and receive their use cases through the provider.
+// Features coordinate operations through ports. Hooks and adapters connect
+// those operations and individual services to the browser.
 const allowedLayerDependencies = {
   // The application layer is the composition root for use cases and adapters,
   // not a presentation entry point. Keep UI wiring in the page/component
@@ -29,8 +29,8 @@ const allowedLayerDependencies = {
   hooks: ['application', 'domain', 'features', 'hooks', 'services', 'state'],
   adapters: ['adapters', 'domain', 'features', 'hooks', 'services', 'state'],
   features: ['domain', 'features'],
-  components: ['adapters', 'components', 'domain', 'features', 'hooks', 'services', 'state'],
-  pages: ['adapters', 'components', 'domain', 'features', 'hooks', 'pages', 'services', 'state'],
+  components: ['adapters', 'components', 'domain', 'features', 'hooks', 'state'],
+  pages: ['adapters', 'components', 'domain', 'features', 'hooks', 'pages', 'state'],
 };
 
 const boundaryMessages = {
@@ -80,12 +80,12 @@ const boundaryMessages = {
   },
   components: {
     application: 'Components must consume feature view models, not the composition root.',
-    services: 'Move service calls behind an application or feature use case.',
+    services: 'Use a hook or adapter for network requests.',
     pages: 'Components must not depend on pages.',
   },
   pages: {
     application: 'Pages must consume feature view models, not the composition root.',
-    services: 'Move service calls behind an application or feature use case.',
+    services: 'Use a hook or adapter for network requests.',
   },
 };
 
@@ -98,10 +98,18 @@ const restrictLayerImport = (layer, message) => ({
   message,
 });
 
+// Player SDKs, media lifecycles and diagnostics belong to the rendering surface.
+const mediaServices = [
+  'readerDiagnostics', 'sasflixProgress', 'spotifyIframeApi', 'storyVideoPrefetch',
+  'tiktokMediaUrl', 'youtubeIframeApi', 'youtubeProgress',
+];
+
 const layerBoundaryRestrictions = (sourceLayer) => frontendLayers
   .filter((targetLayer) => !allowedLayerDependencies[sourceLayer].includes(targetLayer))
   .map((targetLayer) => restrictLayerImport(
-    targetLayer,
+    sourceLayer === 'components' && targetLayer === 'services'
+      ? `services(?!/(?:${mediaServices.join('|')})$)`
+      : targetLayer,
     boundaryMessages[sourceLayer][targetLayer],
   ));
 

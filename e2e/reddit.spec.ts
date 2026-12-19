@@ -1,9 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockSession } from './mockSession';
+import { mockItemSnapshot, mockNoItemChanges } from './mockReader';
 
 const post = 'https://www.reddit.com/r/omarchy/comments/1wrjlkh/introducing_omaphoto_photo_editor/';
 const title = 'Introducing OmaPhoto | Photo Editor';
 const stream = 'https://v.redd.it/tma4eya482sh1/HLSPlaylist.m3u8';
+
+async function expectFullscreenPostBelowMedia(page: Page, media: Locator) {
+  const [mediaBox, postBox, actionsBox] = await Promise.all([
+    media.boundingBox(),
+    page.locator('.reddit-post').boundingBox(),
+    page.locator('.reader__actions').boundingBox(),
+  ]);
+  const gap = postBox!.y - mediaBox!.y - mediaBox!.height;
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(24);
+  expect(postBox!.y + postBox!.height).toBeLessThanOrEqual(actionsBox!.y);
+  expect(actionsBox!.y + actionsBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+}
 
 const imageCases = [
   {
@@ -30,15 +44,8 @@ for (const width of [390, 1280]) {
       let releaseMetadata!: () => void;
       const metadataReady = new Promise<void>((resolve) => { releaseMetadata = resolve; });
       await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-      await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-        json: {
-          items: [{ id: 1, feed_id: 4, link: imagePost, title: imageTitle, text: `<img src="${staleImage}">` }],
-          next_cursor: '', has_more: false, sync_cursor: 'sync',
-        },
-      }));
-      await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
-        json: { upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false },
-      }));
+      await mockItemSnapshot(page, [{ id: 1, feed_id: 4, link: imagePost, title: imageTitle, text: `<img src="${staleImage}">` }]);
+      await mockNoItemChanges(page);
       await page.route('**/bff/open-graph?**', async (route) => {
         await metadataReady;
         await route.fulfill({
@@ -68,13 +75,7 @@ for (const width of [390, 1280]) {
         if (width > 640) {
           await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
           await expect(page.locator('.reader__item')).toHaveClass(/reader__item--fullscreen/);
-          const imageBox = await image.boundingBox();
-          const titleBox = await page.getByRole('heading', { name: imageTitle }).boundingBox();
-          const actionsBox = await page.locator('.reader__actions').boundingBox();
-          expect(titleBox!.y - imageBox!.y - imageBox!.height).toBeGreaterThanOrEqual(0);
-          expect(titleBox!.y - imageBox!.y - imageBox!.height).toBeLessThanOrEqual(24);
-          expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(actionsBox!.y);
-          expect(actionsBox!.y + actionsBox!.height).toBeLessThanOrEqual(844);
+          await expectFullscreenPostBelowMedia(page, image);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       } finally {
@@ -85,15 +86,8 @@ for (const width of [390, 1280]) {
 
   test(`shows a deleted Reddit post instead of its stale feed image at ${width}px`, async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{ id: 1, feed_id: 4, link: post, title, text: '<img src="https://share.redd.it/preview/post/1wrjlkh">' }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
-      json: { upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false },
-    }));
+    await mockItemSnapshot(page, [{ id: 1, feed_id: 4, link: post, title, text: '<img src="https://share.redd.it/preview/post/1wrjlkh">' }]);
+    await mockNoItemChanges(page);
     await page.route('**/bff/open-graph?**', (route) => route.fulfill({
       json: { url: post, title, description: null, image: null, video: null, siteName: 'Reddit', type: null,
         providerData: { provider: 'reddit', status: 'deleted' } },
@@ -129,15 +123,8 @@ for (const width of [390, 1280]) {
 
   test(`shows a Reddit video and linked title at ${width}px`, async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
-      json: {
-        items: [{ id: 1, feed_id: 4, link: post, title, text: '<img src="https://share.redd.it/preview/post/1wrjlkh">' }],
-        next_cursor: '', has_more: false, sync_cursor: 'sync',
-      },
-    }));
-    await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
-      json: { upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false },
-    }));
+    await mockItemSnapshot(page, [{ id: 1, feed_id: 4, link: post, title, text: '<img src="https://share.redd.it/preview/post/1wrjlkh">' }]);
+    await mockNoItemChanges(page);
     await page.route('**/bff/open-graph?**', (route) => route.fulfill({
       json: { url: post, title, description: null, image: null, video: stream, siteName: 'Reddit', type: 'video', providerData: null },
     }));
@@ -159,14 +146,8 @@ for (const width of [390, 1280]) {
       await expect(page.locator('.reader__item')).toHaveClass(/reader__item--fullscreen/);
       const fullscreenTitleSize = await page.getByRole('heading', { name: title })
         .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-      expect(fullscreenTitleSize).toBeGreaterThan(regularTitleSize);
-      const videoBox = await video.boundingBox();
-      const titleBox = await page.getByRole('heading', { name: title }).boundingBox();
-      const actionsBox = await page.locator('.reader__actions').boundingBox();
-      expect(titleBox!.y - videoBox!.y - videoBox!.height).toBeGreaterThanOrEqual(0);
-      expect(titleBox!.y - videoBox!.y - videoBox!.height).toBeLessThanOrEqual(24);
-      expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(actionsBox!.y);
-      expect(actionsBox!.y + actionsBox!.height).toBeLessThanOrEqual(844);
+      expect(fullscreenTitleSize).toBe(regularTitleSize);
+      await expectFullscreenPostBelowMedia(page, video);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });

@@ -15,9 +15,11 @@ import {
   PluginPreferencesProvider,
 } from '../state/PluginPreferencesProvider';
 import { ReaderItemOrderPreferencesProvider } from '../state/ReaderItemOrderPreferencesProvider';
-import { TikTokPreferencesProvider, TIKTOK_PLUGIN_SETTINGS_STORAGE_KEY } from '../state/TikTokPreferencesProvider';
+import { PluginSettingsProvider } from '../state/PluginSettingsProvider';
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
 import { SettingsPage } from './SettingsPage';
+
+const TIKTOK_PLUGIN_SETTINGS_STORAGE_KEY = 'gkfeed.pluginSettings.tiktok.v1';
 
 afterEach(() => {
   cleanup();
@@ -25,6 +27,22 @@ afterEach(() => {
 });
 
 describe('SettingsPage', () => {
+  it('persists positive whole seconds and restores the last valid threshold on blur', () => {
+    stubLocalStorage();
+    renderSettings();
+    const threshold = () => screen.getByRole<HTMLInputElement>('spinbutton', { name: /viewing threshold/i });
+    expect(threshold().value).toBe('20');
+    fireEvent.change(threshold(), { target: { value: '37' } });
+    cleanup();
+    renderSettings();
+    expect(threshold().value).toBe('37');
+    for (const value of ['', '0', '-1', '1.5']) {
+      fireEvent.change(threshold(), { target: { value } });
+      fireEvent.blur(threshold());
+      expect(threshold().value).toBe('37');
+    }
+  });
+
   it('disables nested controls without losing values and restores them on re-enable', () => {
     const storage = stubLocalStorage();
     renderSettings();
@@ -81,11 +99,11 @@ function renderSettings() {
     <FeedPriorityProvider>
       <NsfwPreferencesProvider>
         <PluginPreferencesProvider>
-          <TikTokPreferencesProvider>
+          <PluginSettingsProvider>
             <ReaderItemOrderPreferencesProvider>
               <SettingsPage />
             </ReaderItemOrderPreferencesProvider>
-          </TikTokPreferencesProvider>
+          </PluginSettingsProvider>
         </PluginPreferencesProvider>
       </NsfwPreferencesProvider>
     </FeedPriorityProvider>,

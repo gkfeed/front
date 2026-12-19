@@ -22,6 +22,7 @@ export function useFeedItemRemotePreview(
   url: string,
   options: {
     enabled: boolean;
+    eagerPreview?: boolean;
     source: RemotePreviewSource;
     livePreview: 'none' | 'hltv';
     scopeKey?: string;
@@ -39,7 +40,9 @@ export function useFeedItemRemotePreview(
   useEffect(() => {
     if (isVisible) setHasBeenVisible(true);
   }, [isVisible]);
-  const canLoadPreview = isVisible || hasBeenVisible;
+  // The single review card is always the navigation target. Subscribe before
+  // IntersectionObserver so an in-flight prefetch is immediately protected.
+  const canLoadPreview = options.eagerPreview || isVisible || hasBeenVisible;
   const isPageVisible = usePageVisibility();
   const load = useCallback(
     (signal: AbortSignal) => source === 'none'

@@ -20,11 +20,3 @@ export function createDetachedRequestExecutionContext(): RequestExecutionContext
 export function isRequestDeadlineExceeded(context: RequestExecutionContext): boolean {
   return context.remainingMs() <= 0;
 }
-
-export function throwIfRequestAborted(context: RequestExecutionContext): void {
-  if (context.signal.aborted) {
-    throw new Error(isRequestDeadlineExceeded(context)
-      ? 'Request deadline exceeded'
-      : 'Request aborted');
-  }
-}

@@ -1,19 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
+import { mockItemSnapshot, mockNoItemChanges } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({
-    json: { upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false },
-  }));
+  await mockNoItemChanges(page);
 });
 
 test('TikTok player preference selects preview, controls speed, and reports media errors', async ({ page }) => {
   let playbackRequests = 0;
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items: [{ id: 20, feed_id: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'TikTok test', text: '' }],
-    next_cursor: '', has_more: false, sync_cursor: 'sync',
-  } }));
+  await mockItemSnapshot(page, [{ id: 20, feed_id: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'TikTok test', text: '' }]);
   await page.route('**/bff/tiktok-comments?**', (route) => route.fulfill({ json: {
     comments: [], description: null, creatorName: null, creatorAvatarUrl: null,
   } }));
@@ -65,10 +61,7 @@ test('TikTok player preference selects preview, controls speed, and reports medi
 test('mobile comments open and close while the unavailable preview shows the creator', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items: [{ id: 21, feed_id: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'TikTok test', text: '' }],
-    next_cursor: '', has_more: false, sync_cursor: 'sync',
-  } }));
+  await mockItemSnapshot(page, [{ id: 21, feed_id: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'TikTok test', text: '' }]);
   await page.route('**/bff/tiktok-playback?**', (route) => route.fulfill({ status: 422, json: { error: { code: 'tiktok_post_unavailable' } } }));
   await page.route('**/bff/tiktok-comments?**', (route) => route.fulfill({ json: {
     comments: [{ id: '1', text: 'Example comment', author: 'Viewer', username: 'viewer', avatarUrl: null }],

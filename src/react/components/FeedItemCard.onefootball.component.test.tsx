@@ -3,19 +3,17 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getPreview, item } from './FeedItemCard.component.testUtils';
+import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard OneFootball previews', () => {
   it('shows the parsed final score instead of the stale match image', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://onefootball.com/en/match/2700208',
       title: 'Barcelona vs Rayo Vallecano - LaLiga',
       description: 'See the results',
       image: 'https://photobooth-api.onefootball.com/stale-kickoff.png',
-      video: null,
       siteName: 'OneFootball',
-      type: null,
       providerData: {
         provider: 'onefootball',
         snapshot: {
@@ -34,7 +32,7 @@ describe('FeedItemCard OneFootball previews', () => {
           startsAt: '2026-08-31T19:30:00Z',
         },
       },
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -59,14 +57,11 @@ describe('FeedItemCard OneFootball previews', () => {
   });
 
   it('renders a scheduled match natively without the generated image or repeated title', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://onefootball.com/en/match/2693593',
       title: 'Manchester United vs Manchester City',
-      description: null,
       image: 'https://photobooth-api.onefootball.com/kickoff.png',
-      video: null,
       siteName: 'OneFootball',
-      type: null,
       providerData: {
         provider: 'onefootball',
         snapshot: {
@@ -82,7 +77,7 @@ describe('FeedItemCard OneFootball previews', () => {
           startsAt: '2026-09-13T13:30:00Z',
         },
       },
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,

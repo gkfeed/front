@@ -111,15 +111,10 @@ export function useFeedItems(user: SessionUser | null) {
     feeds.invalidateFeedItemsCache(user);
   }, [user, feeds]);
 
-  const removeCachedItem = useCallback((id: number) => {
-    feeds.removeFeedItemFromCache(user, id);
-  }, [user, feeds]);
-
   return {
     ...state,
     isLoading: state.loadedItems === undefined && state.status === 'loading',
     invalidateCache,
-    removeCachedItem,
     retry,
   };
 }

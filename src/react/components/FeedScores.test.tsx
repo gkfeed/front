@@ -13,7 +13,7 @@ const feeds = [
   { id: 1, title: 'Alpha', type: 'rss', url: 'https://example.com/a' },
   { id: 2, title: 'Beta', type: 'rss', url: 'https://example.com/b' },
 ];
-const data: FeedScoresResponse = { classificationVersion: 1, viewedThresholdMs: 10000, feeds: [
+const data: FeedScoresResponse = { classificationVersion: 2, viewedThresholdMs: 20000, feeds: [
   { subjectId: 'reader', feedId: 1, itemCount: 10, category: 'keep_for_later',
     counts: { keep_for_later: 6, delete_immediately: 3, delete_after_viewing: 1 },
     probabilities: { keep_for_later: .6, delete_immediately: .3, delete_after_viewing: .1 } },

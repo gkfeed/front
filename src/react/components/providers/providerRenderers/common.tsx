@@ -7,6 +7,7 @@ import type { LocalizedFeedItemPreview } from '../../previewLocalization';
 import { RezkaFeedAction } from '../../RezkaFeedAction';
 import { ArticleReaderLink } from '../../ArticleReader';
 import { FeedItemMedia } from '../../previews/FeedItemMedia';
+import { EpicGiveawayCopy } from './epicGames';
 import {
   getSpotifyDisplayTitle,
   getSpotifyReleaseDate,
@@ -81,6 +82,13 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
   const { t } = useTranslation();
   const { item, description } = facts;
   const title = getCardTitle(facts, displayHostname);
+  if (facts.isEpicGiveaway) {
+    return <EpicGiveawayCopy url={item.link} title={title} description={description} />;
+  }
+
+  const titleContent = facts.provider === 'generic' && facts.hostname === 'soundcloud.com'
+    ? <a href={item.link} target="_blank" rel="noreferrer">{title}</a>
+    : title;
 
   if (facts.provider === 'rezka') {
     return (
@@ -102,7 +110,8 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
     || facts.provider === 'spotify') && facts.simpleImage) {
     return (
       <div className="reader-card__copy">
-        <h2 className="reader-card__title">{title}</h2>
+        <h2 className="reader-card__title">{titleContent}</h2>
+        {description ? <p className="reader-card__description">{description}</p> : null}
       </div>
     );
   }
@@ -113,7 +122,7 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
         <span>{displayHostname}</span>
         <span>{t('feed.item')} #{item.feedId}</span>
       </div>
-      <h2 className="reader-card__title">{title}</h2>
+      <h2 className="reader-card__title">{titleContent}</h2>
       {description ? <p className="reader-card__description">{description}</p> : null}
       <ArticleReaderLink
         url={item.link}

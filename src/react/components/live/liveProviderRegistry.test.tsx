@@ -2,16 +2,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getHltvLiveIndex } from '../../services/hltvLive';
 import { getOpenGraphPreview } from '../../services/openGraph';
+import { feedItemProviderResources, feedPluginCatalog } from '../../domain/feedItemProviderPresentation';
 import type { FeedItem } from '../../types';
 import { catalogCandidates, liveProviderRegistry, mergeCandidates } from './liveProviderRegistry';
 
 vi.mock('../../services/hltvLive');
 vi.mock('../../services/openGraph');
-vi.mock('../../services/twitch');
+vi.mock('../../services/twitchLiveProbe');
 
 beforeEach(() => vi.resetAllMocks());
 
 describe('live provider registry', () => {
+  it('registers each built-in plugin once and binds every declared Live adapter', () => {
+    const ids = feedPluginCatalog.map(({ id }) => id);
+    const expected = Object.keys(feedItemProviderResources).filter((id) => id !== 'generic');
+    expect([...ids].sort()).toEqual(expected.sort());
+    expect(liveProviderRegistry.map(({ id }) => id)).toEqual(
+      feedPluginCatalog.filter(({ live }) => live).map(({ id }) => id),
+    );
+  });
+
   it('does not schedule a second candidate batch after cancellation', async () => {
     const adapter = liveProviderRegistry.find((provider) => provider.id === 'onefootball')!;
     const candidates = catalogCandidates(Array.from({ length: 8 }, (_, index) => item(index + 1, `https://onefootball.com/en/match/${100 + index}`)), liveProviderRegistry);

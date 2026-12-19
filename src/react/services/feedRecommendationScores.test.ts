@@ -5,7 +5,7 @@ import { getFeedRecommendationScores, isFeedScoresResponse } from './feedRecomme
 const score = { subjectId: 'reader', feedId: 1, itemCount: 10, category: 'keep_for_later',
   counts: { keep_for_later: 6, delete_immediately: 3, delete_after_viewing: 1 },
   probabilities: { keep_for_later: .6, delete_immediately: .3, delete_after_viewing: .1 } };
-const data = { classificationVersion: 1, viewedThresholdMs: 10000, feeds: [score] };
+const data = { classificationVersion: 2, viewedThresholdMs: 20000, feeds: [score] };
 afterEach(() => vi.unstubAllGlobals());
 
 it('rejects inconsistent distributions and duplicate feeds before rendering charts', () => {

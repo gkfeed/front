@@ -99,3 +99,26 @@ test('preserves the previous cache cursor and deletions when upgrading to per-it
   });
   expect(result).toEqual({ before: [2], cursor: 'saved', after: [[1, 'Restored']], nextCursor: 'next', cleared: true });
 });
+
+test('reports an aborted write and leaves the previous IndexedDB cursor intact', async ({ page }) => {
+  await page.goto('/__fixtures/assets/portrait.svg');
+  const result = await page.evaluate(async () => {
+    const modulePath = '/src/react/services/feedItemsCache.ts';
+    const cache = await import(/* @vite-ignore */ modulePath);
+    const saved = await cache.writeFeedItemsCache('fixture', { items: [], cursor: 'a' });
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const request = put.apply(this, args);
+      this.transaction.abort();
+      return request;
+    };
+    try {
+      const advanced = await cache.updateCachedFeedCursor('fixture', 'b');
+      const snapshot = await cache.readFeedItemsCache('fixture');
+      return { saved, advanced, cursor: snapshot.cursor };
+    } finally {
+      IDBObjectStore.prototype.put = put;
+    }
+  });
+  expect(result).toEqual({ saved: true, advanced: false, cursor: 'a' });
+});

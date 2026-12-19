@@ -5,7 +5,7 @@ import { isTikTokPlaybackPreview, isTikTokCommentsPreview } from '../../shared/t
 import { isYoutubeCommentsPreview, isYoutubeTimecodesPreview } from '../../shared/youtubeContracts.js';
 import { isArticlePreview } from '../../shared/articleContracts.js';
 import { sendJson } from './httpResponse.js';
-import type { PreviewUseCases } from '../application/previewUseCases.js';
+import type { PreviewUseCases } from '../application/previewContracts.js';
 import {
   createDetachedRequestExecutionContext,
   type RequestExecutionContext,
@@ -30,41 +30,55 @@ const hlsMediaRequestGate = createBffRequestGate({
   maxQueuedPerClient: 8,
   rateLimit: 600,
 });
-const CACHE_TTL_MS = {
-  '/bff/feed-type': 5 * 60_000,
-  '/bff/hltv-live': 0,
-  '/bff/article': 5 * 60_000,
-  '/bff/open-graph': 60_000,
-  '/bff/liquipedia-match': 60_000,
-  '/bff/tiktok-playback': 0, // Signed media URLs must not outlive the request.
-  '/bff/tiktok-comments': 60_000,
-  '/bff/youtube-comments': 60_000,
-  '/bff/youtube-timecodes': 5 * 60_000,
-  '/bff/youtube-channel': 0, // Resolve the current owner when saving; handles can be reassigned.
-  '/bff/reddit-preview-image': 5 * 60_000,
-  '/bff/vk-video': 60_000, // Only the source lookup is cached; video bytes are streamed.
-  '/bff/sasflix-media': 0, // Streamed responses cannot be shared or retained.
-} as const;
+const ARTICLE_CACHE_TTL_MS = 5 * 60_000;
 
-function cacheTtlMs(pathname: string, input?: string): number {
-  if (pathname === '/bff/open-graph' && input && isLiveMatchInput(input)) return 0;
-  const ttlMs = CACHE_TTL_MS[pathname as keyof typeof CACHE_TTL_MS];
-  if (ttlMs === undefined) throw new Error(`Missing BFF cache policy for ${pathname}`);
-  return ttlMs;
-}
-
-type JsonPreviewUseCaseName = keyof Pick<PreviewUseCases, 'article' | 'openGraph' | 'liquipediaMatch' | 'tiktokPlayback' | 'tiktokComments' | 'youtubeComments' | 'youtubeTimecodes' | 'youtubeChannel'>;
-
-const JSON_PREVIEW_ROUTES: Record<string, JsonPreviewUseCaseName> = {
-  '/bff/article': 'article',
-  '/bff/open-graph': 'openGraph',
-  '/bff/liquipedia-match': 'liquipediaMatch',
-  '/bff/tiktok-playback': 'tiktokPlayback',
-  '/bff/tiktok-comments': 'tiktokComments',
-  '/bff/youtube-comments': 'youtubeComments',
-  '/bff/youtube-timecodes': 'youtubeTimecodes',
-  '/bff/youtube-channel': 'youtubeChannel',
+type JsonPreviewRoute = {
+  useCase: 'article' | 'openGraph' | 'liquipediaMatch' | 'tiktokPlayback'
+    | 'tiktokComments' | 'youtubeComments' | 'youtubeTimecodes' | 'youtubeChannel';
+  ttlMs: number | ((input: string) => number);
+  validate?: (value: unknown) => boolean;
 };
+
+const jsonPreviewRoutes = new Map<string, JsonPreviewRoute>([
+  ['/bff/article', {
+    useCase: 'article',
+    ttlMs: ARTICLE_CACHE_TTL_MS,
+    validate: isArticlePreview,
+  }],
+  ['/bff/open-graph', {
+    useCase: 'openGraph',
+    ttlMs: (input) => isLiveMatchInput(input) ? 0 : 60_000,
+  }],
+  ['/bff/liquipedia-match', {
+    useCase: 'liquipediaMatch',
+    ttlMs: 60_000,
+  }],
+  ['/bff/tiktok-playback', {
+    useCase: 'tiktokPlayback',
+    ttlMs: 0, // Signed media URLs must not outlive the request.
+    validate: isTikTokPlaybackPreview,
+  }],
+  ['/bff/tiktok-comments', {
+    useCase: 'tiktokComments',
+    ttlMs: 60_000,
+    validate: isTikTokCommentsPreview,
+  }],
+  ['/bff/youtube-comments', {
+    useCase: 'youtubeComments',
+    ttlMs: 60_000,
+    validate: isYoutubeCommentsPreview,
+  }],
+  ['/bff/youtube-timecodes', {
+    useCase: 'youtubeTimecodes',
+    ttlMs: 5 * 60_000,
+    validate: isYoutubeTimecodesPreview,
+  }],
+  ['/bff/youtube-channel', {
+    useCase: 'youtubeChannel',
+    ttlMs: 0, // Resolve the current owner when saving; handles can be reassigned.
+    validate: isYoutubeChannelResolution,
+  }],
+]);
 
 export async function routeBffRequest(
   requestUrl: URL,
@@ -84,7 +98,7 @@ export async function routeBffRequest(
       resultCache.load(`${requestUrl.pathname}:${input}`, async (sharedContext) => {
         const article = await resultCache.load(`/bff/article:${input}`, (articleContext) => (
           useCases.article(input, articleContext)
-        ), { context: sharedContext, ttlMs: cacheTtlMs('/bff/article') });
+        ), { context: sharedContext, ttlMs: ARTICLE_CACHE_TTL_MS });
         if (!isArticlePreview(article)) throw new Error('Invalid article contract');
         return summarizeArticle(article, sharedContext, apiKey);
       }, { context: requestContext, ttlMs: 30 * 60_000, timeoutMs: 30_000 })
@@ -98,7 +112,7 @@ export async function routeBffRequest(
     const result = await requestGate.run(clientId, requestContext, () => (
       resultCache.load(JSON.stringify([requestUrl.pathname, input, title ?? '']), (sharedContext) => (
         suggestFeedType({ url: input, ...(title ? { title } : {}) }, sharedContext)
-      ), { context: requestContext, ttlMs: cacheTtlMs('/bff/feed-type') })
+      ), { context: requestContext, ttlMs: 5 * 60_000 })
     ));
     sendJson(response, 200, result);
     return true;
@@ -107,37 +121,23 @@ export async function routeBffRequest(
     const result = await requestGate.run(clientId, requestContext, () => (
       resultCache.load(requestUrl.pathname, (sharedContext) => useCases.hltvLiveIndex(sharedContext), {
         context: requestContext,
-        ttlMs: cacheTtlMs('/bff/hltv-live'),
+        ttlMs: 0,
       })
     ));
     sendJson(response, 200, result);
     return true;
   }
-  const useCaseName = JSON_PREVIEW_ROUTES[requestUrl.pathname];
-  if (useCaseName) {
-    await handleJsonPreview(
-      requestUrl,
-      response,
-      (input, context) => useCases[useCaseName](input, context),
-      requestContext,
-      clientId,
-      requestGate,
-      resultCache,
-      cacheTtlMs(requestUrl.pathname, getRequiredPreviewUrl(requestUrl)),
-      useCaseName === 'tiktokPlayback'
-        ? isTikTokPlaybackPreview
-        : useCaseName === 'tiktokComments'
-        ? isTikTokCommentsPreview
-        : useCaseName === 'youtubeComments'
-          ? isYoutubeCommentsPreview
-        : useCaseName === 'youtubeTimecodes'
-          ? isYoutubeTimecodesPreview
-        : useCaseName === 'youtubeChannel'
-          ? isYoutubeChannelResolution
-        : useCaseName === 'article'
-          ? isArticlePreview
-          : undefined,
-    );
+  const jsonRoute = jsonPreviewRoutes.get(requestUrl.pathname);
+  if (jsonRoute) {
+    const input = getRequiredPreviewUrl(requestUrl);
+    const ttlMs = typeof jsonRoute.ttlMs === 'function' ? jsonRoute.ttlMs(input) : jsonRoute.ttlMs;
+    const result = await requestGate.run(clientId, requestContext, () => (
+      resultCache.load<unknown>(`${requestUrl.pathname}:${input}`, (sharedContext) => (
+        useCases[jsonRoute.useCase](input, sharedContext)
+      ), { context: requestContext, ttlMs })
+    ));
+    if (jsonRoute.validate && !jsonRoute.validate(result)) throw new Error('Invalid preview contract');
+    sendJson(response, 200, result);
     return true;
   }
 
@@ -146,39 +146,28 @@ export async function routeBffRequest(
     const image = await requestGate.run(clientId, requestContext, () => (
       resultCache.load(`${requestUrl.pathname}:${input}`, (sharedContext) => (
         useCases.redditPreviewImage(input, sharedContext)
-      ), { context: requestContext, ttlMs: cacheTtlMs('/bff/reddit-preview-image') })
+      ), { context: requestContext, ttlMs: 5 * 60_000 })
     ));
     sendPreviewImage(response, image);
     return true;
   }
 
-  if (requestUrl.pathname === '/bff/tiktok-media') {
+  const { pathname } = requestUrl;
+  if (pathname === '/bff/tiktok-media' || pathname === '/bff/vk-video' || pathname === '/bff/sasflix-media') {
     const input = getRequiredPreviewUrl(requestUrl);
     await hlsMediaRequestGate.run(clientId, requestContext, async () => {
-      const media = await useCases.tiktokMedia(input, requestRange, requestContext);
-      requestContext.startStreaming?.();
-      await sendPreviewVideo(response, media);
-    });
-    return true;
-  }
-
-  if (requestUrl.pathname === '/bff/vk-video') {
-    const input = getRequiredPreviewUrl(requestUrl);
-    await hlsMediaRequestGate.run(clientId, requestContext, async () => {
-      const source = await resultCache.load(`${requestUrl.pathname}:${input}`, (sharedContext) => (
-        useCases.vkVideoSource(input, sharedContext)
-      ), { context: requestContext, ttlMs: cacheTtlMs('/bff/vk-video') });
-      const video = await useCases.vkVideoStream(source, requestRange, requestContext);
-      requestContext.startStreaming?.();
-      await sendPreviewVideo(response, video);
-    });
-    return true;
-  }
-
-  if (requestUrl.pathname === '/bff/sasflix-media') {
-    const input = getRequiredPreviewUrl(requestUrl);
-    await hlsMediaRequestGate.run(clientId, requestContext, async () => {
-      const media = await useCases.sasflixMedia(input, requestRange, requestContext);
+      // Only the VK source lookup is cached; media bytes are streamed.
+      const loadMedia = async () => {
+        if (pathname === '/bff/vk-video') {
+          const source = await resultCache.load(`${pathname}:${input}`, (sharedContext) => (
+            useCases.vkVideoSource(input, sharedContext)
+          ), { context: requestContext, ttlMs: 60_000 });
+          return useCases.vkVideoStream(source, requestRange, requestContext);
+        }
+        const useCase = pathname === '/bff/tiktok-media' ? 'tiktokMedia' : 'sasflixMedia';
+        return useCases[useCase](input, requestRange, requestContext);
+      };
+      const media = await loadMedia();
       requestContext.startStreaming?.();
       await sendPreviewVideo(response, media);
     });
@@ -186,28 +175,6 @@ export async function routeBffRequest(
   }
 
   return false;
-}
-
-async function handleJsonPreview(
-  requestUrl: URL,
-  response: ServerResponse,
-  load: (input: string, context: RequestExecutionContext) => Promise<unknown>,
-  context: RequestExecutionContext,
-  clientId: string,
-  requestGate: BffRequestGate,
-  resultCache: BffResultCache,
-  ttlMs: number,
-  validate?: (value: unknown) => boolean,
-): Promise<void> {
-  const input = getRequiredPreviewUrl(requestUrl);
-  const result = await requestGate.run(clientId, context, () => (
-    resultCache.load(`${requestUrl.pathname}:${input}`, (sharedContext) => load(input, sharedContext), {
-      context,
-      ttlMs,
-    })
-  ));
-  if (validate && !validate(result)) throw new Error('Invalid preview contract');
-  sendJson(response, 200, result);
 }
 
 function isLiveMatchInput(input: string): boolean {

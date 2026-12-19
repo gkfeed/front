@@ -8,3 +8,12 @@ export type ItemChangesPage = {
   nextCursor: string;
   hasMore: boolean;
 };
+
+export class ItemCursorExpiredError extends Error {
+  readonly status = 410;
+
+  constructor() {
+    super('Item cursor expired');
+    this.name = 'ItemCursorExpiredError';
+  }
+}
