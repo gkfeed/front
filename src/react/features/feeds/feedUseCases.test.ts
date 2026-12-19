@@ -1,12 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { OpenGraphPreview } from '../../../../shared/previewContracts';
-import type { Feed, FeedItem } from '../../types';
+import type { FeedItem } from '../../types';
 import type {
   FeedCommandPort,
   FeedItemsPort,
   FeedItemsCachePort,
-  FeedMetadataPort,
   FeedQueryPort,
 } from '../featurePorts';
 import { createFeedUseCases } from './feedUseCases';
@@ -56,8 +54,24 @@ describe('feed use cases', () => {
     await expect(useCases.loadFeedItems(user, { onCached, onProgress }))
       .resolves.toEqual([currentItem]);
     expect(onCached).toHaveBeenCalledWith([cachedItem]);
-    expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledWith(user, undefined, onProgress, 10);
+    expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledWith(user, undefined, expect.any(Function), 10);
     expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(user, 'sync', undefined);
+  });
+
+  it('publishes buffered records when a later initial page fails', async () => {
+    const ports = createPorts();
+    const first = Array.from({ length: 10 }, (_, id) => ({ ...cachedItem, id: id + 10 }));
+    const buffer = [...first];
+    vi.mocked(ports.itemsPort.syncFeedItems).mockImplementation(async (_, __, progress) => {
+      progress?.(buffer);
+      buffer.push(currentItem);
+      progress?.(buffer);
+      throw new Error('page failed');
+    });
+    const onProgress = vi.fn();
+    await expect(createFeedUseCases(ports).loadFeedItems(user, { onProgress })).rejects.toThrow('page failed');
+    expect(onProgress.mock.calls).toEqual([[first], [buffer]]);
+    expect(ports.cachePort.write).not.toHaveBeenCalled();
   });
 
   it('publishes each committed change snapshot before a later page fails', async () => {
@@ -124,8 +138,8 @@ describe('feed use cases', () => {
     const ports = createPorts();
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'saved' });
     let finishWrite!: () => void;
-    vi.mocked(ports.cachePort.write).mockImplementationOnce(() => new Promise<void>((resolve) => {
-      finishWrite = resolve;
+    vi.mocked(ports.cachePort.write).mockImplementationOnce(() => new Promise<boolean>((resolve) => {
+      finishWrite = () => resolve(true);
     }));
     vi.mocked(ports.itemsPort.getFeedItemChanges)
       .mockResolvedValueOnce({ upserted: [currentItem], deletedIds: [], nextCursor: 'page2', hasMore: true })
@@ -141,6 +155,18 @@ describe('feed use cases', () => {
     });
   });
 
+  it('keeps the cached item available when the server rejects deletion', async () => {
+    const ports = createPorts();
+    ports.cachePort.removeItem = vi.fn();
+    vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [currentItem], cursor: 'next' });
+    vi.mocked(ports.commandPort.deleteFeedItemById).mockRejectedValue(new Error('offline'));
+    const feeds = createFeedUseCases(ports);
+    await feeds.loadFeedItems(user);
+    await expect(feeds.deleteFeedItem(currentItem.id, user)).rejects.toThrow('offline');
+    expect(ports.cachePort.removeItem).not.toHaveBeenCalled();
+    await expect(feeds.loadFeedItems(user)).resolves.toEqual([currentItem]);
+  });
+
   it('removes a locally deleted item without discarding the change cursor', async () => {
     const ports = createPorts();
     vi.mocked(ports.cachePort.read).mockResolvedValue({
@@ -149,7 +175,7 @@ describe('feed use cases', () => {
     const useCases = createFeedUseCases(ports);
     await useCases.loadFeedItems(user);
 
-    useCases.removeFeedItemFromCache(user, currentItem.id);
+    await useCases.deleteFeedItem(currentItem.id, user);
     await vi.waitFor(() => expect(ports.cachePort.write).toHaveBeenLastCalledWith('reader', {
       items: [cachedItem], cursor: 'next',
     }));
@@ -160,13 +186,13 @@ describe('feed use cases', () => {
 
   it('persists local deletions without rewriting the full cached snapshot', async () => {
     const ports = createPorts();
-    const removeItem = vi.fn().mockResolvedValue(undefined);
+    const removeItem = vi.fn().mockResolvedValue(true);
     ports.cachePort.removeItem = removeItem;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [currentItem, cachedItem], cursor: 'saved' });
     const useCases = createFeedUseCases(ports);
     await useCases.loadFeedItems(user);
     vi.mocked(ports.cachePort.write).mockClear();
-    useCases.removeFeedItemFromCache(user, currentItem.id);
+    await useCases.deleteFeedItem(currentItem.id, user);
     await vi.waitFor(() => expect(removeItem).toHaveBeenCalledWith('reader', currentItem.id));
     expect(ports.cachePort.write).not.toHaveBeenCalled();
     await expect(useCases.loadFeedItems(user)).resolves.toEqual([cachedItem]);
@@ -185,7 +211,7 @@ describe('feed use cases', () => {
 
   it('advances a cursor without rewriting an unchanged snapshot', async () => {
     const ports = createPorts();
-    const updateCursor = vi.fn().mockResolvedValue(undefined);
+    const updateCursor = vi.fn().mockResolvedValue(true);
     ports.cachePort.updateCursor = updateCursor;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'saved' });
     vi.mocked(ports.itemsPort.getFeedItemChanges).mockResolvedValue({ upserted: [], deletedIds: [], nextCursor: 'next', hasMore: false });
@@ -199,7 +225,7 @@ describe('feed use cases', () => {
 
   it('persists remote deletions and their cursor without rewriting the snapshot', async () => {
     const ports = createPorts();
-    const applyChanges = vi.fn().mockResolvedValue(undefined);
+    const applyChanges = vi.fn().mockResolvedValue(true);
     ports.cachePort.applyChanges = applyChanges;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [currentItem, cachedItem], cursor: 'saved' });
     vi.mocked(ports.itemsPort.getFeedItemChanges).mockResolvedValue({
@@ -213,7 +239,7 @@ describe('feed use cases', () => {
 
   it('persists new and changed items without rewriting the full snapshot', async () => {
     const ports = createPorts();
-    const applyChanges = vi.fn().mockResolvedValue(undefined);
+    const applyChanges = vi.fn().mockResolvedValue(true);
     ports.cachePort.applyChanges = applyChanges;
     vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'saved' });
     vi.mocked(ports.itemsPort.getFeedItemChanges).mockResolvedValue({
@@ -223,6 +249,49 @@ describe('feed use cases', () => {
     await useCases.loadFeedItems(user);
     expect(applyChanges).toHaveBeenCalledWith('reader', [currentItem], [], 'next');
     expect(ports.cachePort.write).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('repairs a failed delta before advancing the cursor (empty page: %s)', async (empty) => {
+    const ports = createPorts();
+    let disk = { items: [cachedItem], cursor: 'a' };
+    const third = { ...currentItem, id: 3 };
+    vi.mocked(ports.cachePort.read).mockImplementation(async () => disk);
+    vi.mocked(ports.cachePort.write).mockImplementation(async (_, snapshot) => {
+      disk = snapshot;
+      return true;
+    });
+    ports.cachePort.applyChanges = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    ports.cachePort.updateCursor = vi.fn().mockResolvedValue(true);
+    vi.mocked(ports.itemsPort.getFeedItemChanges)
+      .mockResolvedValueOnce({ upserted: [currentItem], deletedIds: [], nextCursor: 'b', hasMore: true })
+      .mockResolvedValueOnce({ upserted: empty ? [] : [third], deletedIds: [], nextCursor: 'c', hasMore: false })
+      .mockResolvedValueOnce({ upserted: [], deletedIds: [], nextCursor: 'c', hasMore: false });
+
+    const expected = empty ? [currentItem, cachedItem] : [third, currentItem, cachedItem];
+    await expect(createFeedUseCases(ports).loadFeedItems(user)).resolves.toEqual(expected);
+    expect(ports.cachePort.applyChanges).toHaveBeenCalledOnce();
+    expect(ports.cachePort.updateCursor).not.toHaveBeenCalled();
+    expect(disk).toEqual({ items: expected, cursor: 'c' });
+    await expect(createFeedUseCases(ports).loadFeedItems(user)).resolves.toEqual(expected);
+  });
+
+  it('keeps the baseline dirty across polls until a full write succeeds', async () => {
+    const ports = createPorts();
+    vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [cachedItem], cursor: 'a' });
+    ports.cachePort.applyChanges = vi.fn().mockRejectedValueOnce(new Error('storage offline'));
+    ports.cachePort.updateCursor = vi.fn().mockResolvedValue(true);
+    vi.mocked(ports.cachePort.write).mockResolvedValueOnce(false);
+    vi.mocked(ports.itemsPort.getFeedItemChanges)
+      .mockResolvedValueOnce({ upserted: [currentItem], deletedIds: [], nextCursor: 'b', hasMore: false })
+      .mockResolvedValueOnce({ upserted: [], deletedIds: [], nextCursor: 'c', hasMore: false })
+      .mockResolvedValueOnce({ upserted: [], deletedIds: [], nextCursor: 'd', hasMore: false });
+    const feeds = createFeedUseCases(ports);
+    for (let poll = 0; poll < 4; poll++) {
+      await expect(feeds.loadFeedItems(user)).resolves.toEqual([currentItem, cachedItem]);
+    }
+    expect(ports.cachePort.write).toHaveBeenCalledTimes(2);
+    expect(ports.cachePort.write).toHaveBeenLastCalledWith('reader', { items: [currentItem, cachedItem], cursor: 'd' });
+    expect(ports.cachePort.updateCursor).toHaveBeenCalledExactlyOnceWith('reader', 'next');
   });
 
   it('does not restore an in-flight snapshot after cache invalidation', async () => {
@@ -239,25 +308,6 @@ describe('feed use cases', () => {
     await load;
     expect(ports.cachePort.delete).toHaveBeenCalledWith('reader');
     expect(ports.cachePort.write).not.toHaveBeenCalled();
-  });
-
-  it('normalizes URL-only feed creation', async () => {
-    const ports = createPorts();
-    const { commandPort, metadataPort } = ports;
-    const useCases = createFeedUseCases(ports);
-
-    await useCases.saveFeed({
-      title: '',
-      type: 'web',
-      url: '  https://example.com/feed.xml  ',
-    }, 'lazy', user);
-
-    expect(commandPort.createFeedFromUrl).toHaveBeenCalledWith(
-      { url: 'https://example.com/feed.xml' },
-      user,
-    );
-    expect(commandPort.createFeed).not.toHaveBeenCalled();
-    expect(metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
   });
 
   it('does not cache a cancelled sync and downloads all pages on the next load', async () => {
@@ -281,190 +331,55 @@ describe('feed use cases', () => {
     expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(user, 'complete', undefined);
   });
 
-  it('resolves canonical YouTube channel metadata before creation', async () => {
-    const preview = createOpenGraphPreview('  Fresh Technologies  ');
-    const ports = createPorts(preview);
-    const { commandPort, metadataPort } = ports;
-    const useCases = createFeedUseCases(ports);
-
-    await useCases.saveFeed({
-      title: '',
-      type: 'web',
-      url: 'https://youtube.com/channel/UCSiRS-W-yfPOg3VK1tthlXQ?si=shared',
-    }, 'lazy', user);
-
-    const canonicalUrl = 'https://www.youtube.com/channel/UCSiRS-W-yfPOg3VK1tthlXQ';
-    expect(metadataPort.getOpenGraphPreview).toHaveBeenCalledWith(canonicalUrl);
-    expect(commandPort.createFeed).toHaveBeenCalledWith({
-      title: 'Fresh Technologies',
-      type: 'yt',
-      url: canonicalUrl,
-    }, user);
-    expect(commandPort.createFeedFromUrl).not.toHaveBeenCalled();
-  });
-
-  it('creates the Liveball homepage directly without relying on lazy API detection or page metadata', async () => {
+  it.each([
+    'https://example.com/feed.xml',
+    'https://youtube.com/channel/UCSiRS-W-yfPOg3VK1tthlXQ/shorts?si=shared',
+    'https://youtube.com/@gkfeed/streams',
+    'https://www.instagram.com/Example/',
+  ])('delegates creation without explicit metadata to one command without reading feeds: %s', async (url) => {
     const ports = createPorts();
-    await createFeedUseCases(ports).saveFeed({
-      title: '', type: 'web', url: 'https://www.liveball.sx/?ref=share',
-    }, 'lazy', user);
+    await createFeedUseCases(ports).saveFeed({ title: '', type: '', url: `  ${url}  ` }, user);
 
-    expect(ports.commandPort.createFeed).toHaveBeenCalledWith({
-      title: 'Liveball', type: 'liveball', url: 'https://liveball.sx/',
-    }, user);
-    expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
-    expect(ports.metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
+    expect(ports.commandPort.createFeed).toHaveBeenCalledExactlyOnceWith({ url }, user);
+    expect(ports.queryPort.getAllFeeds).not.toHaveBeenCalled();
   });
 
-  it('creates SoundCloud from a tracks URL even if profile metadata is unavailable', async () => {
+  it.each([
+    ['inst', { type: 'inst' }],
+    ['stories', { type: 'stories' }],
+    ['inst+stories', { types: ['inst', 'stories'] }],
+  ])('creates the explicit Instagram selection in one command: %s', async (type, selection) => {
     const ports = createPorts();
-    vi.mocked(ports.metadataPort.getOpenGraphPreview).mockRejectedValue(new Error('unavailable'));
-    const url = 'https://soundcloud.com/vgetnyl/tracks';
-    await createFeedUseCases(ports).saveFeed({ title: '', type: 'web', url }, 'lazy', user);
+    const url = 'https://instagram.com/Example/';
+    await createFeedUseCases(ports).saveFeed({ title: ' My name ', type, url }, user);
 
-    expect(ports.commandPort.createFeed).toHaveBeenCalledWith({ title: 'vgetnyl', type: 'soundcloud', url }, user);
-    expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
+    expect(ports.commandPort.createFeed).toHaveBeenCalledExactlyOnceWith({ url, title: 'My name', ...selection }, user);
+    expect(ports.queryPort.getAllFeeds).not.toHaveBeenCalled();
   });
 
-  it.each(['lazy', 'extended'] as const)('resolves handle URLs before %s creation and preserves tabs', async (mode) => {
-    for (const tab of ['', '/videos', '/shorts', '/streams']) {
-      const ports = createPorts(createOpenGraphPreview('Channel title'));
-      const url = `https://www.youtube.com/channel/UC5TRrMsWLy7flttFTyS-bOA${tab}`;
-      vi.mocked(ports.metadataPort.resolveYoutubeChannel).mockResolvedValue({
-        channelId: 'UC5TRrMsWLy7flttFTyS-bOA', url,
-      });
-      await createFeedUseCases(ports).saveFeed({
-        title: 'Manual title', type: 'yt', url: ` https://www.youtube.com/@sendependa_dio_games${tab}?si=share `,
-      }, mode, user);
-      expect(ports.commandPort.createFeed).toHaveBeenCalledWith({
-        title: mode === 'lazy' ? 'Channel title' : 'Manual title', type: 'yt', url,
-      }, user);
-      expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
-    }
-  });
-
-  it.each(['lazy', 'extended'] as const)('does not create anything when %s channel resolution fails', async (mode) => {
+  it('preserves an explicitly chosen Web type and a manual title', async () => {
     const ports = createPorts();
-    vi.mocked(ports.metadataPort.resolveYoutubeChannel).mockRejectedValue(new Error('unresolved'));
-    await expect(createFeedUseCases(ports).saveFeed({
-      title: 'Channel', type: 'yt', url: 'https://www.youtube.com/@sendependa_dio/videos',
-    }, mode, user)).rejects.toThrow('unresolved');
-    expect(ports.commandPort.createFeed).not.toHaveBeenCalled();
-    expect(ports.commandPort.createFeedFromUrl).not.toHaveBeenCalled();
-  });
-
-  it('normalizes permanent manual URLs without resolving them again', async () => {
-    const ports = createPorts();
-    const url = 'https://www.youtube.com/channel/UC5TRrMsWLy7flttFTyS-bOA/streams';
-    const useCases = createFeedUseCases(ports);
-    await useCases.saveFeed({ title: 'Streams', type: 'yt', url: `${url}/?si=share#top` }, 'extended', user);
-    await useCases.saveFeed({ title: 'Streams', type: 'yt', url }, 'extended', user);
-    expect(ports.commandPort.createFeed).toHaveBeenNthCalledWith(1, { title: 'Streams', type: 'yt', url }, user);
-    expect(ports.commandPort.createFeed).toHaveBeenNthCalledWith(2, { title: 'Streams', type: 'yt', url }, user);
-    expect(ports.metadataPort.resolveYoutubeChannel).not.toHaveBeenCalled();
-    expect(ports.metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
-  });
-
-  it.each(['https://www.youtube.com/watch?v=video', 'https://www.youtube.com/playlist?list=PLtest'])('does not resolve non-channel YouTube input %s', async (url) => {
-    const ports = createPorts();
-    await createFeedUseCases(ports).saveFeed({ title: 'Video or playlist', type: 'yt', url }, 'extended', user);
-    expect(ports.metadataPort.resolveYoutubeChannel).not.toHaveBeenCalled();
-    expect(ports.commandPort.createFeed).toHaveBeenCalledWith({ title: 'Video or playlist', type: 'yt', url }, user);
-  });
-
-  it('trims manual feed input without loading metadata', async () => {
-    const ports = createPorts();
-    const { commandPort, metadataPort } = ports;
+    const { commandPort } = ports;
     const useCases = createFeedUseCases(ports);
 
     await useCases.saveFeed({
       title: '  News  ',
       type: '  web  ',
       url: '  https://example.com/feed.xml  ',
-    }, 'extended', null);
+    }, null);
 
     expect(commandPort.createFeed).toHaveBeenCalledWith({
       title: 'News',
       type: 'web',
       url: 'https://example.com/feed.xml',
     }, null);
-    expect(metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
-  });
-
-  it('creates posts and stories feeds from one Instagram profile', async () => {
-    const ports = createPorts();
-    const { commandPort } = ports;
-    const useCases = createFeedUseCases(ports);
-
-    await useCases.saveFeed({
-      title: '  katya.marfaknchov  ',
-      type: '  inst  ',
-      url: '  https://www.instagram.com/katya.marfaknchov?stkn=share  ',
-    }, 'extended', user);
-
-    const profileUrl = 'https://www.instagram.com/katya.marfaknchov';
-    expect(commandPort.createFeed).toHaveBeenCalledTimes(2);
-    expect(commandPort.createFeed).toHaveBeenNthCalledWith(1, {
-      title: 'katya.marfaknchov',
-      type: 'inst',
-      url: profileUrl,
-    }, user);
-    expect(commandPort.createFeed).toHaveBeenNthCalledWith(2, {
-      title: 'katya.marfaknchov',
-      type: 'stories',
-      url: profileUrl,
-    }, user);
-  });
-
-  it('resumes Instagram profile creation after the stories request fails', async () => {
-    const ports = createPorts();
-    const created: Feed[] = [];
-    vi.mocked(ports.queryPort.getAllFeeds).mockImplementation(async () => [...created]);
-    let failStories = true;
-    vi.mocked(ports.commandPort.createFeed).mockImplementation(async (feed) => {
-      if (feed.type === 'stories' && failStories) {
-        failStories = false;
-        throw new Error('Connection lost');
-      }
-      created.push({ ...feed, id: created.length + 1, url: `${feed.url}/` });
-    });
-    const useCases = createFeedUseCases(ports);
-    const input = { title: 'Example', type: 'inst', url: 'https://www.instagram.com/example/' };
-
-    await expect(useCases.saveFeed(input, 'extended', user)).rejects.toThrow('Connection lost');
-    await expect(useCases.saveFeed(input, 'extended', user)).resolves.toBeUndefined();
-
-    expect(created.map(({ type }) => type)).toEqual(['inst', 'stories']);
-    expect(vi.mocked(ports.commandPort.createFeed).mock.calls.map(([feed]) => feed.type))
-      .toEqual(['inst', 'stories', 'stories']);
-  });
-
-  it('falls back to a readable URL segment when title metadata is unavailable', async () => {
-    const ports = createPorts();
-    vi.mocked(ports.metadataPort.getOpenGraphPreview).mockRejectedValue(new Error('blocked'));
-    const useCases = createFeedUseCases(ports);
-
-    await expect(useCases.suggestFeedTitle(
-      'https://de.pornhub.com/model/aquari',
-    )).resolves.toBe('Aquari');
-  });
-
-  it('uses the Instagram username instead of its generic page metadata', async () => {
-    const ports = createPorts(createOpenGraphPreview('Instagram'));
-    const useCases = createFeedUseCases(ports);
-
-    await expect(useCases.suggestFeedTitle(
-      'https://www.instagram.com/katya.marfaknchov?stkn=ZmJ1bHY0bWZ6eXh2',
-    )).resolves.toBe('katya.marfaknchov');
-    expect(ports.metadataPort.getOpenGraphPreview).not.toHaveBeenCalled();
   });
 });
 
-function createPorts(preview = createOpenGraphPreview('Feed')): {
+function createPorts(): {
   queryPort: FeedQueryPort;
   itemsPort: FeedItemsPort;
   commandPort: FeedCommandPort;
-  metadataPort: FeedMetadataPort;
   cachePort: FeedItemsCachePort;
 } {
   return {
@@ -481,31 +396,12 @@ function createPorts(preview = createOpenGraphPreview('Feed')): {
     commandPort: {
       deleteFeedItemById: vi.fn().mockResolvedValue(undefined),
       deleteFeedById: vi.fn().mockResolvedValue(undefined),
-      createFeed: vi.fn().mockResolvedValue(undefined),
-      createFeedFromUrl: vi.fn().mockResolvedValue(undefined),
-    },
-    metadataPort: {
-      resolveYoutubeChannel: vi.fn(),
-      getOpenGraphPreview: vi.fn().mockResolvedValue(preview),
-      getFeedTypeSuggestion: vi.fn().mockResolvedValue({ type: 'web', confidence: 1 }),
+      createFeed: vi.fn().mockResolvedValue([]),
     },
     cachePort: {
       read: vi.fn().mockResolvedValue(undefined),
-      write: vi.fn().mockResolvedValue(undefined),
-      delete: vi.fn().mockResolvedValue(undefined),
+      write: vi.fn().mockResolvedValue(true),
+      delete: vi.fn().mockResolvedValue(true),
     },
-  };
-}
-
-function createOpenGraphPreview(title: string): OpenGraphPreview {
-  return {
-    url: 'https://example.com',
-    title,
-    description: null,
-    image: null,
-    video: null,
-    siteName: null,
-    type: null,
-    providerData: null,
   };
 }

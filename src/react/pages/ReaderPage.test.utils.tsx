@@ -2,11 +2,12 @@ import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
+import { FeatureUseCasesProvider } from '../state/FeatureUseCasesProvider';
 import { NsfwPreferencesContext, type NsfwMode } from '../state/nsfwPreferencesContext';
 import type { ReaderItemOrder } from '../state/readerItemOrder';
 import { ReaderItemOrderPreferencesContext } from '../state/readerItemOrderPreferencesContext';
 import { restoreLocalStorage } from '../testUtils';
-import { TikTokPreferencesContext } from '../state/tiktokPreferencesContext';
+import { PluginSettingsContext } from '../state/pluginSettingsContext';
 import { PluginPreferencesContext } from '../state/pluginPreferencesContext';
 import type { FeedPluginId } from '../domain/feedItemProviderPresentation';
 import { ReaderPage } from './ReaderPage';
@@ -27,13 +28,13 @@ export function renderReader(
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <NsfwPreferencesContext value={{ nsfwMode, setNsfwMode: vi.fn() }}>
-        <TikTokPreferencesContext value={{ playbackMode: 'embed', setPlaybackMode: vi.fn(), hideTikTokItems, setHideTikTokItems: vi.fn() }}>
+        <PluginSettingsContext value={{ values: { tiktok: { playbackMode: 'embed', hideItems: hideTikTokItems } }, setValue: vi.fn() }}>
           <ReaderItemOrderPreferencesContext value={{ itemOrder, setItemOrder: vi.fn() }}>
             <PluginPreferencesContext value={{ disabledPlugins, isPluginEnabled: (id) => !disabledPlugins.has(id), setPluginEnabled: vi.fn(), enableAllPlugins: vi.fn() }}>
-              <ReaderPage />
+              <FeatureUseCasesProvider><ReaderPage /></FeatureUseCasesProvider>
             </PluginPreferencesContext>
           </ReaderItemOrderPreferencesContext>
-        </TikTokPreferencesContext>
+        </PluginSettingsContext>
       </NsfwPreferencesContext>
     </MemoryRouter>,
     container ? { container } : undefined,

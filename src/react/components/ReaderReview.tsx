@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { readerDiagnostic } from '../services/readerDiagnostics';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -22,7 +22,6 @@ export function ReaderReview({
   remainingCount,
   hasKeptItems,
   isDeleting,
-  reviewPanelRef,
   onKeep,
   onDelete,
   onReset,
@@ -33,12 +32,12 @@ export function ReaderReview({
   remainingCount: number;
   hasKeptItems: boolean;
   isDeleting: boolean;
-  reviewPanelRef: RefObject<HTMLDivElement | null>;
   onKeep: () => void;
   onDelete: () => void;
   onReset: () => void;
 }) {
   const { t } = useTranslation();
+  const reviewPanelRef = useRef<HTMLDivElement>(null);
   const { disabledPlugins } = usePluginPreferences();
   const isShortVideo = isShortVideoFeedItem(item, disabledPlugins);
   const isTikTok = isTikTokFeedItem(item, disabledPlugins);
@@ -51,7 +50,7 @@ export function ReaderReview({
   useLayoutEffect(() => {
     const scrollport = reviewPanelRef.current?.closest<HTMLElement>('.reader');
     if (isFullscreen && scrollport) scrollport.scrollTop = 0;
-  }, [isFullscreen, item.id, reviewPanelRef]);
+  }, [isFullscreen, item.id]);
   useEffect(() => {
     const postId = isTikTok ? item.link.match(/\/(?:video|v)\/(\d+)/)?.[1] : undefined;
     readerDiagnostic('item-current', item.id, postId ? `tiktok:${postId}` : undefined);
@@ -92,7 +91,7 @@ export function ReaderReview({
         readerDiagnostic('decision-click', item.id, `dispatch-delay-ms=${Math.max(0, Math.round(performance.now() - event.timeStamp))}`);
       } : undefined}
     >
-      <FeedItemCard key={item.id} item={item} sourceTitle={sourceTitle} />
+      <FeedItemCard eagerPreview key={item.id} item={item} sourceTitle={sourceTitle} />
       {isShortVideo ? (
         <ReaderMobileRail
           {...reviewActions}

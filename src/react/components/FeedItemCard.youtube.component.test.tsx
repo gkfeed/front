@@ -4,10 +4,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NsfwPreferencesContext } from '../state/nsfwPreferencesContext';
-import type { YoutubePlayer, YoutubePlayerStateChangeEvent } from '../services/youtubeIframeApi';
+import type { YoutubePlayer } from '../services/youtubeIframeApi';
 import { fetchYoutubeComments } from '../services/youtubeComments';
 import { fetchYoutubeTimecodes } from '../services/youtubeTimecodes';
-import { getPreview, item } from './FeedItemCard.component.testUtils';
+import { getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 vi.mock('../services/youtubeComments');
@@ -15,6 +15,9 @@ vi.mock('../services/youtubeTimecodes', async (importOriginal) => {
   const original = await importOriginal<typeof import('../services/youtubeTimecodes')>();
   return { ...original, fetchYoutubeTimecodes: vi.fn() };
 });
+
+const youtubeUrl = 'https://www.youtube.com/watch?v=abc123xyz';
+const youtubeItem = { ...item, link: youtubeUrl };
 
 describe('FeedItemCard YouTube and general states', () => {
   const youtubeStorage = new Map<string, string>();
@@ -87,10 +90,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('uses a max-resolution YouTube thumbnail with a 16:9 fallback', async () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     const image = await screen.findByAltText('Preview for Story');
     expect(image.getAttribute('src')).toBe('https://i.ytimg.com/vi/abc123xyz/maxresdefault.jpg');
@@ -102,20 +102,16 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('shows the original YouTube title from remote metadata', async () => {
-    getPreview.mockResolvedValue({
-      url: 'https://www.youtube.com/watch?v=abc123xyz',
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
+      url: youtubeUrl,
       title: 'Оригинальное название',
-      description: null,
       image: 'https://i.ytimg.com/vi/abc123xyz/hqdefault.jpg',
-      video: null,
       siteName: 'YouTube',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
+      ...youtubeItem,
       title: 'YT: Example Channel',
       text: 'Translated video title',
     }} />);
@@ -126,10 +122,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('rejects YouTube placeholder images that load successfully', () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     const maxResolutionImage = screen.getByAltText('Preview for Story');
     Object.defineProperties(maxResolutionImage, {
@@ -152,8 +145,7 @@ describe('FeedItemCard YouTube and general states', () => {
 
   it('opens a YouTube player in theater mode when the card is clicked', () => {
     render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
+      ...youtubeItem,
       text: 'Example video',
     }} />);
 
@@ -171,65 +163,29 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('replaces a blocked YouTube embed with a direct watch link', async () => {
-    let errorHandler!: () => void;
-    const player: YoutubePlayer = {
-      getCurrentTime: () => 0,
-      getDuration: () => 0,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: { onError: () => void };
-        }) {
-          errorHandler = options.events.onError;
-          return player;
-        }),
-      },
-    });
+    const player = makeYoutubePlayer(() => 0, () => 0);
+    const playerEvents = installYoutubePlayer(player, { ready: false });
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    act(() => errorHandler());
+    act(() => playerEvents().onError({ data: 150, target: player }));
 
     expect(screen.queryByTitle('Story')).toBeNull();
     const link = screen.getByRole('link', { name: /Watch on YouTube/ });
-    expect(link.getAttribute('href')).toBe('https://www.youtube.com/watch?v=abc123xyz');
+    expect(link.getAttribute('href')).toBe(youtubeUrl);
     expect(link.getAttribute('target')).toBe('_blank');
   });
 
   it('replaces a YouTube bot-check embed that never becomes ready', async () => {
     vi.useFakeTimers();
-    const player: YoutubePlayer = {
-      getCurrentTime: () => 0,
-      getDuration: () => 0,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(() => player),
-      },
-    });
+    const player = makeYoutubePlayer(() => 0, () => 0);
+    installYoutubePlayer(player, { ready: false });
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
       await Promise.resolve();
@@ -242,10 +198,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('loads YouTube comments on demand from the player toolbar', async () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     expect(fetchYoutubeComments).not.toHaveBeenCalled();
@@ -254,36 +207,16 @@ describe('FeedItemCard YouTube and general states', () => {
 
     expect(await screen.findByRole('complementary', { name: 'YouTube comments' })).toBeTruthy();
     expect(fetchYoutubeComments).toHaveBeenCalledWith(
-      'https://www.youtube.com/watch?v=abc123xyz',
+      youtubeUrl,
       expect.any(AbortSignal),
     );
     expect(screen.getByRole('button', { name: 'Hide YouTube comments' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('loads video timecodes and seeks to the selected chapter', async () => {
-    const player: YoutubePlayer = {
-      getCurrentTime: () => 120,
-      getDuration: () => 3600,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: { onReady: (event: { target: YoutubePlayer }) => void };
-        }) {
-          options.events.onReady({ target: player });
-          return player;
-        }),
-      },
-    });
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    const player = makeYoutubePlayer(() => 120);
+    installYoutubePlayer(player);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
@@ -293,7 +226,7 @@ describe('FeedItemCard YouTube and general states', () => {
 
     const timecode = await screen.findByRole('button', { name: 'Go to 4:30, Opening topic' });
     expect(fetchYoutubeTimecodes).toHaveBeenCalledWith(
-      'https://www.youtube.com/watch?v=abc123xyz',
+      youtubeUrl,
       expect.any(AbortSignal),
     );
     expect(timecode.querySelector('img')?.getAttribute('src')).toBe('https://i.ytimg.com/chapter.jpg');
@@ -312,7 +245,7 @@ describe('FeedItemCard YouTube and general states', () => {
 
   it('hides the timecodes button when the video has no timecodes', async () => {
     vi.mocked(fetchYoutubeTimecodes).mockResolvedValueOnce({ timecodes: [] });
-    render(<FeedItemCard item={{ ...item, link: 'https://www.youtube.com/watch?v=abc123xyz' }} />);
+    render(<FeedItemCard item={youtubeItem} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => { await Promise.resolve(); });
     expect(fetchYoutubeTimecodes).toHaveBeenCalled();
@@ -320,10 +253,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('uses one side panel for YouTube timecodes and comments', async () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Show video timecodes' }));
     expect(screen.getByRole('complementary', { name: 'Video timecodes' })).toBeTruthy();
@@ -341,10 +271,7 @@ describe('FeedItemCard YouTube and general states', () => {
       updatedAt: Date.now(),
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     const progress = screen.getByRole('img', { name: 'Continue from 1:48' });
     const fill = progress.querySelector('.reader-card__preview-progress-fill') as HTMLElement;
@@ -356,10 +283,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('hides watch progress on the YouTube preview without saved progress', () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     expect(screen.queryByRole('img', { name: 'Continue from 1:48' })).toBeNull();
     expect(document.querySelector('.reader-card__preview-progress')).toBeNull();
@@ -372,10 +296,7 @@ describe('FeedItemCard YouTube and general states', () => {
       updatedAt: Date.now(),
     }));
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
 
@@ -395,42 +316,17 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('stores YouTube progress when the player pauses', async () => {
-    let stateChangeHandler: (event: YoutubePlayerStateChangeEvent) => void = () => undefined;
-    const player: YoutubePlayer = {
-      getCurrentTime: () => 108,
-      getDuration: () => 3600,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: {
-            onReady: (event: { target: YoutubePlayer }) => void;
-            onStateChange: (event: YoutubePlayerStateChangeEvent) => void;
-          };
-        }) {
-          stateChangeHandler = options.events.onStateChange;
-          options.events.onReady({ target: player });
-          return player;
-        }),
-      },
-    });
+    const player = makeYoutubePlayer(() => 108);
+    const playerEvents = installYoutubePlayer(player);
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    act(() => stateChangeHandler({ data: 2, target: player }));
+    act(() => playerEvents().onStateChange({ data: 2, target: player }));
 
     const iframe = screen.getByTitle('Story') as HTMLIFrameElement;
     const postMessage = vi.spyOn(iframe.contentWindow!, 'postMessage');
@@ -450,30 +346,10 @@ describe('FeedItemCard YouTube and general states', () => {
     let currentTime = 108;
     let duration = 3600;
     const getCurrentTime = vi.fn(() => currentTime);
-    const player: YoutubePlayer = {
-      getCurrentTime,
-      getDuration: () => duration,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: { onReady: (event: { target: YoutubePlayer }) => void };
-        }) {
-          options.events.onReady({ target: player });
-          return player;
-        }),
-      },
-    });
+    const player = makeYoutubePlayer(getCurrentTime, () => duration);
+    installYoutubePlayer(player);
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
@@ -493,30 +369,10 @@ describe('FeedItemCard YouTube and general states', () => {
   it('refreshes YouTube progress before the periodic save during playback', async () => {
     vi.useFakeTimers();
     let currentTime = 108;
-    const player: YoutubePlayer = {
-      getCurrentTime: () => currentTime,
-      getDuration: () => 3600,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: { onReady: (event: { target: YoutubePlayer }) => void };
-        }) {
-          options.events.onReady({ target: player });
-          return player;
-        }),
-      },
-    });
+    const player = makeYoutubePlayer(() => currentTime);
+    installYoutubePlayer(player);
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
@@ -533,30 +389,10 @@ describe('FeedItemCard YouTube and general states', () => {
 
   it('refreshes YouTube progress before saving when the player unmounts during playback', async () => {
     let currentTime = 108;
-    const player: YoutubePlayer = {
-      getCurrentTime: () => currentTime,
-      getDuration: () => 3600,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: { onReady: (event: { target: YoutubePlayer }) => void };
-        }) {
-          options.events.onReady({ target: player });
-          return player;
-        }),
-      },
-    });
+    const player = makeYoutubePlayer(() => currentTime);
+    installYoutubePlayer(player);
 
-    const view = render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    const view = render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
@@ -573,35 +409,10 @@ describe('FeedItemCard YouTube and general states', () => {
 
   it('ignores state changes from a YouTube player after it unmounts', async () => {
     let currentTime = 108;
-    let stateChangeHandler: (event: YoutubePlayerStateChangeEvent) => void = () => undefined;
-    const player: YoutubePlayer = {
-      getCurrentTime: () => currentTime,
-      getDuration: () => 3600,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: {
-            onReady: (event: { target: YoutubePlayer }) => void;
-            onStateChange: (event: YoutubePlayerStateChangeEvent) => void;
-          };
-        }) {
-          stateChangeHandler = options.events.onStateChange;
-          options.events.onReady({ target: player });
-          return player;
-        }),
-      },
-    });
+    const player = makeYoutubePlayer(() => currentTime);
+    const playerEvents = installYoutubePlayer(player);
 
-    const view = render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    const view = render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
@@ -611,7 +422,7 @@ describe('FeedItemCard YouTube and general states', () => {
     view.unmount();
 
     currentTime = 312;
-    act(() => stateChangeHandler({ data: 2, target: player }));
+    act(() => playerEvents().onStateChange({ data: 2, target: player }));
 
     expect(JSON.parse(window.localStorage.getItem('gkfeed.youtube-progress.v1.abc123xyz')!))
       .toMatchObject({ position: 108, duration: 3600 });
@@ -624,36 +435,10 @@ describe('FeedItemCard YouTube and general states', () => {
       updatedAt: Date.now(),
     }));
     let currentTime = 0;
-    let readyHandler: (event: { target: YoutubePlayer }) => void = () => undefined;
-    let stateChangeHandler: (event: YoutubePlayerStateChangeEvent) => void = () => undefined;
-    const player: YoutubePlayer = {
-      getCurrentTime: () => currentTime,
-      getDuration: () => 3600,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: {
-            onReady: (event: { target: YoutubePlayer }) => void;
-            onStateChange: (event: YoutubePlayerStateChangeEvent) => void;
-          };
-        }) {
-          readyHandler = options.events.onReady;
-          stateChangeHandler = options.events.onStateChange;
-          return player;
-        }),
-      },
-    });
+    const player = makeYoutubePlayer(() => currentTime);
+    const playerEvents = installYoutubePlayer(player, { ready: false });
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
       await Promise.resolve();
@@ -663,28 +448,25 @@ describe('FeedItemCard YouTube and general states', () => {
     const iframe = screen.getByTitle('Story') as HTMLIFrameElement;
     expect(iframe.getAttribute('src')).toContain('autoplay=1');
     expect(player.seekTo).not.toHaveBeenCalled();
-    act(() => readyHandler({ target: player }));
+    act(() => playerEvents().onReady({ target: player }));
     expect(player.seekTo).toHaveBeenCalledWith(108, true);
     expect(player.playVideo).toHaveBeenCalledTimes(1);
-    act(() => stateChangeHandler({ data: 2, target: player }));
+    act(() => playerEvents().onStateChange({ data: 2, target: player }));
     window.dispatchEvent(new Event('pagehide'));
 
     expect(JSON.parse(window.localStorage.getItem('gkfeed.youtube-progress.v1.abc123xyz')!))
       .toMatchObject({ position: 108, duration: 3600 });
 
     currentTime = 120;
-    act(() => stateChangeHandler({ data: 1, target: player }));
-    act(() => stateChangeHandler({ data: 2, target: player }));
+    act(() => playerEvents().onStateChange({ data: 1, target: player }));
+    act(() => playerEvents().onStateChange({ data: 2, target: player }));
     expect(JSON.parse(window.localStorage.getItem('gkfeed.youtube-progress.v1.abc123xyz')!))
       .toMatchObject({ position: 120, duration: 3600 });
     expect(player.seekTo).toHaveBeenCalledTimes(1);
   });
 
   it('focuses the video in theater mode so Space controls playback', () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
 
@@ -694,30 +476,10 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('seeks the YouTube video with the left and right arrow keys', async () => {
-    const player: YoutubePlayer = {
-      getCurrentTime: () => 120,
-      getDuration: () => 600,
-      setPlaybackRate: vi.fn(),
-      seekTo: vi.fn(),
-      playVideo: vi.fn(),
-      destroy: vi.fn(),
-    };
-    Object.defineProperty(window, 'YT', {
-      configurable: true,
-      value: {
-        Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: {
-          events: { onReady: (event: { target: YoutubePlayer }) => void };
-        }) {
-          options.events.onReady({ target: player });
-          return player;
-        }),
-      },
-    });
+    const player = makeYoutubePlayer(() => 120, () => 600);
+    installYoutubePlayer(player);
 
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     await act(async () => {
@@ -732,10 +494,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('preserves Space activation of focused YouTube theater controls', () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     const iframe = screen.getByTitle('Story') as HTMLIFrameElement;
     const postMessage = vi.spyOn(iframe.contentWindow!, 'postMessage');
@@ -749,10 +508,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('keeps Space toggling playback when no theater control has focus', () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     const iframe = screen.getByTitle('Story') as HTMLIFrameElement;
     const postMessage = vi.spyOn(iframe.contentWindow!, 'postMessage');
@@ -765,10 +521,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('toggles YouTube playback speed from the default 2x setting', () => {
-    render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
-    }} />);
+    render(<FeedItemCard item={youtubeItem} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Story' }));
     const speedToggle = screen.getByRole('button', { name: 'Playback speed: 2x' });
@@ -784,8 +537,7 @@ describe('FeedItemCard YouTube and general states', () => {
 
   it('toggles theater mode without reloading the YouTube player', () => {
     render(<FeedItemCard item={{
-      ...item,
-      link: 'https://www.youtube.com/watch?v=abc123xyz',
+      ...youtubeItem,
       text: 'Example video',
     }} />);
 
@@ -823,16 +575,13 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('uses the BFF image when no local preview is available', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: item.link,
       title: item.title,
-      description: null,
       image: 'https://example.com/cover.jpg',
-      video: null,
       siteName: 'Example',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={item} />);
 
@@ -859,16 +608,13 @@ describe('FeedItemCard YouTube and general states', () => {
       observe() {}
       disconnect() {}
     });
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: item.link,
       title: item.title,
-      description: null,
       image: 'https://example.com/lazy.jpg',
-      video: null,
       siteName: 'Example',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={item} />);
     expect(getPreview).not.toHaveBeenCalled();
@@ -882,3 +628,31 @@ describe('FeedItemCard YouTube and general states', () => {
     expect(getPreview).toHaveBeenCalledTimes(1);
   });
 });
+
+function makeYoutubePlayer(getCurrentTime: () => number, getDuration = () => 3600): YoutubePlayer {
+  return {
+    getCurrentTime,
+    getDuration,
+    setPlaybackRate: vi.fn(),
+    seekTo: vi.fn(),
+    playVideo: vi.fn(),
+    destroy: vi.fn(),
+  };
+}
+
+type PlayerEvents = ConstructorParameters<NonNullable<Window['YT']>['Player']>[1]['events'];
+
+function installYoutubePlayer(player: YoutubePlayer, { ready = true } = {}) {
+  let events: PlayerEvents;
+  Object.defineProperty(window, 'YT', {
+    configurable: true,
+    value: {
+      Player: vi.fn(function PlayerConstructor(_iframe: HTMLIFrameElement, options: { events: PlayerEvents }) {
+        events = options.events;
+        if (ready) events.onReady({ target: player });
+        return player;
+      }),
+    },
+  });
+  return () => events;
+}

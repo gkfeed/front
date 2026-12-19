@@ -1,22 +1,15 @@
 import type { Readable } from 'node:stream';
 
-import type { TikTokPlaybackPreview } from '../../shared/tiktokContracts.js';
+import type { TikTokCommentsPreview, TikTokPlaybackPreview } from '../../shared/tiktokContracts.js';
 import type {
   HltvLiveIndex,
   LiquipediaMatchPreview,
   OpenGraphPreview,
 } from '../../shared/previewContracts.js';
 import type { ArticlePreview } from '../../shared/articleContracts.js';
-import type { TikTokCommentsPreview } from '../../shared/tiktokContracts.js';
 import type { YoutubeCommentsPreview, YoutubeTimecodesPreview } from '../../shared/youtubeContracts.js';
 import type { RequestExecutionContext } from './requestExecutionContext.js';
 import type { YoutubeChannelResolution } from '../../shared/youtubeChannel.js';
-
-export type {
-  TikTokComment,
-  TikTokCommentsPreview,
-} from '../../shared/tiktokContracts.js';
-export type { YoutubeComment, YoutubeCommentsPreview } from '../../shared/youtubeContracts.js';
 
 export interface PreviewImage {
   body: Uint8Array;

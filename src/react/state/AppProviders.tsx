@@ -4,6 +4,10 @@ import type { FeatureUseCases } from '../application/featureComposition';
 import { AuthProvider } from './AuthProvider';
 import { FeedPriorityProvider } from './FeedPriorityProvider';
 import { FeatureUseCasesProvider } from './FeatureUseCasesProvider';
+import { NsfwPreferencesProvider } from './NsfwPreferencesProvider';
+import { ReaderItemOrderPreferencesProvider } from './ReaderItemOrderPreferencesProvider';
+import { PluginSettingsProvider } from './PluginSettingsProvider';
+import { PluginPreferencesProvider } from './PluginPreferencesProvider';
 
 export function AppProviders({
   children,
@@ -15,7 +19,15 @@ export function AppProviders({
   return (
     <FeatureUseCasesProvider useCases={useCases}>
       <AuthProvider>
-        <FeedPriorityProvider>{children}</FeedPriorityProvider>
+        <FeedPriorityProvider>
+          <NsfwPreferencesProvider>
+            <PluginPreferencesProvider>
+              <PluginSettingsProvider>
+                <ReaderItemOrderPreferencesProvider>{children}</ReaderItemOrderPreferencesProvider>
+              </PluginSettingsProvider>
+            </PluginPreferencesProvider>
+          </NsfwPreferencesProvider>
+        </FeedPriorityProvider>
       </AuthProvider>
     </FeatureUseCasesProvider>
   );

@@ -3,12 +3,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteFeedItemById, getAllFeeds, getFeedItems } from '../services/feeds';
+import { syncFeedItems, getFeedItemChanges } from '../services/feedItems';
+import { snapshot, changes } from '../services/feedItems.test.utils';
+import { deleteFeedItemById, getAllFeeds } from '../services/feeds';
 import { getReviewStateStorageKey } from '../hooks/reviewStateStorage';
 import { stubLocalStorage } from '../testUtils';
 import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
 
 vi.mock('../services/feeds');
+vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
 vi.mock('../state/useAuth', () => {
   const auth = { user: { id: 1, name: 'reader' } };
   return { useAuth: () => auth };
@@ -17,11 +20,12 @@ vi.mock('../state/useAuth', () => {
 beforeEach(stubLocalStorage);
 afterEach(resetReaderPageTest);
 
-const NEW_ITEM = { ...ITEMS[0], id: 12, title: 'New story' };
+const NEW_ITEM = { ...ITEMS[0], feedId: 4, id: 12, title: 'New story' };
 
 describe('ReaderPage background refresh', () => {
   it('keeps a revisited card and deletes that exact card after new items arrive', async () => {
-    vi.mocked(getFeedItems).mockResolvedValueOnce(ITEMS).mockResolvedValueOnce([NEW_ITEM, ...ITEMS]);
+    vi.mocked(syncFeedItems).mockResolvedValueOnce(snapshot(ITEMS));
+    vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes()).mockResolvedValueOnce(changes([NEW_ITEM]));
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     renderReader();
 
@@ -33,7 +37,7 @@ describe('ReaderPage background refresh', () => {
     const renderedCard = screen.getByRole('region', { name: 'Review view' });
 
     fireEvent.focus(window);
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getFeedItemChanges).toHaveBeenCalledTimes(2));
     await screen.findByText('2 remaining');
     expect(screen.getByText('First story')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Review view' })).toBe(renderedCard);
@@ -52,13 +56,14 @@ describe('ReaderPage background refresh', () => {
       vi.mocked(getAllFeeds).mockResolvedValue([
         { id: 2, title: 'Source', type, url: 'https://example.com' },
       ]);
-      vi.mocked(getFeedItems).mockResolvedValueOnce([ITEMS[0]]).mockResolvedValueOnce([]);
+      vi.mocked(syncFeedItems).mockResolvedValueOnce(snapshot([ITEMS[0]]));
+      vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes()).mockResolvedValueOnce(changes([], [ITEMS[0].id]));
       vi.mocked(deleteFeedItemById).mockResolvedValue();
       renderReader();
 
       expect(await screen.findByText('First story')).toBeTruthy();
       await act(async () => fireEvent.focus(window));
-      await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(getFeedItemChanges).toHaveBeenCalledTimes(2));
       expect(screen.getByText('First story')).toBeTruthy();
       expect(screen.queryByText('You’re all caught up')).toBeNull();
       expect(screen.getByText('1 remaining')).toBeTruthy();
@@ -80,14 +85,14 @@ describe('ReaderPage background refresh', () => {
     }));
     let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
     let finishLoad: ((items: typeof ITEMS) => void) | undefined;
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
       publishProgress = onProgress;
-      return new Promise((resolve) => { finishLoad = resolve; });
+      return new Promise((resolve) => { finishLoad = (items) => resolve(snapshot(items)); });
     });
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     renderReader();
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     act(() => publishProgress?.([ITEMS[1]]));
     expect(await screen.findByText('Second story')).toBeTruthy();
     act(() => publishProgress?.(ITEMS));

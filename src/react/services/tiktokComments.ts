@@ -4,8 +4,6 @@ import {
   type TikTokCommentsPreview,
 } from '../../../shared/tiktokContracts';
 
-export type { TikTokComment, TikTokCommentsPreview } from '../../../shared/tiktokContracts';
-
 export async function fetchTikTokComments(
   url: string,
   signal: AbortSignal,

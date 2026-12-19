@@ -6,7 +6,7 @@ import { AuthContext } from '../state/authContext';
 import { useFeatureUseCases } from '../state/useFeatureUseCases';
 import type { Feed, FeedItem } from '../types';
 
-type State = { status: 'loading' | 'ready' | 'saving' | 'error' | 'saved'; feed?: Feed };
+type State = { status: 'loading' | 'ready' | 'saving' | 'error'; feed?: Feed };
 
 export function RezkaFeedAction({ item }: { item: FeedItem }) {
   const auth = useContext(AuthContext);
@@ -35,13 +35,8 @@ export function RezkaFeedAction({ item }: { item: FeedItem }) {
       const all = await feeds.loadFeeds(auth.user);
       const existing = findRezkaFeed(all, item.link);
       if (existing) { setState({ status: 'ready', feed: existing }); return; }
-      await feeds.saveFeed({ title: item.title, type: 'rezka', url: item.link }, 'extended', auth.user);
-      setState({ status: 'saved' });
-      try {
-        const updated = await feeds.loadFeeds(auth.user);
-        const created = findRezkaFeed(updated, item.link);
-        if (created) setState({ status: 'ready', feed: created });
-      } catch { /* The feed was created; keep the success state. */ }
+      const [result] = await feeds.saveFeed({ title: item.title, type: 'rezka', url: item.link }, auth.user);
+      setState({ status: 'ready', feed: result.item });
     } catch {
       setState({ status: 'error' });
     }
@@ -50,7 +45,6 @@ export function RezkaFeedAction({ item }: { item: FeedItem }) {
   return (
     <div className="reader-card__rezka-feed-action">
       {state.feed ? <Link className="reader-card__rezka-feed-button" to={`/feed/${state.feed.id}`}>{t('rezka.inFeed')}</Link>
-        : state.status === 'saved' ? <><span role="status">{t('rezka.added')}</span><button type="button" className="reader-card__rezka-feed-button" onClick={() => { setState({ status: 'loading' }); setAttempt((n) => n + 1); }}>{t('rezka.refreshFeed')}</button></>
           : state.status === 'error' ? <><span role="alert">{t('rezka.feedError')}</span><button type="button" className="reader-card__rezka-feed-button" onClick={() => { setState({ status: 'loading' }); setAttempt((n) => n + 1); }}>{t('rezka.retry')}</button></>
             : <button type="button" className="reader-card__rezka-feed-button" disabled={state.status !== 'ready'} onClick={() => void add()}>{t(state.status === 'saving' ? 'rezka.adding' : state.status === 'loading' ? 'rezka.checking' : 'rezka.addToFeed')}</button>}
     </div>

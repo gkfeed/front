@@ -1,28 +1,38 @@
 @media (min-width: 641px) {
-  .reader__item--fullscreen.reader__item--card-flow > .reader-card--vk
-  > .reader-card__preview:has(> .reader-card__image-surface) {
-    display: flex;
-    width: 100%;
+  .reader__item--fullscreen.reader__item--card-flow > .reader-card--vk:has(
+    > .reader-card__preview--image:is(
+      [data-media-orientation="landscape"],
+      [data-media-orientation="square"]
+    ):not([data-vk-feed-placeholder])
+  ) {
     height: 100%;
-    min-height: 0;
-    justify-content: center;
-    align-items: center;
   }
 
   .reader__item--fullscreen.reader__item--card-flow > .reader-card--vk
-  > .reader-card__preview:has(> .reader-card__image-surface):is(
+  > .reader-card__preview--image {
+    height: auto;
+    max-height: 100%;
+    min-height: 0;
+  }
+
+  .reader__item--fullscreen.reader__item--card-flow > .reader-card--vk
+  > .reader-card__preview--image:not([data-vk-feed-placeholder]):is(
     [data-media-orientation="landscape"],
     [data-media-orientation="square"]
   ) {
     display: grid;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    max-height: 100%;
+    width: auto;
+    height: 100%;
+    max-height: min(100%, calc(100cqw / var(--reader-media-aspect-ratio)));
     aspect-ratio: var(--reader-media-aspect-ratio);
     place-items: center;
     align-self: center;
     justify-self: center;
+
+    > .reader-card__image-surface {
+      width: 100%;
+      height: 100%;
+    }
   }
 
   .reader__item--fullscreen.reader__item--card-flow > .reader-card--vk
@@ -42,27 +52,5 @@
     max-width: none;
     height: 100%;
     max-height: none;
-    border-radius: 22px;
-  }
-
-  .reader__item--fullscreen.reader__item--card-flow > .reader-card--vk
-  > .reader-card__preview:is(
-    [data-media-orientation="landscape"],
-    [data-media-orientation="square"]
-  ) > .reader-card__image-surface {
-    width: 100%;
-    max-width: 100%;
-    height: 100%;
-    max-height: 100%;
-  }
-
-  .reader__item--fullscreen.reader__item--card-flow > .reader-card--vk
-  > .reader-card__preview:is(
-    [data-media-orientation="landscape"],
-    [data-media-orientation="square"]
-  ) > .reader-card__image-surface > img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
   }
 }

@@ -78,12 +78,16 @@ export function useReviewSession({
     dispatch({ type: 'persistenceCompleted', progress: session.progressToPersist });
   }, [session.presentation.itemOrder, session.progressToPersist, storageKey]);
 
-  const activeReviewIds = useMemo(() => getActiveReviewIds(session), [session]);
+  // Persistence and deletion acknowledgements should not restart prefetches.
+  const { currentItem, progress, visibleItemIds } = session;
+  const activeReviewIds = useMemo(
+    () => getActiveReviewIds({ currentItem, progress, visibleItemIds }),
+    [currentItem, progress, visibleItemIds],
+  );
 
-  const keep = useCallback((id: number) => dispatch({ type: 'keep', id }), []);
   const keepFeed = useCallback((id: number, feedId: number) => dispatch({ type: 'keepFeed', id, feedId }), []);
-  const deleteItem = useCallback((id: number, title: string) => {
-    dispatch({ type: 'delete', id, title });
+  const deleteItem = useCallback((id: number, title: string, quick: boolean) => {
+    dispatch({ type: 'delete', id, title, quick });
   }, []);
   const deletionSucceeded = useCallback((id: number, operationId: number) => {
     dispatch({ type: 'deletionSucceeded', id, operationId });
@@ -94,17 +98,13 @@ export function useReviewSession({
   const recoverDeletion = useCallback((id: number) => {
     dispatch({ type: 'recoverDeletion', id });
   }, []);
-  const reset = useCallback((ids?: number[]) => {
-    dispatch({ type: 'reset', ids });
-  }, []);
+  const reset = useCallback(() => dispatch({ type: 'reset' }), []);
 
   return {
     items: session.items,
     currentItem: session.currentItem,
-    reviewableIds: session.reviewableIds,
     activeReviewIds,
     hasKeptItems: session.progress.keptItemIds.size > 0,
-    keep,
     keepFeed,
     deleteItem,
     deletionSucceeded,

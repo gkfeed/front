@@ -9,6 +9,7 @@ export type RecommendationEvent = {
   occurredAt: string;
   action: 'keep' | 'delete';
   activeMs: number;
+  viewedThresholdMs?: number;
   item: { id: number; feedId: number; link: string; title: string; text: string };
 };
 
@@ -23,6 +24,8 @@ export function isRecommendationEvent(value: unknown): value is RecommendationEv
     && typeof event.occurredAt === 'string' && event.occurredAt.length <= 40 && Number.isFinite(Date.parse(event.occurredAt))
     && (event.action === 'keep' || event.action === 'delete')
     && natural(event.activeMs)
+    && (event.viewedThresholdMs === undefined || (typeof event.viewedThresholdMs === 'number'
+      && Number.isSafeInteger(event.viewedThresholdMs) && event.viewedThresholdMs > 0))
     && !!item && typeof item === 'object' && natural(item.id) && natural(item.feedId)
     && shortString(item.link, 4096)
     && typeof item.title === 'string' && item.title.length <= 2048
@@ -34,5 +37,6 @@ export function pickRecommendationEvent(event: RecommendationEvent): Recommendat
   const { schemaVersion, eventId, subjectId, occurredAt, action, activeMs } = event;
   const { id, feedId, link, title, text } = event.item;
   return { schemaVersion, eventId, subjectId, occurredAt, action, activeMs,
+    ...(event.viewedThresholdMs !== undefined && { viewedThresholdMs: event.viewedThresholdMs }),
     item: { id, feedId, link, title, text } };
 }

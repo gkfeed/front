@@ -7,17 +7,6 @@ import { isRedirect, parsePublicHttpUrl } from './publicUrlPolicy.js';
 
 const DEFAULT_MAX_REDIRECTS = 5;
 
-export {
-  MAX_IMAGE_RESPONSE_BYTES,
-  MAX_METADATA_RESPONSE_BYTES,
-  MAX_RESPONSE_BYTES,
-  readLimitedBody,
-  readLimitedBytes,
-  readLimitedJson,
-  responseTooLarge,
-} from './bodyAdapters.js';
-export { isRedirect, parsePublicHttpUrl, safeDecodeURIComponent } from './publicUrlPolicy.js';
-
 export interface PublicResponseOptions {
   accept: string;
   acceptEncoding?: string;

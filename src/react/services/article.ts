@@ -1,8 +1,6 @@
 import { isArticlePreview, isArticleSummary, type ArticlePreview, type ArticleSummary } from '../../../shared/articleContracts';
 import { requestBffJson } from './bffClient';
 
-export type { ArticleBlock, ArticlePreview } from '../../../shared/articleContracts';
-
 export function getArticle(url: string, signal?: AbortSignal): Promise<ArticlePreview> {
   return requestBffJson({
     endpoint: '/bff/article',

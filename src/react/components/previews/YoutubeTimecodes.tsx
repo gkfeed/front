@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { YoutubeTimecode } from '../../../../shared/youtubeContracts';
-import { formatYoutubeTimecode } from '../../services/youtubeTimecodes';
+import { formatYoutubeTimecode } from '../../domain/youtubePreview';
 
 type YoutubeTimecodesProps = {
   currentTime: number;

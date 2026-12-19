@@ -12,7 +12,7 @@ vi.mock('../state/useAuth', () => ({ useAuth: () => ({ user: { id: 1, name: 'rea
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 it('refreshes after acknowledged decisions and removes the listener on unmount', async () => {
-  vi.mocked(getFeedRecommendationScores).mockResolvedValue({ classificationVersion: 1, viewedThresholdMs: 10000, feeds: [] });
+  vi.mocked(getFeedRecommendationScores).mockResolvedValue({ classificationVersion: 2, viewedThresholdMs: 20000, feeds: [] });
   const { result, unmount } = renderHook(() => useFeedRecommendationScores());
   await waitFor(() => expect(result.current.status).toBe('success'));
   act(() => { window.dispatchEvent(new Event(RECOMMENDATION_SCORES_UPDATED_EVENT)); });

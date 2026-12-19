@@ -18,6 +18,15 @@ const presentation: ReviewPresentation = {
 };
 
 describe('review session', () => {
+  it('finds a same-source card beyond 3,000 intervening cards on quick Delete', () => {
+    const items = [item(4000), ...Array.from({ length: 3000 }, (_, i) => item(3999 - i)),
+      { ...item(1), feedId: 4000 }];
+    const state = reviewSessionReducer(startSession(null), { type: 'snapshotChanged', items, isComplete: true });
+    const next = reviewSessionReducer(state, { type: 'delete', id: 4000, title: 'First', quick: true });
+    expect(next.currentItem?.id).toBe(1);
+    expect(getActiveReviewIds(next)).toHaveLength(3001);
+  });
+
   it('promotes urgent items in a saved 3,000-item queue while preserving the current card and kept decisions', () => {
     const ordinaryIds = Array.from({ length: 3000 }, (_, index) => 4000 - index);
     let state = reviewSessionReducer(createReviewSessionState({
@@ -67,7 +76,7 @@ describe('review session', () => {
     expect(getActiveReviewIds(state)).toEqual([5, 3, 4, 2, 1]);
     state = reviewSessionReducer(state, { type: 'snapshotChanged', isComplete: true, items: state.snapshot });
     expect(getActiveReviewIds(state)).toEqual([5, 3, 4, 2, 1]);
-    state = reviewSessionReducer(state, { type: 'delete', id: 5, title: 'Story' });
+    state = reviewSessionReducer(state, { type: 'delete', id: 5, title: 'Story', quick: true });
     expect(state.currentItem?.id).toBe(3);
     state = reviewSessionReducer(state, { type: 'keep', id: 3 });
     expect(state.currentItem?.id).toBe(4);
@@ -444,6 +453,21 @@ describe('review session', () => {
     state = reviewSessionReducer(state, { type: 'delete', id: 3, title: 'Item 3' });
     expect(state.deletions[0]).toMatchObject({ attempt: 1, status: 'pending' });
     expect(state.deletions[0].operationId).not.toBe(operationId);
+  });
+
+  it('ignores a late deletion result after switching users and deleting the same item', () => {
+    let state = snapshot(startSession(null), [2, 1], true);
+    state = reviewSessionReducer(state, { type: 'delete', id: 2, title: 'Item 2' });
+    const { operationId } = state.deletions[0];
+
+    state = reviewSessionReducer(state, { type: 'sessionChanged', storageKey: 'other', restoredProgress: null });
+    expect(state.currentItem).toBeUndefined();
+    expect(state.deletions).toEqual([]);
+    state = snapshot(state, [2], true);
+    state = reviewSessionReducer(state, { type: 'delete', id: 2, title: 'Item 2' });
+
+    const lateResult = reviewSessionReducer(state, { type: 'deletionSucceeded', id: 2, operationId });
+    expect(lateResult.deletions[0].status).toBe('pending');
   });
 
   it('keeps separate final errors for concurrent deletions', () => {
