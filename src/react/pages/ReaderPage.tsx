@@ -6,6 +6,7 @@ import { ReaderReview } from '../components/ReaderReview';
 import { ReaderProviderPreloader } from '../components/ReaderProviderPreloader';
 import { ReaderScroll } from '../components/ReaderScroll';
 import { ReaderFullscreenButton } from '../components/ReaderFullscreenButton';
+import { StoryVideoContext } from '../components/previews/storyVideoContext';
 import {
   useReaderPageModel,
   type FeedItemDeletion,
@@ -19,11 +20,12 @@ export function ReaderPage() {
     currentItem,
     currentFeedScore,
     isLoading,
-    isItemPending,
+    isDeleting,
     loadFailed,
     failedDeletions,
     remainingCount,
-    activeReviewIds,
+    nextItems,
+    takeStoryVideo,
     hasKeptItems,
     keepItem,
     deleteItem,
@@ -32,17 +34,16 @@ export function ReaderPage() {
     retryLoad,
     mode,
     itemOrder,
-    reviewPanelRef,
     hasLoadedContent,
     loadErrorMessage,
   } = useReaderPageModel(t);
 
   // React development performance tracks serialize changed props. Never pass
   // the full feed (including base64 bodies) across this preloading boundary.
-  const upcomingProviders = useMemo(() => activeReviewIds.slice(1, 4).flatMap((id) => {
-    const item = items.find((candidate) => candidate.id === id);
-    return item ? [{ id: item.id, link: item.link, title: item.title }] : [];
-  }), [activeReviewIds, items]);
+  const upcomingProviders = useMemo(
+    () => nextItems.slice(0, 3).map(({ id, link, title }) => ({ id, link, title })),
+    [nextItems],
+  );
 
   return (
     <>
@@ -77,19 +78,20 @@ export function ReaderPage() {
           </div>
         ) : null}
         {mode === 'review' && currentItem ? (
-          <ReaderReview
-            key={currentItem.id}
-            item={currentItem}
-            feedScore={currentFeedScore}
-            sourceTitle={sources.find((source) => source.id === currentItem.feedId)?.title}
-            remainingCount={remainingCount}
-            hasKeptItems={hasKeptItems}
-            isDeleting={isItemPending(currentItem.id)}
-            reviewPanelRef={reviewPanelRef}
-            onKeep={keepItem}
-            onDelete={deleteItem}
-            onReset={resetReview}
-          />
+          <StoryVideoContext value={takeStoryVideo}>
+            <ReaderReview
+              key={currentItem.id}
+              item={currentItem}
+              feedScore={currentFeedScore}
+              sourceTitle={sources.find((source) => source.id === currentItem.feedId)?.title}
+              remainingCount={remainingCount}
+              hasKeptItems={hasKeptItems}
+              isDeleting={isDeleting}
+              onKeep={keepItem}
+              onDelete={deleteItem}
+              onReset={resetReview}
+            />
+          </StoryVideoContext>
         ) : null}
         {mode === 'review' && hasLoadedContent && items.length > 0 && !currentItem ? (
           <div id="reader-review-panel" className="reader__state" role="region" aria-label="Review view">

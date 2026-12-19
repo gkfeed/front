@@ -5,9 +5,7 @@ import type { ReactNode } from 'react';
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { isAppleMobileDevice } from '../../domain/device';
 import { useSoundGesture } from '../../hooks/useSoundGesture';
-import { InstagramEmbed } from './InstagramEmbed';
 import { TikTokEmbed } from './TikTokEmbed';
-import { VideoEmbed } from './VideoEmbed';
 
 type EmbedPreview = LocalizedFeedItemPreview & { type: 'embed' };
 
@@ -30,10 +28,18 @@ export function FeedItemEmbedMedia({
     playbackMode === 'preview'
       ? <TikTokPreview href={href} src={preview.src} title={preview.alt} soundGesture={soundGesture} />
       : <TikTokEmbed src={preview.src} title={preview.alt} soundGesture={soundGesture} />
-  ) : isShortVideo ? (
-    <InstagramEmbed src={preview.src} title={preview.alt} />
   ) : (
-    <VideoEmbed src={preview.src} title={preview.alt} />
+    <div className={`reader-card__preview ${isShortVideo
+      ? 'reader-card__preview--short-video reader-card__preview--instagram'
+      : 'reader-card__preview--video reader-card__preview--embed'}`}>
+      <iframe
+        src={preview.src}
+        title={preview.alt}
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+      />
+    </div>
   );
 
   return overlay ? (

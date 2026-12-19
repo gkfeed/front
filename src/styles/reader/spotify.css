@@ -1,5 +1,7 @@
 .reader-card__preview--spotify-trigger {
   padding: 0;
+  border: 0;
+  border-radius: 22px;
   cursor: pointer;
 }
 
@@ -21,21 +23,17 @@
   backdrop-filter: blur(6px);
 }
 
-.reader-card--spotify .reader-card__preview--spotify-player {
-  overflow: hidden;
+.reader-card__preview--spotify-player {
+  display: block;
+  width: min(100%, 640px);
+  justify-self: center;
   border: 0;
-  border-radius: 12px;
-  background: transparent;
-  clip-path: inset(0 round 12px);
-}
-
-/* Paint the corners over the iframe's composited layer in fullscreen. */
-.reader__item--fullscreen .reader-card--spotify .reader-card__preview--spotify-player {
   border-radius: 0;
-  clip-path: none;
+  background: transparent;
 }
 
-.reader__item--fullscreen .reader-card--spotify .reader-card__preview--spotify-player::after {
+/* Paint the corners over the iframe's composited layer. */
+.reader-card__preview--spotify-player::after {
   --spotify-corner-radius: 14px;
   --spotify-corner-stops: transparent calc(var(--spotify-corner-radius) - 1px), var(--color-page) var(--spotify-corner-radius);
   content: "";
@@ -52,7 +50,19 @@
   background-repeat: no-repeat;
 }
 
-/* Keep Spotify's own antialiased corners outside the Reader's clip. */
+.reader-card.reader-card--spotify:has(> .reader-card__preview--spotify-player) {
+  gap: 14px;
+  align-self: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: max-content max-content;
+}
+
+.reader-card--spotify:has(> .reader-card__preview--spotify-player) .reader-card__title {
+  padding: 0;
+  text-align: center;
+}
+
+/* Keep Spotify's own antialiased corners outside the Reader's corner overlay. */
 .reader-card--spotify .reader-card__preview.reader-card__preview--spotify-player iframe {
   --spotify-frame-bleed: 3px;
   position: absolute;

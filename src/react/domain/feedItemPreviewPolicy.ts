@@ -1,3 +1,4 @@
+import { isInstagramMediaUrl } from '../../../shared/urlRules';
 import type { FeedItem } from '../types';
 import type {
   NsfwMode,
@@ -12,7 +13,6 @@ import type {
   FeedItemPreview,
   FeedItemProviderViewModel,
 } from './feedItemPreviewTypes';
-import { isInstagramMediaUrl } from './instagramPreview';
 import { isNsfwLink } from './nsfw';
 import { getTikTokEmbedPreview } from './tiktokPreview';
 import { filterRemotePreviewForProvider } from './remotePreview';

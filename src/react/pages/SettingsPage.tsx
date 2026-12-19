@@ -4,18 +4,17 @@ import '../../styles/settings-page.css';
 
 import { FeedPriorityPicker } from '../components/FeedPriorityPicker';
 import { NsfwPicker } from '../components/NsfwPicker';
-import { ReaderItemOrderPicker } from '../components/ReaderItemOrderPicker';
-import { ReaderModePicker } from '../components/ReaderModePicker';
+import { SettingsChoices } from '../components/SettingsChoices';
 import { ThemeOptions } from '../components/ThemeOptions';
 import { PluginSettingsFields } from '../components/PluginSettingsFields';
 import { feedPluginCatalog } from '../domain/feedItemProviderPresentation';
 import {
   useDefaultReaderMode,
   setDefaultReaderMode,
-  type ReaderMode,
 } from '../state/readerMode';
 import { usePluginPreferences } from '../state/usePluginPreferences';
 import { useReaderItemOrderPreferences } from '../state/useReaderItemOrderPreferences';
+import { readViewedSeconds, saveViewedSeconds } from '../state/viewedThreshold';
 import { useThemePreference } from '../components/useThemePreference';
 
 export function SettingsPage() {
@@ -23,10 +22,6 @@ export function SettingsPage() {
   const readerMode = useDefaultReaderMode();
   const { itemOrder, setItemOrder } = useReaderItemOrderPreferences();
   const { theme, selectTheme } = useThemePreference();
-
-  const updateReaderMode = (mode: ReaderMode) => {
-    setDefaultReaderMode(mode);
-  };
 
   return (
     <section className="settings-page" aria-labelledby="settings-page-title">
@@ -39,8 +34,43 @@ export function SettingsPage() {
         <FeedPriorityPicker />
       </SettingsSection>
       <SettingsSection title={t('settings.reader')}>
-        <ReaderModePicker readerMode={readerMode} onReaderModeChange={updateReaderMode} />
-        <ReaderItemOrderPicker itemOrder={itemOrder} onItemOrderChange={setItemOrder} />
+        <SettingsChoices
+          title={t('settings.readerView')}
+          variant="reader"
+          options={[
+            { value: 'review', labelKey: 'settings.review', icon: '✓' },
+            { value: 'scroll', labelKey: 'settings.scroll', icon: '↕' },
+          ]}
+          value={readerMode}
+          onSelect={setDefaultReaderMode}
+        />
+        <SettingsChoices
+          title={t('settings.itemOrder')}
+          variant="reader"
+          options={[
+            { value: 'desc', labelKey: 'settings.newestFirst', icon: '↓' },
+            { value: 'asc', labelKey: 'settings.oldestFirst', icon: '↑' },
+          ]}
+          value={itemOrder}
+          onSelect={setItemOrder}
+        />
+        <div className="settings-menu__section">
+          <label className="settings-page__threshold">
+            <span className="settings-menu__section-title">{t('settings.viewedThreshold')}</span>
+            <input type="number" min={1} step={1} inputMode="numeric" required
+              aria-describedby="viewed-threshold-help" defaultValue={readViewedSeconds()}
+              onChange={({ currentTarget }) => {
+                if (currentTarget.validity.valid && Number.isSafeInteger(currentTarget.valueAsNumber * 1000)) {
+                  saveViewedSeconds(currentTarget.valueAsNumber);
+                }
+              }}
+              onBlur={({ currentTarget }) => { currentTarget.value = String(readViewedSeconds()); }}
+            />
+          </label>
+          <span id="viewed-threshold-help" className="settings-menu__content-description">
+            {t('settings.viewedThresholdHelp')}
+          </span>
+        </div>
       </SettingsSection>
       <SettingsSection title={t('settings.content')}>
         <NsfwPicker />
@@ -49,7 +79,7 @@ export function SettingsPage() {
         <PluginSettings />
       </SettingsSection>
       <SettingsSection title={t('settings.appearance')}>
-        <ThemeOptions theme={theme} onThemeChange={selectTheme} onSelect={() => {}} />
+        <ThemeOptions theme={theme} onThemeChange={selectTheme} />
       </SettingsSection>
     </section>
   );

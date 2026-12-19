@@ -3,7 +3,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getArticlePreview, getPreview, item } from './FeedItemCard.component.testUtils';
+import { getArticlePreview, getPreview, item, makeOpenGraphPreview } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 describe('FeedItemCard remote and feed previews', () => {
@@ -23,16 +23,14 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('opens an article preview inside the site when its cover is clicked', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://trashbox.ru/link/cloudflare-os',
       title: 'Cloudflare OS',
       description: 'Описание статьи',
       image: 'https://trashbox.ru/images/cloudflare.webp',
-      video: null,
       siteName: 'Trashbox.ru',
       type: 'article',
-      providerData: null,
-    });
+    }));
     getArticlePreview.mockResolvedValue({
       url: 'https://trashbox.ru/link/cloudflare-os',
       title: 'Cloudflare OS',
@@ -59,16 +57,13 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('shows the Reddit post title beneath a generated preview', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.reddit.com/r/neovim/comments/abc123/post/',
       title: 'Reddit post',
-      description: null,
       image: '/bff/reddit-preview-image?url=encoded',
-      video: null,
       siteName: 'Reddit',
       type: 'website',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -89,16 +84,14 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('renders Reddit-hosted videos from Open Graph metadata', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.reddit.com/r/example/comments/abc123/post/',
       title: 'Reddit video',
-      description: null,
       image: '/bff/reddit-preview-image?url=encoded',
       video: 'https://v.redd.it/video123',
       siteName: 'Reddit',
       type: 'video',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -119,16 +112,11 @@ describe('FeedItemCard remote and feed previews', () => {
 
   it('replaces stale Reddit feed media with an image-sized deleted-post message without a title', async () => {
     const link = 'https://www.reddit.com/r/omarchy/comments/abc123/post/';
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: link,
-      title: null,
-      description: null,
-      image: null,
-      video: null,
       siteName: 'Reddit',
-      type: null,
       providerData: { provider: 'reddit', status: 'deleted' },
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -155,12 +143,11 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('replaces a small Rezka feed image with the original remote cover', async () => {
-    const remotePreview = {
+    const remotePreview = makeOpenGraphPreview({
       url: 'https://rezka.ag/films/drama/123-story.html',
       title: 'Story',
       description: 'История о втором шансе',
       image: 'https://static.hdrezka.ac/covers/original.jpg',
-      video: null,
       siteName: 'HDrezka',
       type: 'video.movie',
       providerData: {
@@ -172,7 +159,7 @@ describe('FeedItemCard remote and feed previews', () => {
           { label: 'Дата выхода', value: '26 октября 2026 года' },
         ],
       },
-    };
+    });
     let resolvePreview!: (value: typeof remotePreview) => void;
     getPreview.mockReturnValue(new Promise((resolve) => { resolvePreview = resolve; }));
 
@@ -212,16 +199,13 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('replaces a cropped VK feed image while keeping the channel and post description', async () => {
-    const remotePreview = {
+    const remotePreview = makeOpenGraphPreview({
       url: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
-      description: null,
       image: 'https://example.com/vk-original.jpg',
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    };
+    });
     let resolvePreview!: (value: typeof remotePreview) => void;
     getPreview.mockReturnValue(new Promise((resolve) => { resolvePreview = resolve; }));
 
@@ -263,16 +247,13 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('shows every VK feed photo in a carousel and keeps the post link', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-187455013_1261115',
       title: 'League of Legends: Wild Rift',
-      description: null,
       image: 'https://example.com/original-first.jpg',
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -306,19 +287,17 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('shows VK photos supplied by remote metadata when the feed has one image', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-1_2',
       title: 'VK album',
-      description: null,
       image: 'https://example.com/first.jpg',
-      video: null,
       siteName: 'VK',
       type: 'article',
       providerData: {
         provider: 'vk',
         images: ['https://example.com/first.jpg', 'https://example.com/second.jpg'],
       },
-    });
+    }));
 
     render(<FeedItemCard item={{ ...item, link: 'https://vk.com/wall-1_2' }} />);
     expect(await screen.findByAltText('Preview for VK album (1/2)')).toBeTruthy();
@@ -328,16 +307,13 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('keeps the feed photo when VK original fails to load', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-1_2',
       title: 'VK album',
-      description: null,
       image: 'https://example.com/broken.jpg',
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
     render(<FeedItemCard item={{
       ...item,
       link: 'https://vk.com/wall-1_2',
@@ -354,16 +330,13 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('shows the VK channel but not a generic remote description', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       description: 'Описание публикации',
-      image: null,
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -381,16 +354,13 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('shows feed text for a VK post without media', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       description: 'ВКонтакте — универсальное средство для общения',
-      image: null,
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -407,16 +377,10 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('shows a deleted-post preview for a missing VK wall post', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.ru/wall-45277565_394259',
-      title: null,
-      description: null,
-      image: null,
-      video: null,
-      siteName: null,
-      type: null,
       providerData: { provider: 'vk', status: 'deleted' },
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -435,16 +399,14 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('renders VK images in a media-first card', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.com/wall-123_456',
       title: 'Рифмы и Панчи',
       description: 'Описание публикации',
       image: 'https://example.com/vk-cover.jpg',
-      video: null,
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,
@@ -480,7 +442,7 @@ describe('FeedItemCard remote and feed previews', () => {
   });
 
   it('plays a VK wall video through the first-party proxy', async () => {
-    getPreview.mockResolvedValue({
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://vk.ru/wall-28905875_36129480',
       title: 'Рифмы и Панчи',
       description: 'Описание ролика',
@@ -488,8 +450,7 @@ describe('FeedItemCard remote and feed previews', () => {
       video: 'https://vk.ru/video_ext.php?oid=-28905875&id=456404323&hash=secret',
       siteName: 'VK',
       type: 'article',
-      providerData: null,
-    });
+    }));
 
     render(<FeedItemCard item={{
       ...item,

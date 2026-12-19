@@ -15,16 +15,13 @@ import type {
   RemotePreview,
 } from './feedItemCardContracts';
 import type { FeedItem } from '../types';
+import { EPIC_STORE_ORIGIN } from '../../../shared/feedTypes';
 import { getHltvSnapshot } from '../../../shared/providerData/hltv';
 import { getOneFootballSnapshot } from '../../../shared/providerData/oneFootball';
 import { getVkStatus } from '../../../shared/providerData/vk';
 import { filterRemotePreviewForProvider } from './remotePreview';
 
 export type { FeedItemCardPresentation } from './feedItemCardContracts';
-
-export type {
-  FeedItemCardImagePreview,
-} from './feedItemCardContracts';
 
 export function buildFeedItemCardPresentation({
   item,
@@ -89,7 +86,10 @@ function resolveMetadata({
   const loading = getFeedItemProviderLoadingRules(provider);
   const isHltv = loading.metadata === 'hltv';
   const hltvSnapshot = getHltvSnapshot(remotePreview.openGraphPreview?.providerData);
+  const isEpicGiveaway = providerView.url?.origin === EPIC_STORE_ORIGIN
+    && item.text.startsWith('Free from ');
   const showsFeedDescription = loading.description === 'vk'
+    || isEpicGiveaway
     || (provider === 'generic' && providerView.hostname === 'soundcloud.com');
   const description = showsFeedDescription
     ? getFeedItemDescription(item.text, item.title)
@@ -118,6 +118,7 @@ function resolveMetadata({
     openGraphPreview: remotePreview.openGraphPreview,
     liquipediaMatch: remotePreview.liquipediaMatch,
     description,
+    isEpicGiveaway,
     isNsfw,
     shouldBlurNsfw,
     shouldHideNsfw,
@@ -186,8 +187,9 @@ function canReadFeedItemArticle({
   provider,
   hostname,
   openGraphPreview,
-}: Pick<FeedItemCardPresentation, 'provider' | 'hostname' | 'openGraphPreview'>): boolean {
-  if (provider === 'vk') return false;
+  isEpicGiveaway,
+}: Pick<FeedItemCardPresentation, 'provider' | 'hostname' | 'openGraphPreview' | 'isEpicGiveaway'>): boolean {
+  if (provider === 'vk' || isEpicGiveaway) return false;
   return openGraphPreview?.type?.toLowerCase() === 'article'
     || hostname === 'trashbox.ru'
     || hostname?.endsWith('.trashbox.ru') === true;

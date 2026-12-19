@@ -7,7 +7,7 @@ import {
 
 export type HttpRequestOptions = {
   timeoutMs?: number | null;
-  createHttpError: (status: number) => Error;
+  createHttpError: (status: number, response: Response) => Error | Promise<Error>;
   inspectHttpError?: (response: Response) => void;
   createTimeoutError: (timeoutMs: number) => Error;
   createInvalidJsonError?: (status: number) => Error;
@@ -67,7 +67,7 @@ async function requestTransport<T>(
     const response = await fetch(input, { ...init, signal });
     if (!response.ok) {
       options.inspectHttpError?.(response);
-      throw options.createHttpError(response.status);
+      throw await options.createHttpError(response.status, response);
     }
     return parse(response);
   }, init.signal, options);

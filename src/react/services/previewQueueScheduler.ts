@@ -1,8 +1,9 @@
 import type { PreviewRequestControl } from './previewQueueRequest';
 
 const MAX_CONCURRENT_PREVIEWS = 4;
-// The BFF permits two simultaneous requests per client. Reserve one for the visible card.
-const MAX_BACKGROUND_PREVIEWS = 1;
+// Both possible next cards may use the BFF while the visible card is ready.
+const BFF_SLOTS = 2;
+const IMMEDIATE_PREVIEW_PRIORITY = 2;
 
 /** Starts queued requests while keeping the network concurrency bounded. */
 export class PreviewScheduler {
@@ -64,11 +65,16 @@ export class PreviewScheduler {
       }
       const selected = this.queue[best]!;
       if (selected.request.isSettled) { this.queue.splice(best, 1); continue; }
-      // Leave room for a newly visible item while background requests are slow.
       const background = [...this.active].filter(([request]) => !request.hasForegroundSubscriber);
-      if (!selected.request.hasForegroundSubscriber && background.length >= MAX_BACKGROUND_PREVIEWS) {
+      const foreground = selected.request.hasForegroundSubscriber;
+      const canShare = this.active.size === 1 && background.length === 1
+        && background[0]![1] <= IMMEDIATE_PREVIEW_PRIORITY && selected.priority <= IMMEDIATE_PREVIEW_PRIORITY;
+      // A new foreground request can reclaim the second slot immediately.
+      // Promoting a running prefetch already reuses its slot and connection.
+      const needsSlot = foreground ? background.length >= BFF_SLOTS : background.length > 0 && !canShare;
+      if (needsSlot) {
         const [running, runningPriority] = background.reduce((worst, entry) => entry[1] > worst[1] ? entry : worst);
-        if (runningPriority <= selected.priority || !running.suspend()) return;
+        if ((!foreground && runningPriority <= selected.priority) || !running.suspend()) return;
         this.active.delete(running);
         this.queue.push({ request: running, priority: runningPriority });
       }

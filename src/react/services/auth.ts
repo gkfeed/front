@@ -4,7 +4,7 @@ import { ApiError, request, requestJson, v2Endpoint } from './apiClient';
 
 function parseUser(value: unknown): SessionUser {
   if (!isRecord(value) || typeof value.id !== 'number' || !Number.isSafeInteger(value.id)
-    || value.id <= 0 || typeof value.name !== 'string' || value.name.length === 0) {
+    || typeof value.name !== 'string' || value.name.length === 0) {
     throw new Error('Invalid session user');
   }
   return { id: value.id, name: value.name };

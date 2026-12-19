@@ -69,8 +69,3 @@
 
 .reader__loading-line--short { width: 30%; }
 .reader__loading-line--title { width: 72%; height: 34px; margin: 38px 0 10px; }
-
-.reader__error {
-  justify-self: center;
-  text-align: center;
-}

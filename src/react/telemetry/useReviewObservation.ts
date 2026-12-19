@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import type { FeedItem } from '../types';
+import { readViewedSeconds } from '../state/viewedThreshold';
 import { useAuth } from '../state/useAuth';
 import { getRecommendationSubjectId } from './recommendationSubject';
 import { enqueueRecommendationEvent, startRecommendationDelivery } from './recommendationQueue';
@@ -33,5 +34,5 @@ export function useReviewObservation(item: FeedItem | undefined) {
     };
   }, [item?.id, username]);
 
-  return useCallback((action: 'keep' | 'delete') => observation.current?.decide(action) ?? null, []);
+  return useCallback((action: 'keep' | 'delete') => observation.current?.decide(action, readViewedSeconds() * 1000) ?? null, []);
 }

@@ -2,15 +2,6 @@ import { createElement, type ReactNode } from 'react';
 import type { FeedItem } from '../types';
 import { VkImageCarousel } from './previews/VkImageCarousel';
 
-export function isTelegramPost(link: string): boolean {
-  try {
-    const url = new URL(link);
-    return (url.protocol === 'https:' || url.protocol === 'http:')
-      && url.hostname.toLowerCase() === 't.me' && !url.username && !url.password && !url.port
-      && /^\/[a-z0-9_]+\/\d+\/?$/i.test(url.pathname);
-  } catch { return false; }
-}
-
 function safeUrl(value: string | null): string | null {
   if (!value) return null;
   try {

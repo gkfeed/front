@@ -1,7 +1,8 @@
 import { normalizeExternalText } from '../../../shared/text';
+import { GOG_STORE_ORIGIN } from '../../../shared/feedTypes';
 
 export function getGogOfferDescription(text: string, url: URL | null): string | null {
-  if (url?.origin !== 'https://www.gog.com' || !url.pathname.startsWith('/en/game/')) {
+  if (url?.origin !== GOG_STORE_ORIGIN || !url.pathname.startsWith('/en/game/')) {
     return null;
   }
 

@@ -16,14 +16,14 @@ export function LivePage() {
   const { disabledPlugins } = usePluginPreferences();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const enabledProviderKey = liveProviderRegistry.filter((provider) => (
-    !disabledPlugins.has(provider.id as 'twitch' | 'hltv' | 'onefootball')
+    !disabledPlugins.has(provider.id)
   )).map((provider) => provider.id).join(',');
   const enabledProviders = useMemo(() => liveProviderRegistry.filter((provider) => (
     enabledProviderKey.split(',').includes(provider.id)
   )), [enabledProviderKey]);
   const model = useLivePageModel(t, enabledProviders);
   const adapters = useMemo(
-    () => new Map(model.adapters.map((adapter) => [adapter.id, adapter])),
+    () => new Map<string, LiveProviderAdapter>(model.adapters.map((adapter) => [adapter.id, adapter])),
     [model.adapters],
   );
   const visibleSections = model.sections.filter((section) => (

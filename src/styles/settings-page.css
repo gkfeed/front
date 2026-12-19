@@ -99,3 +99,20 @@
     gap: 14px;
   }
 }
+
+.settings-page__threshold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-page__threshold input {
+  width: 6rem;
+  padding: 10px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 10px;
+  background: var(--color-input-surface);
+  color: var(--color-ink-strong);
+  font: inherit;
+}

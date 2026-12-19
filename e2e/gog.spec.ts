@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockItemSnapshot, mockOpenGraphPreview } from './mockReader';
 import { mockSession } from './mockSession';
 
 const subscription = {
@@ -6,26 +7,27 @@ const subscription = {
   type: 'gog:free',
   url: 'https://www.gog.com/en/',
 };
-const feed = { id: 4, ...subscription };
+const feed = { id: 4, userid: 1, ...subscription };
 
 test.beforeEach(async ({ page }) => {
   await mockSession(page);
 });
 
 test('creates a GOG subscription with the fixed URL and displays its type', async ({ page }) => {
-  await page.route('**/api/v1/add', async (route) => {
+  let subscribed = false;
+  await page.route('**/api/v2/feeds', async (route) => {
     expect(route.request().method()).toBe('POST');
     expect(route.request().postDataJSON()).toEqual(subscription);
-    await route.fulfill({ json: { created: true, item: feed } });
+    subscribed = true;
+    await route.fulfill({ json: { results: [{ created: true, item: feed }] } });
   });
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
-  await page.route('**/bff/feed-type?**', (route) => route.fulfill({ json: { type: 'web', confidence: 1 } }));
-  await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 503 }));
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: subscribed ? [feed] : [] }));
 
   await page.goto('/create');
+  await page.getByText('By URL', { exact: true }).click();
   const url = page.getByLabel('URL', { exact: true });
   await url.fill('https://example.com/feed.xml');
-  await page.getByRole('button', { name: 'Type Web' }).click();
+  await page.getByRole('button', { name: 'Type Automatic' }).click();
   await page.getByText('GOG giveaways', { exact: true }).click();
   await expect(url).toHaveValue(subscription.url);
   await expect(url).not.toBeEditable();
@@ -36,7 +38,7 @@ test('creates a GOG subscription with the fixed URL and displays its type', asyn
   await page.getByRole('button', { name: 'Type Web' }).click();
   await page.getByText('GOG giveaways', { exact: true }).click();
   await expect(url).toHaveValue(subscription.url);
-  await page.getByLabel('Title').fill(subscription.title);
+  await page.getByLabel('Title (optional)').fill(subscription.title);
   await page.getByRole('button', { name: 'Add feed' }).click();
   await expect(page.getByText('Feed source saved.')).toBeVisible();
 
@@ -53,25 +55,24 @@ test('reads GOG giveaway deadlines and handles an empty feed between promotions'
     { id: 20, feed_id: 4, title: 'First game', link: 'https://www.gog.com/en/game/first_game', text: 'Offer ends: 2026-12-05T10:00:00+00:00' },
     { id: 10, feed_id: 4, title: 'Second game', link: 'https://www.gog.com/en/game/second_game', text: 'Offer end date unknown' },
   ];
-  let items: typeof offers = [];
+  const items: typeof offers = [];
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items, next_cursor: '', has_more: false, sync_cursor: 'initial',
-  } }));
+  await mockItemSnapshot(page, items, 'initial');
   await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
     upserted: items, deleted_ids: [], next_cursor: items.length ? 'updated' : 'initial', has_more: false,
   } }));
-  await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 503 }));
+  await mockOpenGraphPreview(page, { url: offers[0].link });
 
-  await page.goto('/reader');
+  await page.goto('/reader?view=scroll');
   await expect(page.getByRole('heading', { name: 'You’re all caught up' })).toBeVisible();
 
-  items = offers;
+  items.push(...offers);
   await page.getByRole('button', { name: 'Check again' }).click();
-  for (const [index, offer] of offers.entries()) {
-    if (index > 0) await page.getByRole('button', { name: 'Keep' }).click();
-    await expect(page.getByRole('heading', { name: offer.title })).toBeVisible();
-    await expect(page.getByText(offer.text)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Open original' })).toHaveAttribute('href', offer.link);
+  for (const offer of offers) {
+    const heading = page.getByRole('heading', { name: offer.title });
+    const card = page.locator('.reader-card').filter({ has: heading });
+    await expect(heading).toBeVisible();
+    await expect(card.getByText(offer.text)).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Open original' })).toHaveAttribute('href', offer.link);
   }
 });

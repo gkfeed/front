@@ -5,12 +5,23 @@ export interface FeedTypeOption {
   description: string;
 }
 
+export const EPIC_STORE_ORIGIN = 'https://store.epicgames.com';
+export const EPIC_FREE_GAMES_FEED = {
+  type: 'epic:freegames',
+  title: 'Epic Games Store free games',
+  url: `${EPIC_STORE_ORIGIN}/en-US/free-games`,
+} as const;
+
+export const STEAM_WISHLIST_FEED = {
+  type: 'steam:wishlist',
+  title: 'Steam Wishlist',
+} as const;
+
+export const GOG_STORE_ORIGIN = 'https://www.gog.com';
 export const GOG_FREE_FEED = {
-  value: 'gog:free',
-  label: 'GOG giveaways',
-  display: 'icon',
-  description: 'The shared feed for temporary GOG giveaways at the GOG storefront homepage.',
-  url: 'https://www.gog.com/en/',
+  type: 'gog:free',
+  title: 'GOG giveaways',
+  url: `${GOG_STORE_ORIGIN}/en/`,
 } as const;
 
 export const FEED_TYPE_OPTIONS = [
@@ -47,7 +58,9 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'hltv', label: 'HLTV', display: 'initials', description: 'An HLTV team, event, news or match source.' },
   { value: 'liquidpedia', label: 'Liquipedia', display: 'initials', description: 'A Liquipedia esports source.' },
   { value: 'sasflix', label: 'Sasflix', display: 'initials', description: 'A Sasflix movie or TV source.' },
-  GOG_FREE_FEED,
+  { value: STEAM_WISHLIST_FEED.type, label: STEAM_WISHLIST_FEED.title, display: 'initials', description: 'A Steam wishlist or a Steam community profile with a public wishlist.' },
+  { value: EPIC_FREE_GAMES_FEED.type, label: EPIC_FREE_GAMES_FEED.title, display: 'icon', description: 'The US free games page at store.epicgames.com/en-US/free-games.' },
+  { value: GOG_FREE_FEED.type, label: GOG_FREE_FEED.title, display: 'icon', description: 'The shared feed for temporary GOG giveaways at the GOG storefront homepage.' },
 ] as const satisfies readonly FeedTypeOption[];
 
 export type FeedType = (typeof FEED_TYPE_OPTIONS)[number]['value'];

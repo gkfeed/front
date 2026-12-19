@@ -1,14 +1,14 @@
 import type { RecommendationCategory, RecommendationEvent } from './recommendationEvents.js';
 
-export const VIEWED_THRESHOLD_MS = 10_000;
-export const CLASSIFICATION_VERSION = 1;
+export const VIEWED_THRESHOLD_MS = 20_000;
+export const CLASSIFICATION_VERSION = 2;
 export const RECOMMENDATION_CATEGORIES: readonly RecommendationCategory[] = [
   'keep_for_later', 'delete_immediately', 'delete_after_viewing',
 ];
 
-export function classifyRecommendationEvent(event: Pick<RecommendationEvent, 'action' | 'activeMs'>): RecommendationCategory {
+export function classifyRecommendationEvent(event: Pick<RecommendationEvent, 'action' | 'activeMs' | 'viewedThresholdMs'>): RecommendationCategory {
   if (event.action === 'keep') return 'keep_for_later';
-  return event.activeMs >= VIEWED_THRESHOLD_MS ? 'delete_after_viewing' : 'delete_immediately';
+  return event.activeMs >= (event.viewedThresholdMs ?? VIEWED_THRESHOLD_MS) ? 'delete_after_viewing' : 'delete_immediately';
 }
 
 export type ClassifiedRecommendationItem = RecommendationEvent & {
@@ -31,7 +31,12 @@ export function classifyRecommendationItems(events: Iterable<RecommendationEvent
   for (const event of events) {
     const key = JSON.stringify([event.subjectId, event.item.id]);
     // Items are unique. Re-delivery must not count or reclassify an item twice.
-    if (!items.has(key)) items.set(key, { ...event, category: classifyRecommendationEvent(event),
+    if (items.has(key)) continue;
+    // Version 1 logs used a fixed ten-second threshold.
+    const viewedThresholdMs = event.viewedThresholdMs ??
+      ('classificationVersion' in event && event.classificationVersion === 1 ? 10_000 : VIEWED_THRESHOLD_MS);
+    const decision = { ...event, viewedThresholdMs };
+    items.set(key, { ...decision, category: classifyRecommendationEvent(decision),
       classificationVersion: CLASSIFICATION_VERSION });
   }
   return [...items.values()];

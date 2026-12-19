@@ -37,14 +37,14 @@ function post(events: unknown[], headers = {}) {
 
 describe('recommendation event ingestion', () => {
   it('serves category probabilities scoped to the subject, counting each item once', async () => {
-    const immediate = { ...event, eventId: 'immediate', activeMs: 9999, item: { ...event.item, id: 2 } };
+    const immediate = { ...event, eventId: 'immediate', activeMs: 25_000, viewedThresholdMs: 30_000, item: { ...event.item, id: 2 } };
     const other = { ...event, eventId: 'other', subjectId: 'other' };
     expect((await post([event, event, immediate, other])).status).toBe(200);
     const scoresUrl = url.replace('/recommendation-events', '/recommendation-feed-scores');
     const response = await fetch(`${scoresUrl}?subjectId=anonymous`);
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toEqual({ classificationVersion: 1, viewedThresholdMs: 10_000,
+    expect(await response.json()).toEqual({ classificationVersion: 2, viewedThresholdMs: 20_000,
       feeds: [{ subjectId: 'anonymous', feedId: 2, itemCount: 2, category: null,
         counts: { keep_for_later: 0, delete_immediately: 1, delete_after_viewing: 1 },
         probabilities: { keep_for_later: 0, delete_immediately: 0.5, delete_after_viewing: 0.5 } }] });
@@ -66,13 +66,14 @@ describe('recommendation event ingestion', () => {
     const stored = JSON.parse((await readFile(logPath, 'utf8')).trim());
     expect(stored).toMatchObject(event);
     expect(stored.category).toBe('delete_after_viewing');
-    expect(stored.classificationVersion).toBe(1);
+    expect(stored.classificationVersion).toBe(2);
     expect(stored.receivedAt).toEqual(expect.any(String));
     expect(stored).not.toHaveProperty('label');
     expect(stored).not.toHaveProperty('password');
   });
 
   it('rejects malformed events and oversized batches before writing', async () => {
+    expect((await post([{ ...event, viewedThresholdMs: 0 }])).status).toBe(400);
     expect((await post([{ ...event, activeMs: -1 }])).status).toBe(400);
     expect((await post([{ ...event, action: 'like' }])).status).toBe(400);
     expect((await post(Array(21).fill(event))).status).toBe(400);

@@ -1,126 +1,109 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   EMPTY_FEED,
-  getFeedCreatorFields,
+  FEED_CREATOR_FIELDS,
   getFixedFeedUrl,
   isFeedFieldValid,
-  isValidFeedUrl,
-  type FeedTypeDetectionStatus,
 } from '../../domain/feedCreator';
+import {
+  getFeedSubscriptionPresetType,
+  type FeedSubscriptionPresetType,
+} from '../../domain/feedSubscriptionPresets';
 import { useAuth } from '../../state/useAuth';
 import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 import type { FeedInput } from '../../types';
+import { getObjectProperty } from '../../unknownObject';
 
-export type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
-const DETECTION_DELAY_MS = 500;
+type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
 
-export function useCreateFeedPageModel() {
+export function useCreateFeedPageModel(
+  addedPresets: ReadonlySet<FeedSubscriptionPresetType>,
+  markPresetAdded: (type: FeedSubscriptionPresetType) => void,
+) {
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
+  const [hasChosenPreset, setHasChosenPreset] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saveStatus, setSaveStatus] = useState<FeedCreatorSaveStatus>('idle');
-  const [detectionStatus, setDetectionStatus] = useState<FeedTypeDetectionStatus>({ state: 'idle' });
+  const [saveErrorCode, setSaveErrorCode] = useState<string>();
   const generatedTitle = useRef<string | null>(null);
-  const manualTypeUrl = useRef<string | null>(null);
-  const latestUrl = useRef(feed.url.trim());
+  const appliedPreset = useRef<FeedInput | null>(null);
+  const submitting = useRef(false);
   const isSaving = saveStatus === 'saving';
   const fixedUrl = getFixedFeedUrl(feed.type);
   const formFeed = fixedUrl ? { ...feed, url: fixedUrl } : feed;
-  const extendedFields = getFeedCreatorFields('extended');
   const fields = fixedUrl
-    ? extendedFields.map((field) => field.id === 'url' ? { ...field, readOnly: true } : field)
-    : extendedFields;
+    ? FEED_CREATOR_FIELDS.map((field) => field.id === 'url' ? { ...field, readOnly: true } : field)
+    : FEED_CREATOR_FIELDS;
   const isValid = fields.every((field) => isFeedFieldValid(formFeed, field.id));
+  const presetType = getFeedSubscriptionPresetType(feed);
+  const isAlreadyAdded = presetType !== null && addedPresets.has(presetType);
+
+  function applyPreset(preset: FeedInput) {
+    setHasChosenPreset(true);
+    setSaveStatus('idle');
+    appliedPreset.current = preset;
+    generatedTitle.current = preset.title;
+    setFeed(preset);
+  }
 
   function updateFeed(field: keyof FeedInput, value: string) {
+    setSaveStatus('idle');
+    const previousPreset = appliedPreset.current;
     if (field === 'title') generatedTitle.current = null;
-    if (field === 'type') manualTypeUrl.current = latestUrl.current;
     if (field === 'url') {
-      latestUrl.current = value.trim();
-      manualTypeUrl.current = null;
+      appliedPreset.current = null;
     }
-    const clearGeneratedTitle = (field === 'url' || (field === 'type' && getFixedFeedUrl(value)))
+    const clearGeneratedTitle = field === 'url'
       && generatedTitle.current !== null
       && feed.title === generatedTitle.current;
     if (clearGeneratedTitle) generatedTitle.current = null;
     setFeed((current) => ({
       ...current,
       [field]: value,
+      ...(field === 'url' && current.type === previousPreset?.type ? { type: EMPTY_FEED.type } : {}),
       ...(clearGeneratedTitle ? { title: '' } : {}),
     }));
-    setSaveStatus('idle');
-    if (field === 'url' || field === 'type') setDetectionStatus({ state: 'idle' });
   }
-
-  useEffect(() => {
-    const url = feed.url.trim();
-    if (fixedUrl || !isValidFeedUrl(url)) return;
-    const controller = new AbortController();
-    const title = feed.title.trim();
-    const timeoutId = window.setTimeout(() => {
-      if (manualTypeUrl.current !== url) {
-        setDetectionStatus({ state: 'detecting' });
-        void feeds.suggestFeedType(url, title, controller.signal).then((suggestion) => {
-          if (controller.signal.aborted || latestUrl.current !== url || manualTypeUrl.current === url) return;
-          if (suggestion.confidence < 0.35) {
-            setDetectionStatus({ state: 'uncertain' });
-            return;
-          }
-          setFeed((current) => ({ ...current, type: suggestion.type }));
-          setDetectionStatus({ state: 'success', confidence: suggestion.confidence });
-        }).catch(() => {
-          if (!controller.signal.aborted && latestUrl.current === url && manualTypeUrl.current !== url) {
-            setDetectionStatus({ state: 'error' });
-          }
-        });
-      }
-
-      void feeds.suggestFeedTitle(url, controller.signal).then((suggestedTitle) => {
-        if (!suggestedTitle || controller.signal.aborted || latestUrl.current !== url) return;
-        setFeed((current) => {
-          if (current.title.trim() && current.title !== generatedTitle.current) return current;
-          generatedTitle.current = suggestedTitle;
-          return { ...current, title: suggestedTitle };
-        });
-      }).catch(() => undefined);
-    }, DETECTION_DELAY_MS);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      controller.abort();
-    };
-  // Title changes must not restart URL detection or metadata loading.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.url, feeds, fixedUrl]);
 
   async function submitFeed() {
     setSubmitted(true);
-    if (!isValid || isSaving) return;
+    if (!isValid || isAlreadyAdded || submitting.current) return;
 
+    submitting.current = true;
+    setSaveErrorCode(undefined);
     setSaveStatus('saving');
     try {
-      await feeds.saveFeed(formFeed, 'extended', user);
+      await feeds.saveFeed(formFeed, user);
+      if (presetType) markPresetAdded(presetType);
       setFeed(EMPTY_FEED);
+      setHasChosenPreset(false);
+      appliedPreset.current = null;
       generatedTitle.current = null;
-      manualTypeUrl.current = null;
-      latestUrl.current = '';
       setSubmitted(false);
       setSaveStatus('success');
-    } catch {
+    } catch (error) {
+      const code = getObjectProperty(error, 'code');
+      setSaveErrorCode(typeof code === 'string' ? code : undefined);
       setSaveStatus('error');
+    } finally {
+      submitting.current = false;
     }
   }
 
   return {
     feed: formFeed,
+    hasChosenPreset,
     fields,
     submitted,
     saveStatus,
-    detectionStatus,
+    saveErrorCode,
     isSaving,
+    isAlreadyAdded,
     isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(formFeed, field),
+    applyPreset,
     updateFeed,
     submitFeed,
   };
