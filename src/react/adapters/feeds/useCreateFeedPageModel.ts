@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import {
   EMPTY_FEED,
   FEED_CREATOR_FIELDS,
+  getFixedFeedUrl,
   isFeedFieldValid,
 } from '../../domain/feedCreator';
 import {
@@ -31,8 +32,12 @@ export function useCreateFeedPageModel(
   const appliedPreset = useRef<FeedInput | null>(null);
   const submitting = useRef(false);
   const isSaving = saveStatus === 'saving';
-  const fields = FEED_CREATOR_FIELDS;
-  const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
+  const fixedUrl = getFixedFeedUrl(feed.type);
+  const formFeed = fixedUrl ? { ...feed, url: fixedUrl } : feed;
+  const fields = fixedUrl
+    ? FEED_CREATOR_FIELDS.map((field) => field.id === 'url' ? { ...field, readOnly: true } : field)
+    : FEED_CREATOR_FIELDS;
+  const isValid = fields.every((field) => isFeedFieldValid(formFeed, field.id));
   const presetType = getFeedSubscriptionPresetType(feed);
   const isAlreadyAdded = presetType !== null && addedPresets.has(presetType);
 
@@ -71,7 +76,7 @@ export function useCreateFeedPageModel(
     setSaveErrorCode(undefined);
     setSaveStatus('saving');
     try {
-      await feeds.saveFeed(feed, user);
+      await feeds.saveFeed(formFeed, user);
       if (presetType) markPresetAdded(presetType);
       setFeed(EMPTY_FEED);
       setHasChosenPreset(false);
@@ -89,7 +94,7 @@ export function useCreateFeedPageModel(
   }
 
   return {
-    feed,
+    feed: formFeed,
     hasChosenPreset,
     fields,
     submitted,
@@ -97,7 +102,7 @@ export function useCreateFeedPageModel(
     saveErrorCode,
     isSaving,
     isAlreadyAdded,
-    isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(feed, field),
+    isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(formFeed, field),
     applyPreset,
     updateFeed,
     submitFeed,

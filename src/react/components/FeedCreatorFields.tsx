@@ -42,6 +42,7 @@ function FeedCreatorField({
   value,
   placeholderKey,
   errorKey,
+  readOnly,
   invalid,
   disabled,
   onChange,
@@ -83,6 +84,7 @@ function FeedCreatorField({
               aria-describedby={invalid ? errorId : undefined}
               aria-invalid={invalid ? 'true' : undefined}
               disabled={disabled}
+              readOnly={readOnly}
               required={id === 'url'}
             />
           </div>
