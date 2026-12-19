@@ -274,3 +274,47 @@ test('switches modes with the keyboard and keeps each draft', async ({ page }) =
   await expect(url).toHaveValue(manualUrl);
   await expect(page.getByLabel('Title (optional)')).toBeEmpty();
 });
+
+test('adds a Boosty author and opens a synced video post with empty text', async ({ page, context }) => {
+  const url = 'http://www.boosty.to/2hidden/?ref=share';
+  const feed = { id: 42, userid: 1, title: '2hidden', type: 'boosty', url };
+  const item = {
+    id: 90210, feed_id: feed.id, title: 'Public video on Boosty', date: '2026-12-01T12:00:00Z', text: '',
+    link: 'https://boosty.to/2hidden/posts/447585f3-52b5-48ac-9f19-e3ed386375a3',
+  };
+  const saved: unknown[] = [];
+  const requests = await openCreator(page, async (route) => {
+    saved.push(route.request().postDataJSON());
+    await route.fulfill({ json: { results: [{ created: true, item: feed }] } });
+  });
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: saved.length ? [feed] : [] }));
+  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
+    items: saved.length ? [item] : [], next_cursor: '', has_more: false, sync_cursor: 'sync',
+  } }));
+  await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
+    upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false,
+  } }));
+  await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 502 }));
+  await context.route(item.link, (route) => route.fulfill({ body: 'Boosty post' }));
+
+  await page.getByLabel('URL', { exact: true }).fill(url);
+  await expect(page.getByRole('button', { name: 'Type Automatic' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add feed' }).click();
+  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  expect(saved).toEqual([{ title: feed.title, type: feed.type, url }]);
+  expect(requests).toEqual(['POST /api/v2/feeds']);
+
+  await page.getByRole('link', { name: 'List', exact: true }).click();
+  const source = page.getByRole('link', { name: `Open feed ${feed.title}` });
+  await expect(source.getByRole('img', { name: 'Boosty feed type' })).toBeVisible();
+  await expect(source.getByText(url)).toBeVisible();
+  await source.click();
+  await expect(page.getByRole('heading', { name: 'Feed source details' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Reader', exact: true }).click();
+  const post = page.getByRole('heading', { name: item.title }).getByRole('link');
+  await expect(post).toBeVisible();
+  await expect(post).toHaveAttribute('href', item.link);
+  const [popup] = await Promise.all([page.waitForEvent('popup'), post.click()]);
+  await expect(popup).toHaveURL(item.link);
+});

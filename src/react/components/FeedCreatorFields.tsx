@@ -25,6 +25,7 @@ export function FeedCreatorFields({
         <FeedCreatorField
           {...field}
           key={field.id}
+          errorKey={field.id === 'url' && feed.type === 'boosty' ? 'creator.validBoostyUrl' : field.errorKey}
           value={feed[field.id]}
           invalid={submitted && !isFeedFieldValid(field.id)}
           disabled={isSaving}

@@ -50,17 +50,25 @@ export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boole
   const value = feed[field].trim();
   if (field === 'type') return isFeedCreationType(value);
   if (field === 'title') return true;
+  if (feed.type === 'boosty') return getBoostyAuthorName(value) !== null;
   return isValidFeedUrl(value);
 }
 
 export function toFeedCreationInput(feed: FeedInput): FeedCreationInput {
   const url = feed.url.trim();
   const title = feed.title.trim();
-  const type = feed.type.trim();
+  const boostyAuthor = getBoostyAuthorName(url);
+  const type = feed.type.trim() || (boostyAuthor ? 'boosty' : '');
   if (!isFeedCreationType(type)) throw new Error('Unsupported feed type');
-  const source = title ? { url, title } : { url };
+  const resolvedTitle = title || (type === 'boosty' ? boostyAuthor : null);
+  const source = resolvedTitle ? { url, title: resolvedTitle } : { url };
   if (type === INSTAGRAM_BOTH) return { ...source, types: ['inst', 'stories'] };
   return type ? { ...source, type } : source;
+}
+
+function getBoostyAuthorName(value: string): string | null {
+  // Match the supplied path before URL parsing can remove dot segments or an explicit port.
+  return /^https?:\/\/(?:www\.)?boosty\.to\/([a-z0-9_-][a-z0-9_.-]*)\/?(?:[?#].*)?$/i.exec(value)?.[1] ?? null;
 }
 
 function isValidFeedUrl(value: string): boolean {
