@@ -52,7 +52,11 @@ remains allowed, but foreign provider data, provider proxy videos and VK embeds
 are not consumed. A provider change aborts active preview/prefetch subscribers;
 late results must not start new media requests or update a new scope.
 
-Disabled Live providers are excluded immediately. Auto and manual refresh share
+Disabled Live providers are excluded immediately. Reader uses the same enabled
+provider policy when prioritizing live links. Stories retain their priority by
+feed type, independently of the preview plugin. The current card stays pinned
+when the remaining queue is reordered.
+Auto and manual refresh share
 the current runtime signal. Transactions are abortable, persisted candidates
 are pruned for every account even on Settings, and cache coverage excludes
 disabled ids. Re-enabling an uncovered provider forces a historical scan rather

@@ -10,12 +10,17 @@ function decision(id: number, action: 'keep' | 'delete', activeMs: number, overr
 }
 
 describe('three-category recommendation scoring', () => {
-  it('classifies keep independently of time and includes exactly ten seconds as viewed', () => {
+  it('classifies keep independently of time and includes exactly twenty seconds as viewed', () => {
     expect(classifyRecommendationEvent(decision(1, 'keep', 0))).toBe('keep_for_later');
     expect(classifyRecommendationEvent(decision(1, 'keep', 60_000))).toBe('keep_for_later');
-    expect(classifyRecommendationEvent(decision(1, 'delete', 9999))).toBe('delete_immediately');
-    expect(classifyRecommendationEvent(decision(1, 'delete', 10_000))).toBe('delete_after_viewing');
+    expect(classifyRecommendationEvent(decision(1, 'delete', 19_999))).toBe('delete_immediately');
+    expect(classifyRecommendationEvent(decision(1, 'delete', 20_000))).toBe('delete_after_viewing');
     expect(classifyRecommendationEvent(decision(1, 'delete', 30_000))).toBe('delete_after_viewing');
+  });
+
+  it('preserves the original threshold for historical decisions', () => {
+    const event = { ...decision(1, 'delete', 15_000), classificationVersion: 1 };
+    expect(classifyRecommendationItems([event])[0].category).toBe('delete_after_viewing');
   });
 
   it('counts a unique item once without choosing or replacing its decision', () => {
@@ -23,11 +28,11 @@ describe('three-category recommendation scoring', () => {
     const duplicate = { ...event, eventId: 'resent-with-another-id' };
     const items = classifyRecommendationItems([event, event, duplicate]);
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ category: 'keep_for_later', eventId: event.eventId, classificationVersion: 1 });
+    expect(items[0]).toMatchObject({ category: 'keep_for_later', eventId: event.eventId, classificationVersion: 2 });
   });
 
   it('scores each subject and feed separately using unique items', () => {
-    const events = [decision(1, 'keep', 100), decision(2, 'delete', 100), decision(3, 'delete', 10_000),
+    const events = [decision(1, 'keep', 100), decision(2, 'delete', 100), decision(3, 'delete', 20_000),
       decision(4, 'delete', 20_000), decision(1, 'delete', 0, { subjectId: 'other' }),
       decision(5, 'keep', 0, { item: { id: 5, feedId: 3, title: '', text: '', link: 'https://example.com' } })];
     events.push(events[0]);

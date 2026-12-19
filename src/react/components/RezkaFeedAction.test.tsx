@@ -25,12 +25,13 @@ describe('Rezka feed action', () => {
     expect(saveFeed).not.toHaveBeenCalled();
   });
 
-  it('creates a feed and links to it after refreshing', async () => {
-    const loadFeeds = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([feed]);
-    const { saveFeed } = setup(loadFeeds, vi.fn().mockResolvedValue(undefined));
+  it('links directly to the feed returned by creation', async () => {
+    const loadFeeds = vi.fn().mockResolvedValue([]);
+    const { saveFeed } = setup(loadFeeds, vi.fn().mockResolvedValue([{ created: false, item: { ...feed, userid: 1 } }]));
     fireEvent.click(await screen.findByRole('button', { name: /add to feed/i }));
-    await screen.findByRole('link', { name: /already in feed/i });
-    expect(saveFeed).toHaveBeenCalledWith({ title: item.title, type: 'rezka', url: item.link }, 'extended', null);
+    expect((await screen.findByRole('link', { name: /already in feed/i })).getAttribute('href')).toBe('/feed/12');
+    expect(saveFeed).toHaveBeenCalledWith({ title: item.title, type: 'rezka', url: item.link }, null);
+    expect(loadFeeds).toHaveBeenCalledTimes(2);
   });
 
   it('rechecks before creating and does not duplicate a title added meanwhile', async () => {

@@ -7,7 +7,8 @@ import { requestPublicHttp } from '../publicHttp.js';
 import { isVkHost } from '../../shared/urlRules.js';
 import { PreviewError } from './errors.js';
 import { fetchVkHtml } from './vkFetcher.js';
-import { parsePublicHttpUrl, throwPublicUrlError } from './remoteHttp.js';
+import { parsePublicHttpUrl } from './publicUrlPolicy.js';
+import { throwPublicUrlError } from './remoteHttp.js';
 import { TWITTERBOT_USER_AGENT } from './previewFetchers.js';
 import { readBoundedText } from './boundedStreamReader.js';
 

@@ -1,5 +1,5 @@
 import type { ProviderDataModule } from './contracts.js';
-import { isRecord } from '../valueGuards.js';
+import { isNullableString, isRecord, isStringPair } from '../valueGuards.js';
 
 export interface HltvMatchTeamPreview {
   name: string;
@@ -177,16 +177,6 @@ function isMatchTeamSides(value: unknown): boolean {
       (value[0] === 'ct' && value[1] === 't')
       || (value[0] === 't' && value[1] === 'ct')
     );
-}
-
-function isStringPair(value: unknown): value is [string, string] {
-  return Array.isArray(value)
-    && value.length === 2
-    && value.every((part) => typeof part === 'string');
-}
-
-function isNullableString(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
 }
 
 function isNullable(value: unknown, guard: (value: unknown) => boolean): boolean {

@@ -48,17 +48,21 @@ describe('TikTok playback prefetch sharing', () => {
     const releases: Array<() => void> = [];
     const run = <T>(name: string, signal: AbortSignal, value: T) => gate.run(
       'same-client', { signal, deadline: Infinity, remainingMs: () => Infinity },
-      () => new Promise<T>((resolve) => { started.push(name); releases.push(() => resolve(value)); }),
+      () => new Promise<T>((resolve, reject) => {
+        started.push(name);
+        releases.push(() => resolve(value));
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      }),
     );
     const backgrounds = [1, 2].map((index) => loadQueuedPreview(
       `generic-${index}`, (signal) => run(`generic-${index}`, signal, 'ready'), undefined, index,
     ).catch(() => undefined));
-    await vi.waitFor(() => expect(started).toEqual(['generic-1']));
+    await vi.waitFor(() => expect(started).toEqual(['generic-1', 'generic-2']));
     const videoUrl = 'https://v.tiktokcdn.com/video.mp4';
     vi.mocked(requestBffJson).mockImplementation(({ signal }) => run('tiktok', signal!, { videoUrl }) as never);
     const visible = fetchTikTokPlayback('https://www.tiktok.com/@test/video/1104', new AbortController().signal);
-    expect(started).toEqual(['generic-1', 'tiktok']);
-    releases[1]!();
+    await vi.waitFor(() => expect(started).toEqual(['generic-1', 'generic-2', 'tiktok']));
+    releases[2]!();
     await expect(visible).resolves.toEqual({ videoUrl });
     clearPreviewCache();
     releases.forEach((release) => release());

@@ -25,12 +25,12 @@ export function createReviewObservation({ item, subjectId, emit, now = () => per
         activeSince = null;
       }
     },
-    decide(action: 'keep' | 'delete'): RecommendationEvent | null {
+    decide(action: 'keep' | 'delete', viewedThresholdMs?: number): RecommendationEvent | null {
       if (!shown || decided) return null;
       decided = true;
       const event: RecommendationEvent = {
         schemaVersion: 1, eventId: `${subjectId}:${item.id}`, subjectId,
-        occurredAt: new Date().toISOString(), action,
+        occurredAt: new Date().toISOString(), action, viewedThresholdMs,
         activeMs: Math.floor(activeMs + (activeSince === null ? 0 : Math.max(0, now() - activeSince))),
         item: { id: item.id, feedId: item.feedId, link: item.link.slice(0, 4096),
           title: item.title.slice(0, 2048), text: item.text.slice(0, 16384) },

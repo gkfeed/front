@@ -1,5 +1,5 @@
 import type { FeedRecommendationScore } from '../../../shared/recommendationScoring';
-import { RECOMMENDATION_CATEGORIES } from '../../../shared/recommendationScoring';
+import { CLASSIFICATION_VERSION, RECOMMENDATION_CATEGORIES, VIEWED_THRESHOLD_MS } from '../../../shared/recommendationScoring';
 import { isRecord } from '../../../shared/valueGuards';
 import { requestJson } from './httpRequest';
 
@@ -10,7 +10,8 @@ export type FeedScoresResponse = {
 };
 
 export function isFeedScoresResponse(value: unknown): value is FeedScoresResponse {
-  if (!isRecord(value) || value.classificationVersion !== 1 || value.viewedThresholdMs !== 10_000 || !Array.isArray(value.feeds)) return false;
+  if (!isRecord(value) || value.classificationVersion !== CLASSIFICATION_VERSION
+    || value.viewedThresholdMs !== VIEWED_THRESHOLD_MS || !Array.isArray(value.feeds)) return false;
   const seen = new Set<number>();
   return value.feeds.every((score: unknown) => {
     if (!isRecord(score) || typeof score.subjectId !== 'string' || !Number.isSafeInteger(score.feedId)

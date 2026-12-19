@@ -52,3 +52,11 @@ export type LiveProviderRuntime = {
   recognize: (item: FeedItem, feedOrder: number) => LiveCandidate | null;
   check: (candidates: readonly LiveCandidate[], signal: AbortSignal) => Promise<LiveCheckBatch>;
 };
+
+export type LiveCandidateCatalog = {
+  candidates: LiveCandidate[];
+  lastReconciledAt: number | null;
+  newestItemId: number | null;
+  /** Providers covered by the scan; legacy catalogs require reconciliation. */
+  providerIds?: string[];
+};

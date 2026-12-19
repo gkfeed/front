@@ -19,6 +19,20 @@ describe('reader time-sensitive items', () => {
     expect([...getPriorityReaderItemIds(items, [
       { id: 1, type: ' Stories ', title: '', url: '' },
       { id: 6, type: 'inst', title: '', url: '' },
-    ])]).toEqual([1, 2, 3, 4]);
+    ], new Set())]).toEqual([1, 2, 3, 4]);
+  });
+
+  it('only boosts enabled live plugins while stories keep their independent priority', () => {
+    const links = [
+      'https://www.twitch.tv/channel',
+      'https://www.hltv.org/matches/12345/team-a-vs-team-b',
+      'https://onefootball.com/en/match/12345',
+      'https://www.instagram.com/p/example/',
+    ];
+    const items = links.map((link, id) => ({ id: id + 1, feedId: id + 1, link, title: '', text: '' }));
+    const feeds = [{ id: 4, type: 'stories', title: '', url: '' }];
+    const ids = getPriorityReaderItemIds(items, feeds, new Set(['twitch', 'onefootball', 'instagram']));
+    expect([...ids]).toEqual([2, 4]);
+    expect([...getPriorityReaderItemIds(items, feeds, new Set())]).toEqual([1, 2, 3, 4]);
   });
 });

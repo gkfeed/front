@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { writeFile, unlink } from 'node:fs/promises';
 
-test('opens an actual reader item without using saved credentials or remote APIs', async ({ page }) => {
+test('opens an actual reader item without using saved credentials or remote APIs', async ({ page, baseURL }) => {
+  const origin = new URL('/', baseURL).origin;
   const remoteRequests: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.origin !== 'http://127.0.0.1:4300' || /^\/(api|bff)\//.test(url.pathname)) {
+    if (url.origin !== origin || /^\/(api|bff)\//.test(url.pathname)) {
       remoteRequests.push(url.href);
     }
   });
@@ -108,6 +109,38 @@ test('serves deterministic gallery and video assets', async ({ page }) => {
     return { width: media.videoWidth, height: media.videoHeight, duration: media.duration };
   }))
     .toEqual({ width: 480, height: 270, duration: 3 });
+});
+
+test('plays the prefetched Instagram story after Keep with one no-store media request', async ({ page }) => {
+  const files = ['/files/fixture-story-current', '/files/fixture-story-next'];
+  await page.route('**/__fixtures/story-prefetch.local.json', (route) => route.fulfill({
+    json: {
+      // Keep applies to the whole feed, so the next story needs a different feed.
+      items: files.map((file, index) => ({
+        id: 2 - index, feed_id: 42 + index, link: `{{origin}}${file}`, title: 'inst: fixture story', text: '',
+      })),
+    },
+  }));
+  const nextStoryRequests: string[] = [];
+  await page.route('**/files/fixture-story-*', (route) => {
+    if (new URL(route.request().url()).pathname === files[1]) {
+      nextStoryRequests.push(route.request().method());
+    }
+    return route.fulfill({
+      path: 'dev/reader-fixtures/assets/sample.webm',
+      contentType: 'video/webm',
+      headers: { 'cache-control': 'no-store' },
+    });
+  });
+
+  await page.goto('/__verify/story-prefetch.local/reader?view=review');
+  const video = page.locator('.reader-card video');
+  await expect(video).toHaveAttribute('src', /\/files\/fixture-story-current$/);
+  await expect.poll(() => nextStoryRequests.length).toBe(1);
+  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await expect(video).toHaveAttribute('src', /\/files\/fixture-story-next$/);
+  await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
+  expect(nextStoryRequests).toEqual(['GET']);
 });
 
 test('scrolls the entire Telegram card while keeping fullscreen actions fixed', async ({ page }) => {

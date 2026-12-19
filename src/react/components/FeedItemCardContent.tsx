@@ -7,7 +7,8 @@ import type { FeedItemCardModel } from './useFeedItemCardModel';
 import { localizeFeedItemPreview } from './previewLocalization';
 import { FeedItemCardProviderContent } from './providers/FeedItemCardProviderContent';
 import { StandardCopy } from './providers/providerRenderers/common';
-import { TelegramPost, isTelegramPost } from './TelegramPost';
+import { TelegramPost } from './TelegramPost';
+import { isTelegramPost } from '../domain/feedItemUrls';
 import { PluginRenderBoundary } from './PluginRenderBoundary';
 
 export function FeedItemCardContent({

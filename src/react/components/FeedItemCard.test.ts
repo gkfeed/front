@@ -3,16 +3,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FeedItem } from '../types';
+import { analyzeFeedItem } from '../domain/feedItemAnalysis';
+import { getFeedItemPreview } from '../domain/feedItemLocalPreview';
 import {
-  analyzeFeedItem,
-  getFeedItemPreview,
-  isHltvFeedItem,
+  getFeedItemProvider,
   isInstagramFeedItem,
-  isLiquipediaFeedItem,
   isShortVideoFeedItem,
   isTikTokFeedItem,
-  isVkFeedItem,
-} from '../domain/feedItemPreview';
+} from '../domain/feedItemProviderPresentation';
 
 function item(overrides: Partial<FeedItem>): FeedItem {
   return {
@@ -245,36 +243,36 @@ describe('Instagram feed items', () => {
   });
 });
 
-describe('isVkFeedItem', () => {
+describe('VK feed items', () => {
   it('recognizes VK links without matching lookalike domains', () => {
-    expect(isVkFeedItem(item({ link: 'https://vk.com/wall-1_2' }))).toBe(true);
-    expect(isVkFeedItem(item({ link: 'https://m.vk.com/wall-1_2' }))).toBe(true);
-    expect(isVkFeedItem(item({ link: 'https://vk.com.example.org/wall-1_2' }))).toBe(false);
+    expect(getFeedItemProvider(item({ link: 'https://vk.com/wall-1_2' }))).toBe('vk');
+    expect(getFeedItemProvider(item({ link: 'https://m.vk.com/wall-1_2' }))).toBe('vk');
+    expect(getFeedItemProvider(item({ link: 'https://vk.com.example.org/wall-1_2' }))).toBe('generic');
   });
 });
 
-describe('isHltvFeedItem', () => {
+describe('HLTV feed items', () => {
   it('recognizes HLTV match pages only', () => {
-    expect(isHltvFeedItem(item({
+    expect(getFeedItemProvider(item({
       link: 'https://www.hltv.org/matches/2396006/og-vs-spirit-event',
-    }))).toBe(true);
-    expect(isHltvFeedItem(item({ link: 'https://www.hltv.org/team/7020/spirit' }))).toBe(false);
-    expect(isHltvFeedItem(item({
+    }))).toBe('hltv');
+    expect(getFeedItemProvider(item({ link: 'https://www.hltv.org/team/7020/spirit' }))).toBe('generic');
+    expect(getFeedItemProvider(item({
       link: 'https://example.com/matches/2396006/og-vs-spirit-event',
-    }))).toBe(false);
+    }))).toBe('generic');
   });
 });
 
-describe('isLiquipediaFeedItem', () => {
+describe('Liquipedia feed items', () => {
   it('only recognizes Liquipedia match pages', () => {
-    expect(isLiquipediaFeedItem(item({
+    expect(getFeedItemProvider(item({
       link: 'https://liquipedia.net/dota2/Match%3AID_example',
-    }))).toBe(true);
-    expect(isLiquipediaFeedItem(item({
+    }))).toBe('liquipedia');
+    expect(getFeedItemProvider(item({
       link: 'https://liquipedia.net/dota2/The_International/2026',
-    }))).toBe(false);
-    expect(isLiquipediaFeedItem(item({
+    }))).toBe('generic');
+    expect(getFeedItemProvider(item({
       link: 'https://liquipedia.net.example.org/dota2/Match:ID_example',
-    }))).toBe(false);
+    }))).toBe('generic');
   });
 });

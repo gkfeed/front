@@ -2,8 +2,7 @@
   /* VK is the only regular card that combines media and copy. Let landscape
      posts use the shared fullscreen stage; portrait media still moves its
      copy alongside below. */
-  .reader__item--fullscreen.reader__item--card-flow > .reader-card--vk {
-    display: grid;
+  :where(.reader__item--fullscreen.reader__item--card-flow) > .reader-card--vk {
     width: 100%;
     height: auto;
     max-height: 100%;
@@ -11,13 +10,15 @@
     align-self: center;
   }
 
-  /* VK videos use the same compact media/copy flow as dedicated players.
-     Image cards keep the flexible row because portrait media may place copy
-     alongside it below. */
   .reader__item--fullscreen.reader__item--card-flow
   > .reader-card--vk:has(> .reader-card__preview--video) {
-    height: auto;
-    align-self: center;
     grid-template-rows: auto auto;
+  }
+}
+
+@container (min-width: 540px) {
+  .reader__item--fullscreen.reader__item--card-flow
+  > .reader-card--vk:has(> .reader-card__preview[data-media-orientation="portrait"]) {
+    height: 100%;
   }
 }

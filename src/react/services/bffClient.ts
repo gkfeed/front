@@ -2,8 +2,6 @@ import { DEFAULT_REQUEST_TIMEOUT_MS } from '../platform/requestTimeout';
 import { requestJson } from './httpRequest';
 import { tikTokDiagnostic } from './readerDiagnostics';
 
-export const BFF_REQUEST_TIMEOUT_MS = DEFAULT_REQUEST_TIMEOUT_MS;
-
 export class BffHttpError extends Error {
   constructor(
     message: string,
@@ -40,6 +38,7 @@ export class BffTimeoutError extends Error {
 type BffJsonRequest<T> = {
   endpoint: string;
   input: string;
+  search?: URLSearchParams;
   resourceName: string;
   httpErrorName?: string;
   validate: (value: unknown) => value is T;
@@ -50,19 +49,16 @@ type BffJsonRequest<T> = {
 export async function requestBffJson<T>({
   endpoint,
   input,
+  search,
   resourceName,
   httpErrorName = resourceName,
   validate,
   signal,
-  timeoutMs = BFF_REQUEST_TIMEOUT_MS,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
 }: BffJsonRequest<T>): Promise<T> {
-  const requestUrl = `${endpoint}?url=${encodeURIComponent(input)}`;
-  const createResponseError = (status: number) => new BffResponseError(
-    `Invalid ${resourceName} response`,
-    endpoint,
-    status,
-    'invalid-shape',
-  );
+  const requestUrl = `${endpoint}?${search ?? `url=${encodeURIComponent(input)}`}`;
+  const responseError = (reason: BffResponseError['reason']) => (status: number) =>
+    new BffResponseError(`Invalid ${resourceName} response`, endpoint, status, reason);
   return requestJson<T>(requestUrl, { signal }, {
     timeoutMs,
     createHttpError: (status) => new BffHttpError(
@@ -81,13 +77,8 @@ export async function requestBffJson<T>({
         }).catch(() => undefined);
       } : undefined,
     createTimeoutError: (normalizedTimeoutMs) => new BffTimeoutError(endpoint, normalizedTimeoutMs),
-    createInvalidJsonError: (status) => new BffResponseError(
-      `Invalid ${resourceName} response`,
-      endpoint,
-      status,
-      'invalid-json',
-    ),
+    createInvalidJsonError: responseError('invalid-json'),
     validate,
-    createInvalidResponseError: createResponseError,
+    createInvalidResponseError: responseError('invalid-shape'),
   });
 }

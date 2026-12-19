@@ -1,6 +1,6 @@
 # Story loading before and after
 
-![Story loading before and after](story-loading-before-after.gif)
+[View the recorded story-loading demo](https://github.com/gkfeed/front/blob/19f1fd013efda85c1a0fce6d8c0471c6942f32bf/docs/demos/story-loading-before-after.gif).
 
 The left pane uses the player, queue hook, and styles from `5a212ab`.
 The right pane uses the working tree. These are isolated mounts of the actual

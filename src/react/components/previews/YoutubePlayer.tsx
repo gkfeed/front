@@ -1,7 +1,8 @@
 import { useCallback, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useYoutubeTimecodes } from '../../hooks/useYoutubeTimecodes';
+import { useYoutubeResource } from '../../hooks/useYoutubeResource';
+import { useFeatureUseCases } from '../../state/useFeatureUseCases';
 
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { YoutubeComments } from './YoutubeComments';
@@ -21,58 +22,36 @@ type YoutubePlayerProps = {
   shellRef: RefObject<HTMLDivElement | null>;
 };
 
-export function YoutubePlayer(props: YoutubePlayerProps) {
-  const [isPlayerUnavailable, setIsPlayerUnavailable] = useState(false);
-  const markPlayerUnavailable = useCallback(() => setIsPlayerUnavailable(true), []);
-  const { currentTime, iframeRef, seekTo } = useYoutubePlayerController({
-    isDoubleSpeed: props.isDoubleSpeed,
-    onPlaybackStateChange: props.onPlaybackStateChange,
-    onPlayerUnavailable: markPlayerUnavailable,
-    resumePosition: props.resumePosition,
-    shellRef: props.shellRef,
-    videoId: props.videoId,
-  });
-  const togglePlaybackSpeed = () => {
-    sendPlaybackRate(iframeRef.current, props.isDoubleSpeed ? 1 : 2);
-    props.onTogglePlaybackSpeed();
-  };
-
-  return (
-    <YoutubePlayerView
-      {...props}
-      iframeRef={iframeRef}
-      currentTime={currentTime}
-      isPlayerUnavailable={isPlayerUnavailable}
-      onSeek={seekTo}
-      onTogglePlaybackSpeed={togglePlaybackSpeed}
-    />
-  );
-}
-
-type YoutubePlayerViewProps = YoutubePlayerProps & {
-  currentTime?: number;
-  iframeRef: RefObject<HTMLIFrameElement | null>;
-  isPlayerUnavailable?: boolean;
-  onSeek?: (seconds: number) => void;
-};
-
-export function YoutubePlayerView({
+export function YoutubePlayer({
   videoId,
   title,
   isTheaterOpen,
   isDoubleSpeed,
   resumePosition,
+  onPlaybackStateChange,
   onToggleTheater,
   onTogglePlaybackSpeed,
   shellRef,
-  iframeRef,
-  currentTime = 0,
-  isPlayerUnavailable = false,
-  onSeek = () => {},
-}: YoutubePlayerViewProps) {
+}: YoutubePlayerProps) {
+  const [isPlayerUnavailable, setIsPlayerUnavailable] = useState(false);
+  const markPlayerUnavailable = useCallback(() => setIsPlayerUnavailable(true), []);
+  const { currentTime, iframeRef, seekTo } = useYoutubePlayerController({
+    isDoubleSpeed,
+    onPlaybackStateChange,
+    onPlayerUnavailable: markPlayerUnavailable,
+    resumePosition,
+    shellRef,
+    videoId,
+  });
+  const togglePlaybackSpeed = () => {
+    sendPlaybackRate(iframeRef.current, isDoubleSpeed ? 1 : 2);
+    onTogglePlaybackSpeed();
+  };
   const { t } = useTranslation();
   const [openPanel, setOpenPanel] = useState<'comments' | 'timecodes' | null>(null);
-  const { timecodes } = useYoutubeTimecodes(videoId, !isPlayerUnavailable);
+  const { preview } = useFeatureUseCases();
+  const { result } = useYoutubeResource(videoId, !isPlayerUnavailable, preview.loadYoutubeTimecodes);
+  const timecodes = result?.timecodes;
   const isCommentsOpen = openPanel === 'comments';
   const isTimecodesOpen = openPanel === 'timecodes';
   const parameters = new URLSearchParams({
@@ -91,9 +70,9 @@ export function YoutubePlayerView({
       onToggleTheater={onToggleTheater}
       shellRef={shellRef}
       aside={!isPlayerUnavailable && isCommentsOpen
-        ? <YoutubeComments videoId={videoId} isOpen />
+        ? <YoutubeComments videoId={videoId} />
         : !isPlayerUnavailable && isTimecodesOpen
-          ? <YoutubeTimecodes currentTime={currentTime} videoId={videoId} onSeek={onSeek} timecodes={timecodes ?? []} />
+          ? <YoutubeTimecodes currentTime={currentTime} videoId={videoId} onSeek={seekTo} timecodes={timecodes ?? []} />
           : undefined}
       toolbar={!isPlayerUnavailable ? (
         <>
@@ -113,7 +92,7 @@ export function YoutubePlayerView({
             className="reader-card__speed-toggle"
             aria-label={t('preview.playbackSpeed', { speed: isDoubleSpeed ? '2x' : '1x' })}
             aria-pressed={isDoubleSpeed}
-            onClick={onTogglePlaybackSpeed}
+            onClick={togglePlaybackSpeed}
           >
             {isDoubleSpeed ? '2x' : '1x'}
           </button>

@@ -1,12 +1,16 @@
-import type { FeedInput } from '../types';
-import { normalizeHostname } from '../../../shared/urlRules';
-import { parseYoutubeChannelUrl, permanentYoutubeChannelUrl } from '../../../shared/youtubeChannel';
+import type { FeedCreationInput, FeedInput } from '../types';
+import { FEED_TYPE_OPTIONS } from '../../../shared/feedTypes';
+import { parseUrl } from './feedItemUrls';
 
-export type FeedCreatorMode = 'lazy' | 'extended';
+// These frontend types are absent from the production API creation catalog.
+const UNSUPPORTED_CREATION_TYPES = new Set([
+  'author.today', 'telegram', 'epic:freegames', 'liveball', 'soundcloud', 'steam:wishlist',
+]);
 
-export type FeedTypeDetectionStatus =
-  | { state: 'idle' | 'detecting' | 'error' | 'uncertain' }
-  | { state: 'success'; confidence: number };
+export const INSTAGRAM_BOTH = 'inst+stories';
+export const FEED_CREATION_TYPE_OPTIONS = FEED_TYPE_OPTIONS.filter(({ value }) => (
+  !UNSUPPORTED_CREATION_TYPES.has(value)
+));
 
 export type FeedCreatorFieldConfig = {
   id: keyof FeedInput;
@@ -18,7 +22,7 @@ export type FeedCreatorFieldConfig = {
 
 export const EMPTY_FEED: FeedInput = {
   title: '',
-  type: 'web',
+  type: '',
   url: '',
 };
 
@@ -29,155 +33,45 @@ const URL_FIELD: FeedCreatorFieldConfig = {
   errorKey: 'creator.validUrl',
 };
 
-export const FEED_CREATOR_FIELDS: Readonly<Record<FeedCreatorMode, readonly FeedCreatorFieldConfig[]>> = {
-  lazy: [URL_FIELD],
-  extended: [
-    URL_FIELD,
-    { id: 'title', labelKey: 'creator.title', type: 'text', placeholderKey: 'creator.titlePlaceholder', errorKey: 'creator.titleRequired' },
-    { id: 'type', labelKey: 'creator.type', type: 'select', errorKey: 'creator.typeRequired' },
-  ],
-};
+export const FEED_CREATOR_FIELDS: readonly FeedCreatorFieldConfig[] = [
+  URL_FIELD,
+  { id: 'title', labelKey: 'creator.title', type: 'text', placeholderKey: 'creator.titlePlaceholder', errorKey: 'creator.titleRequired' },
+  { id: 'type', labelKey: 'creator.type', type: 'select', errorKey: 'creator.typeRequired' },
+];
 
 const VALID_URL_PROTOCOLS = new Set(['http:', 'https:']);
-const INSTAGRAM_RESERVED_PATHS = new Set([
-  'accounts',
-  'direct',
-  'explore',
-  'p',
-  'reel',
-  'reels',
-  'stories',
-  'tv',
-]);
-const INSTAGRAM_USERNAME = /^[a-z0-9._]{1,30}$/i;
 
-export function getFeedCreatorFields(mode: FeedCreatorMode): readonly FeedCreatorFieldConfig[] {
-  return FEED_CREATOR_FIELDS[mode];
+function isFeedCreationType(type: string): boolean {
+  return !type || type === INSTAGRAM_BOTH
+    || FEED_CREATION_TYPE_OPTIONS.some(({ value }) => value === type);
 }
 
 export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boolean {
   const value = feed[field].trim();
-  if (!value) return false;
-
-  if (field !== 'url') return true;
+  if (field === 'type') return isFeedCreationType(value);
+  if (field === 'title') return true;
   if (feed.type === 'boosty') return getBoostyAuthorName(value) !== null;
-  if (feed.type === 'soundcloud') return getSoundCloudProfileName(value) !== null;
   return isValidFeedUrl(value);
 }
 
-export function trimFeed(feed: FeedInput): FeedInput {
-  return {
-    title: feed.title.trim(),
-    type: feed.type.trim(),
-    url: feed.url.trim(),
-  };
+export function toFeedCreationInput(feed: FeedInput): FeedCreationInput {
+  const url = feed.url.trim();
+  const title = feed.title.trim();
+  const boostyAuthor = getBoostyAuthorName(url);
+  const type = feed.type.trim() || (boostyAuthor ? 'boosty' : '');
+  if (!isFeedCreationType(type)) throw new Error('Unsupported feed type');
+  const resolvedTitle = title || (type === 'boosty' ? boostyAuthor : null);
+  const source = resolvedTitle ? { url, title: resolvedTitle } : { url };
+  if (type === INSTAGRAM_BOTH) return { ...source, types: ['inst', 'stories'] };
+  return type ? { ...source, type } : source;
 }
 
-export function normalizeLazyFeedUrl(value: string): string {
-  const trimmed = value.trim();
-  const channel = parseYoutubeChannelUrl(trimmed);
-  return channel?.channelId ? permanentYoutubeChannelUrl(channel.channelId, channel.tab) : trimmed;
-}
-
-export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type' | 'url'> | null {
-  const url = normalizeLazyFeedUrl(value);
-
-  if (parseYoutubeChannelUrl(url)?.channelId) return { type: 'yt', url };
-  if (getBoostyAuthorName(url)) return { type: 'boosty', url };
-  if (getSoundCloudProfileName(url)) return { type: 'soundcloud', url };
-  try {
-    const parsed = new URL(url);
-    if (VALID_URL_PROTOCOLS.has(parsed.protocol) && parsed.hostname.toLowerCase() === 't.me'
-      && !parsed.username && !parsed.password && !parsed.port
-      && /^\/[a-z0-9_]{5,32}\/?$/i.test(parsed.pathname)) {
-      return { type: 'telegram', url };
-    }
-    if (VALID_URL_PROTOCOLS.has(parsed.protocol)
-      && normalizeHostname(parsed.hostname) === 'liveball.sx'
-      && !parsed.username && !parsed.password && !parsed.port
-      && parsed.pathname === '/') {
-      return { type: 'liveball', url: 'https://liveball.sx/' };
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-export function inferFeedTitleFromUrl(value: string): string | null {
-  const profileName = inferInstagramFeedTitleFromUrl(value) ?? getBoostyAuthorName(value) ?? getSoundCloudProfileName(value);
-  if (profileName) return profileName;
-
-  try {
-    const url = new URL(value);
-    const lastPathSegment = url.pathname.split('/').filter(Boolean).at(-1);
-    const rawTitle = lastPathSegment
-      ? decodeURIComponent(lastPathSegment).replace(/^@/, '').replace(/\.[a-z0-9]{2,5}$/i, '')
-      : normalizeHostname(url.hostname).split('.')[0];
-    const title = rawTitle.replace(/[-_]+/g, ' ').trim();
-    return title ? title.charAt(0).toUpperCase() + title.slice(1) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function getBoostyAuthorName(value: string): string | null {
+function getBoostyAuthorName(value: string): string | null {
   // Match the supplied path before URL parsing can remove dot segments or an explicit port.
-  return /^https?:\/\/(?:www\.)?boosty\.to\/([a-z0-9_-][a-z0-9_.-]*)\/?(?:[?#].*)?$/i.exec(value.trim())?.[1] ?? null;
+  return /^https?:\/\/(?:www\.)?boosty\.to\/([a-z0-9_-][a-z0-9_.-]*)\/?(?:[?#].*)?$/i.exec(value)?.[1] ?? null;
 }
 
-export function getSoundCloudProfileName(value: string): string | null {
-  try {
-    const url = new URL(value);
-    if (!VALID_URL_PROTOCOLS.has(url.protocol)
-      || normalizeHostname(url.hostname) !== 'soundcloud.com'
-      || url.username
-      || url.password
-      || url.port) return null;
-
-    return url.pathname.match(/^\/([\w-]+)(?:\/tracks)?\/?$/)?.[1] ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function inferInstagramFeedTitleFromUrl(value: string): string | null {
-  try {
-    const url = new URL(value);
-    if (!VALID_URL_PROTOCOLS.has(url.protocol)
-      || normalizeHostname(url.hostname) !== 'instagram.com'
-      || url.username
-      || url.password
-      || url.port) return null;
-
-    const pathSegments = url.pathname.split('/').filter(Boolean);
-    if (pathSegments.length !== 1) return null;
-
-    const username = decodeURIComponent(pathSegments[0]);
-    return INSTAGRAM_USERNAME.test(username)
-      && !INSTAGRAM_RESERVED_PATHS.has(username.toLowerCase())
-      ? username
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export function normalizeInstagramFeedUrl(value: string): string {
-  const username = inferInstagramFeedTitleFromUrl(value);
-  if (!username) return value;
-
-  const url = new URL(value);
-  url.pathname = `/${username}`;
-  url.search = '';
-  url.hash = '';
-  return url.href;
-}
-
-export function isValidFeedUrl(value: string): boolean {
-  try {
-    return VALID_URL_PROTOCOLS.has(new URL(value).protocol);
-  } catch {
-    return false;
-  }
+function isValidFeedUrl(value: string): boolean {
+  const url = parseUrl(value);
+  return !!url && VALID_URL_PROTOCOLS.has(url.protocol) && !url.username && !url.password;
 }

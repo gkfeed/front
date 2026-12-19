@@ -41,7 +41,3 @@ export function toPreviewHttpError(error: PreviewError): HttpErrorResponse {
 
   return { ...mapping, message: error.message };
 }
-
-export function statusForPreviewError(kind: string): number {
-  return PREVIEW_HTTP_MAPPINGS[kind]?.status ?? 502;
-}

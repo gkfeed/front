@@ -7,6 +7,7 @@ import type { LocalizedFeedItemPreview } from '../../previewLocalization';
 import { RezkaFeedAction } from '../../RezkaFeedAction';
 import { ArticleReaderLink } from '../../ArticleReader';
 import { FeedItemMedia } from '../../previews/FeedItemMedia';
+import { EpicGiveawayCopy } from './epicGames';
 import {
   getSpotifyDisplayTitle,
   getSpotifyReleaseDate,
@@ -81,7 +82,12 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
   const { t } = useTranslation();
   const { item, description } = facts;
   const title = getCardTitle(facts, displayHostname);
-  const linkTitle = facts.provider === 'generic' && (facts.hostname === 'soundcloud.com' || facts.hostname === 'boosty.to');
+  if (facts.isEpicGiveaway) {
+    return <EpicGiveawayCopy url={item.link} title={title} description={description} />;
+  }
+
+  const linkTitle = facts.provider === 'generic'
+    && (facts.hostname === 'soundcloud.com' || facts.hostname === 'boosty.to');
   const titleContent = linkTitle
     ? <a href={item.link} target="_blank" rel="noreferrer">{title}</a>
     : title;
