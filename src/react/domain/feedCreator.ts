@@ -1,5 +1,5 @@
 import type { FeedCreationInput, FeedInput } from '../types';
-import { FEED_TYPE_OPTIONS } from '../../../shared/feedTypes';
+import { FEED_TYPE_OPTIONS, GOG_FREE_FEED } from '../../../shared/feedTypes';
 import { hostnameOf, parseUrl } from './feedItemUrls';
 
 // These frontend types are absent from the production API creation catalog.
@@ -16,6 +16,7 @@ export type FeedCreatorFieldConfig = {
   id: keyof FeedInput;
   labelKey: string;
   type: 'select' | 'text' | 'url';
+  readOnly?: boolean;
   placeholderKey?: string;
   errorKey: string;
 };
@@ -42,6 +43,10 @@ export const FEED_CREATOR_FIELDS: readonly FeedCreatorFieldConfig[] = [
 const VALID_URL_PROTOCOLS = new Set(['http:', 'https:']);
 const RUTUBE_CHANNEL_PATH = /^(?:channel\/\d+(?:\/videos)?|video\/person\/\d+|u\/[\w-]+(?:\/videos)?)$/;
 
+export function getFixedFeedUrl(type: string): string | undefined {
+  return type.trim() === GOG_FREE_FEED.type ? GOG_FREE_FEED.url : undefined;
+}
+
 function isFeedCreationType(type: string): boolean {
   return !type || type === INSTAGRAM_BOTH
     || FEED_CREATION_TYPE_OPTIONS.some(({ value }) => value === type);
@@ -55,7 +60,7 @@ export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boole
 }
 
 export function toFeedCreationInput(feed: FeedInput): FeedCreationInput {
-  const url = feed.url.trim();
+  const url = getFixedFeedUrl(feed.type) ?? feed.url.trim();
   const title = feed.title.trim();
   const type = feed.type.trim();
   if (!isFeedCreationType(type)) throw new Error('Unsupported feed type');
