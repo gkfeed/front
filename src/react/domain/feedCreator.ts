@@ -88,3 +88,30 @@ function isValidFeedUrl(value: string, type: string): boolean {
   return hostnameOf(url) === 'rutube.ru' && !url.port
     && RUTUBE_CHANNEL_PATH.test(url.pathname.replace(/^\/+|\/+$/g, ''));
 }
+
+const INSTAGRAM_RESERVED_PATHS = new Set([
+  'accounts', 'direct', 'explore', 'p', 'reel', 'reels', 'stories', 'tv',
+]);
+
+export function instagramProfileTitle(url: URL): string | null {
+  if (hostnameOf(url) !== 'instagram.com' || url.port) return null;
+  const username = /^\/([a-z0-9._]{1,30})\/?$/i.exec(url.pathname)?.[1];
+  return username && !INSTAGRAM_RESERVED_PATHS.has(username.toLowerCase()) ? username : null;
+}
+
+export function inferFeedTitleFromUrl(url: URL): string {
+  if (hostnameOf(url) === 'soundcloud.com') {
+    const profile = /^\/([\w-]+)(?:\/tracks)?\/?$/.exec(url.pathname)?.[1];
+    if (profile) return profile;
+  }
+  const segment = url.pathname.split('/').filter(Boolean).at(-1);
+  try {
+    const raw = segment
+      ? decodeURIComponent(segment).replace(/^@/, '').replace(/\.[a-z0-9]{2,5}$/i, '')
+      : hostnameOf(url).split('.')[0];
+    const title = raw.replace(/[-_]+/g, ' ').trim();
+    return title.charAt(0).toUpperCase() + title.slice(1);
+  } catch {
+    return '';
+  }
+}

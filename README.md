@@ -46,7 +46,9 @@ ignore that header. Docker Compose passes this setting from its environment or `
 
 ## Feed creation
 
-The form sends one `POST /api/v2/feeds` request. The URL is required. A title
+The form requests a type suggestion from the BFF after 500 ms of inactivity.
+It also fills an empty title from the Instagram username, Open Graph title,
+or URL. Manual edits take precedence. Submission sends one `POST /api/v2/feeds` request. The URL is required. A title
 and type can be supplied manually. When either is omitted, the API resolves it.
 Automatic type detection uses `OPENROUTER_API_KEY` on the feed API server.
 
@@ -65,7 +67,8 @@ are absent from that catalog. Existing subscriptions remain available.
 The BFF also exposes `/bff/youtube-channel` for channel resolution and
 `/bff/feed-type` for type suggestions. The suggestion route uses
 `OPENROUTER_API_KEY` from the BFF environment or local `.env` file.
-Feed creation does not call either route.
+The creator uses the Jev suggestion when its confidence is at least 0.35 and
+the type is supported. Otherwise the API handles automatic detection on submit.
 
 ## Open Graph preview
 

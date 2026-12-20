@@ -33,6 +33,78 @@ async function openCreator(page: Page, create: (route: Route) => Promise<void>) 
   return requests;
 }
 
+test('detects Twitch channels, respects manual overrides and submits the detected type', async ({ page }) => {
+  const channel = 'https://www.twitch.tv/xqc';
+  const bodies: unknown[] = [];
+  const requests = await openCreator(page, async (route) => {
+    bodies.push(route.request().postDataJSON());
+    const item = { ...posts, title: 'xqc', type: 'twitch', url: channel };
+    await route.fulfill({ json: { results: [{ created: true, item }] } });
+  });
+  await mockOpenGraphPreview(page, { url: channel, title: 'xQc - Twitch' });
+  const title = page.getByLabel('Title (optional)');
+  const lookups: string[] = [];
+  await page.route('**/bff/feed-type?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    lookups.push(params.get('url')!);
+    await route.fulfill({ json: { type: 'twitch', confidence: 0.91 } });
+  });
+  const input = page.getByLabel('URL', { exact: true });
+  const twitch = page.getByRole('button', { name: 'Type Twitch' });
+  await input.fill(channel);
+  await expect(twitch).toBeVisible();
+  await expect(title).toHaveValue('xQc - Twitch');
+  await input.clear();
+  await expect(title).toBeEmpty();
+  await expect(page.getByRole('button', { name: 'Type Automatic' })).toBeVisible();
+  await input.fill(channel);
+  await expect(twitch).toBeVisible();
+  await twitch.click();
+  await page.getByText('Web', { exact: true }).click();
+  await input.fill('https://twitch.tv/xqc/?ref=share');
+  await page.getByRole('button', { name: 'Type Web' }).click();
+  await input.fill(channel);
+  await page.getByText('Automatic', { exact: true }).click();
+  await expect(twitch).toBeVisible();
+  await expect(title).toHaveValue('xQc - Twitch');
+  expect(lookups).toEqual([channel, channel, channel]);
+  await page.getByRole('button', { name: 'Add feed' }).click();
+  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  expect(bodies).toEqual([{ url: channel, type: 'twitch', title: 'xQc - Twitch' }]);
+  expect(requests).toEqual(['POST /api/v2/feeds']);
+});
+
+test('falls back to a URL title and preserves manual edits across URL changes', async ({ page }) => {
+  await openCreator(page, (route) => route.abort());
+  await mockOpenGraphPreview(page, { url: 'https://example.com/product-updates' });
+  const input = page.getByLabel('URL', { exact: true });
+  const title = page.getByLabel('Title (optional)');
+  await input.fill('https://example.com/product-updates');
+  await expect(title).toHaveValue('Product updates');
+  await input.fill(url);
+  await expect(title).toHaveValue('Example');
+  await title.fill('My feed');
+  const lookup = page.waitForRequest('**/bff/feed-type?*');
+  await input.fill('https://example.com/another');
+  await lookup;
+  await expect(title).toHaveValue('My feed');
+});
+
+test('keeps a title typed while the preview is loading', async ({ page }) => {
+  await openCreator(page, (route) => route.abort());
+  const title = page.getByLabel('Title (optional)');
+  const source = 'https://example.com/updates';
+  await mockOpenGraphPreview(page, { url: source, title: 'Late title' });
+  await page.route('**/bff/open-graph?**', async (route) => {
+    await title.fill('My title');
+    await route.fallback();
+  });
+  await page.getByLabel('URL', { exact: true }).fill(source);
+  await expect(title).toHaveValue('My title');
+  await page.waitForRequest((request) => new URL(request.url()).searchParams.get('title') === 'My title');
+  await expect(title).toHaveValue('My title');
+});
+
 test('URL-only Instagram creation accepts two results with one request and no metadata lookup', async ({ page }) => {
   const bodies: unknown[] = [];
   const requests = await openCreator(page, async (route) => {
