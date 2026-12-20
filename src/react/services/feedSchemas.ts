@@ -2,8 +2,7 @@ import type { Feed, FeedCreationResult, FeedItem } from '../types';
 import type { ItemChangesPage } from '../domain/itemSync';
 import { getObjectProperty } from '../unknownObject';
 import { normalizeExternalText } from '../../../shared/text';
-import { normalizeVkWallPostUrl } from '../../../shared/urlRules';
-import { normalizeShikimoriAnimeUrl } from '../domain/shikimoriPreview';
+import { normalizeShikimoriAnimeUrl, normalizeVkWallPostUrl } from '../../../shared/urlRules';
 
 export function parseFeeds(value: unknown): Feed[] {
   if (Array.isArray(value) && value.every(isFeed)) return value;

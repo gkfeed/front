@@ -1,4 +1,4 @@
-import { normalizeHostname, normalizeShikimoriAnimeUrl } from '../../../shared/urlRules.js';
+import { isShikimoriAnimeUrl, normalizeShikimoriAnimeUrl } from '../../../shared/urlRules.js';
 import type { OpenGraphProviderAdapter } from '../openGraphProviderAdapter.js';
 import { fetchHtml } from '../pageFetcher.js';
 import { parseOpenGraph } from '../openGraphParser.js';
@@ -6,10 +6,7 @@ import { TWITTERBOT_USER_AGENT } from '../previewFetchers.js';
 import { decodeHtml, parseAttributes } from '../html.js';
 
 export const shikimoriOpenGraphAdapter: OpenGraphProviderAdapter = {
-  matches(url) {
-    return ['shikimori.io', 'shikimori.one'].includes(normalizeHostname(url.hostname))
-      && /^\/animes\/\d+(?:[-/]|$)/i.test(url.pathname);
-  },
+  matches: isShikimoriAnimeUrl,
   async fetch(requestedUrl, context) {
     const previewUrl = new URL(normalizeShikimoriAnimeUrl(requestedUrl.href));
     const page = await fetchHtml(previewUrl, TWITTERBOT_USER_AGENT, {}, context);
