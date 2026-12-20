@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { writeFile, unlink } from 'node:fs/promises';
 
-test('opens an actual reader item without using saved credentials or remote APIs', async ({ page }) => {
+test('opens an actual reader item without using saved credentials or remote APIs', async ({ page, baseURL }) => {
+  const origin = new URL('/', baseURL).origin;
   const remoteRequests: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.origin !== 'http://127.0.0.1:4300' || /^\/(api|bff)\//.test(url.pathname)) {
+    if (url.origin !== origin || /^\/(api|bff)\//.test(url.pathname)) {
       remoteRequests.push(url.href);
     }
   });

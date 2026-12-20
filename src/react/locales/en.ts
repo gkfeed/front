@@ -104,6 +104,7 @@ const en = {
     url: 'URL',
     titlePlaceholder: 'Product updates',
     validUrl: 'Enter a valid feed URL.',
+    validBoostyUrl: 'Enter a Boosty author page URL, such as https://boosty.to/2hidden.',
     validRutubeChannelUrl: 'Enter the URL of a public RuTube channel.',
     titleRequired: 'Enter a feed title.',
     typeRequired: 'Select a feed type.',

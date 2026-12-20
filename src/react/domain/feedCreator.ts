@@ -65,12 +65,23 @@ export function toFeedCreationInput(feed: FeedInput): FeedCreationInput {
   const type = feed.type.trim();
   if (!isFeedCreationType(type)) throw new Error('Unsupported feed type');
   if (type === 'rutube' && !isValidFeedUrl(url, type)) throw new Error('Invalid RuTube channel URL');
+  if (!type || type === 'boosty') {
+    const author = getBoostyAuthorName(url);
+    if (author) return { url, type: 'boosty', title: title || author };
+    if (type === 'boosty') throw new Error('Invalid Boosty author URL');
+  }
   const source = title ? { url, title } : { url };
   if (type === INSTAGRAM_BOTH) return { ...source, types: ['inst', 'stories'] };
   return type ? { ...source, type } : source;
 }
 
+function getBoostyAuthorName(value: string): string | null {
+  // Match the supplied path before URL parsing can remove dot segments or an explicit port.
+  return /^https?:\/\/(?:www\.)?boosty\.to\/([a-z0-9_-][a-z0-9_.-]*)\/?(?:[?#].*)?$/i.exec(value)?.[1] ?? null;
+}
+
 function isValidFeedUrl(value: string, type: string): boolean {
+  if (type === 'boosty') return getBoostyAuthorName(value) !== null;
   const url = parseUrl(value);
   if (!url || !VALID_URL_PROTOCOLS.has(url.protocol) || url.username || url.password) return false;
   if (type !== 'rutube') return true;
