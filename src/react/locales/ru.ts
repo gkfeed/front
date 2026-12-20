@@ -113,6 +113,7 @@ const ru = {
     titlePlaceholder: 'Обновления продукта',
     validUrl: 'Введите корректный URL ленты.',
     validBoostyUrl: 'Укажите ссылку на страницу автора Boosty, например https://boosty.to/2hidden.',
+    validRutubeChannelUrl: 'Введите ссылку на публичный канал RuTube.',
     titleRequired: 'Введите название ленты.',
     typeRequired: 'Выберите тип ленты.',
     saving: 'Сохранение источника...',

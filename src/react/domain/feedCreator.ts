@@ -1,6 +1,6 @@
 import type { FeedCreationInput, FeedInput } from '../types';
 import { FEED_TYPE_OPTIONS } from '../../../shared/feedTypes';
-import { parseUrl } from './feedItemUrls';
+import { hostnameOf, parseUrl } from './feedItemUrls';
 
 // These frontend types are absent from the production API creation catalog.
 const UNSUPPORTED_CREATION_TYPES = new Set([
@@ -40,6 +40,7 @@ export const FEED_CREATOR_FIELDS: readonly FeedCreatorFieldConfig[] = [
 ];
 
 const VALID_URL_PROTOCOLS = new Set(['http:', 'https:']);
+const RUTUBE_CHANNEL_PATH = /^(?:channel\/\d+(?:\/videos)?|video\/person\/\d+|u\/[\w-]+(?:\/videos)?)$/;
 
 function isFeedCreationType(type: string): boolean {
   return !type || type === INSTAGRAM_BOTH
@@ -50,18 +51,21 @@ export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boole
   const value = feed[field].trim();
   if (field === 'type') return isFeedCreationType(value);
   if (field === 'title') return true;
-  if (feed.type === 'boosty') return getBoostyAuthorName(value) !== null;
-  return isValidFeedUrl(value);
+  return isValidFeedUrl(value, feed.type.trim());
 }
 
 export function toFeedCreationInput(feed: FeedInput): FeedCreationInput {
   const url = feed.url.trim();
   const title = feed.title.trim();
-  const boostyAuthor = getBoostyAuthorName(url);
-  const type = feed.type.trim() || (boostyAuthor ? 'boosty' : '');
+  const type = feed.type.trim();
   if (!isFeedCreationType(type)) throw new Error('Unsupported feed type');
-  const resolvedTitle = title || (type === 'boosty' ? boostyAuthor : null);
-  const source = resolvedTitle ? { url, title: resolvedTitle } : { url };
+  if (type === 'rutube' && !isValidFeedUrl(url, type)) throw new Error('Invalid RuTube channel URL');
+  if (!type || type === 'boosty') {
+    const author = getBoostyAuthorName(url);
+    if (author) return { url, type: 'boosty', title: title || author };
+    if (type === 'boosty') throw new Error('Invalid Boosty author URL');
+  }
+  const source = title ? { url, title } : { url };
   if (type === INSTAGRAM_BOTH) return { ...source, types: ['inst', 'stories'] };
   return type ? { ...source, type } : source;
 }
@@ -71,7 +75,11 @@ function getBoostyAuthorName(value: string): string | null {
   return /^https?:\/\/(?:www\.)?boosty\.to\/([a-z0-9_-][a-z0-9_.-]*)\/?(?:[?#].*)?$/i.exec(value)?.[1] ?? null;
 }
 
-function isValidFeedUrl(value: string): boolean {
+function isValidFeedUrl(value: string, type: string): boolean {
+  if (type === 'boosty') return getBoostyAuthorName(value) !== null;
   const url = parseUrl(value);
-  return !!url && VALID_URL_PROTOCOLS.has(url.protocol) && !url.username && !url.password;
+  if (!url || !VALID_URL_PROTOCOLS.has(url.protocol) || url.username || url.password) return false;
+  if (type !== 'rutube') return true;
+  return hostnameOf(url) === 'rutube.ru' && !url.port
+    && RUTUBE_CHANNEL_PATH.test(url.pathname.replace(/^\/+|\/+$/g, ''));
 }

@@ -72,6 +72,24 @@ describe('FeedItemCard remote and feed previews', () => {
     );
   });
 
+  it('keeps Reddit discussions without showing the default logo from metadata or feed HTML', async () => {
+    const link = 'https://www.reddit.com/r/example/comments/abc123/post/';
+    const image = 'https://www.redditstatic.com/new-icon.png?v=2';
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
+      url: link, title: 'Text post', image, video: null, siteName: 'Reddit',
+      providerData: {
+        provider: 'reddit', status: 'active', author: 'alice', body: 'Post body',
+        comments: [{ author: 'bob', text: 'Comment', depth: 0 }],
+      },
+    }));
+
+    render(<FeedItemCard item={{ ...item, link, text: `<img src="${image}">` }} />);
+
+    expect(await screen.findByText('Post body')).toBeTruthy();
+    expect(screen.getByText('Comment')).toBeTruthy();
+    expect(document.querySelector('.reader-card__preview')).toBeNull();
+  });
+
   it('shows the Reddit post title beneath a generated preview', async () => {
     getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://www.reddit.com/r/neovim/comments/abc123/post/',

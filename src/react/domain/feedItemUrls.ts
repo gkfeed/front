@@ -19,6 +19,12 @@ export function hostnameOf(url: URL): string {
 
 export { isRedditVideoUrl, isVkHost, isVkImageHost } from '../../../shared/urlRules';
 
+export function isRedditPlaceholder(src: string): boolean {
+  const url = parseUrl(src);
+  return Boolean(url && hostnameOf(url) === 'redditstatic.com'
+    && /\/(?:new-icon|icon|reddit-logo|reddit-icon|favicon)(?:[-_]\d+x\d+)?\.(?:png|svg|ico)$/i.test(url.pathname));
+}
+
 export function isRedditUrl(url: URL | null): boolean {
   if (!url) return false;
   const hostname = hostnameOf(url);

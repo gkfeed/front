@@ -47,8 +47,37 @@ describe('feed creator domain', () => {
     'https://boosty.to:443/2hidden',
     'ftp://boosty.to/2hidden',
   ])('does not recognize %s as a Boosty author URL', (url) => {
+    expect(() => toFeedCreationInput({ ...EMPTY_FEED, type: 'boosty', url })).toThrow('Invalid Boosty author URL');
     expect(isFeedFieldValid({ ...EMPTY_FEED, type: 'boosty', url }, 'url')).toBe(false);
     expect(toFeedCreationInput({ ...EMPTY_FEED, url })).toEqual({ url });
+  });
+
+  it.each([
+    'https://rutube.ru/channel/639184/',
+    'https://rutube.ru/channel/639184/videos/?tab=all',
+    'https://rutube.ru/video/person/313878/?view=all',
+    'https://rutube.ru/u/Example_name-2/',
+    'http://www.rutube.ru/u/Example_name-2/videos?ref=share',
+  ])('accepts RuTube channel URL %s and preserves it in the request', (url) => {
+    const feed = { ...EMPTY_FEED, type: 'rutube', url };
+    expect(isFeedFieldValid(feed, 'url')).toBe(true);
+    expect(toFeedCreationInput(feed)).toEqual({ type: 'rutube', url });
+    expect(toFeedCreationInput({ ...feed, type: '' })).toEqual({ url });
+  });
+
+  it.each([
+    'https://rutube.ru/video/0123456789abcdef0123456789abcdef/',
+    'https://rutube.ru/channel/639184/playlists/',
+    'https://rutube.ru/channel/not-a-number/',
+    'https://rutube.ru/u/channel.name/',
+    'https://rutube.ru.example.com/channel/639184/',
+    'https://user@rutube.ru/channel/639184/',
+    'https://rutube.ru:8080/channel/639184/',
+    'ftp://rutube.ru/channel/639184/',
+  ])('rejects unsupported RuTube channel URL %s', (url) => {
+    const feed = { ...EMPTY_FEED, type: 'rutube', url };
+    expect(isFeedFieldValid(feed, 'url')).toBe(false);
+    expect(() => toFeedCreationInput(feed)).toThrow('Invalid RuTube channel URL');
   });
 
   it.each(['author.today', 'telegram', 'epic:freegames', 'liveball', 'soundcloud', 'steam:wishlist'])('excludes %s from creation and retains its saved-feed metadata', (type) => {

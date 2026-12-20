@@ -12,6 +12,7 @@ import { getVkVideoPreview } from './vkPreview';
 import {
   isDirectImage,
   isDirectVideo,
+  isRedditPlaceholder,
   isRedditVideoUrl,
   parseUrl,
 } from './feedItemUrls';
@@ -79,5 +80,6 @@ function getFeedItemPreviewFromUrl(
   const youtubePreview = provider === 'youtube' ? getYoutubePreview(url, item.title) : null;
   if (youtubePreview) return youtubePreview;
 
-  return getEmbeddedPreview(item.text, item.title, !disabledPlugins.has('vk'));
+  const embedded = getEmbeddedPreview(item.text, item.title, !disabledPlugins.has('vk'));
+  return provider === 'reddit' && embedded && isRedditPlaceholder(embedded.src) ? null : embedded;
 }

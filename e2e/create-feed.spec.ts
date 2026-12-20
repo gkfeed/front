@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
 import { mockSession } from './mockSession';
 
 const url = 'https://instagram.com/Example/?source=shared';
@@ -288,12 +289,8 @@ test('adds a Boosty author and opens a synced video post with empty text', async
     await route.fulfill({ json: { results: [{ created: true, item: feed }] } });
   });
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: saved.length ? [feed] : [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items: saved.length ? [item] : [], next_cursor: '', has_more: false, sync_cursor: 'sync',
-  } }));
-  await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
-    upserted: [], deleted_ids: [], next_cursor: 'sync', has_more: false,
-  } }));
+  await mockItemSnapshot(page, [item]);
+  await mockNoItemChanges(page);
   await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 502 }));
   await context.route(item.link, (route) => route.fulfill({ body: 'Boosty post' }));
 
@@ -317,4 +314,46 @@ test('adds a Boosty author and opens a synced video post with empty text', async
   await expect(post).toHaveAttribute('href', item.link);
   const [popup] = await Promise.all([page.waitForEvent('popup'), post.click()]);
   await expect(popup).toHaveURL(item.link);
+});
+
+test('validates and saves a RuTube channel, then displays its video in the Reader', async ({ page }) => {
+  const url = 'https://rutube.ru/u/example/videos/?ref=share';
+  const link = 'https://rutube.ru/video/0123456789abcdef0123456789abcdef/';
+  const feed = { id: 4, userid: 1, title: 'RuTube example', type: 'rutube', url };
+  const requests = await openCreator(page, async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ url, type: 'rutube' });
+    await route.fulfill({ json: { results: [{ created: true, item: feed }] } });
+  });
+
+  await page.getByRole('button', { name: 'Type Automatic' }).click();
+  await page.getByText('RuTube', { exact: true }).click();
+  const urlField = page.getByLabel('URL', { exact: true });
+  await urlField.fill(link);
+  await page.getByRole('button', { name: 'Add feed' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Enter the URL of a public RuTube channel.');
+  expect(requests).toEqual([]);
+
+  await urlField.fill(url);
+  await page.getByRole('button', { name: 'Add feed' }).click();
+  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  expect(requests).toEqual(['POST /api/v2/feeds']);
+
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
+  await page.goto('/');
+  const sourceCard = page.getByRole('link', { name: `Open feed ${feed.title}` });
+  await expect(sourceCard.getByRole('img', { name: 'RuTube feed type' })).toBeVisible();
+
+  await mockItemSnapshot(page, [{
+    id: 20, feed_id: feed.id, link, title: 'Example video',
+    text: 'Example video<br><br>Video description<br>Second line',
+  }]);
+  await mockNoItemChanges(page);
+  const image = 'https://example.com/rutube-cover.svg';
+  await mockOpenGraphPreview(page, { url: link, image });
+  await mockSolidImage(page, image, 640, 360, 'blue');
+  await page.goto('/reader?view=review');
+  const videoCard = page.locator('.reader-card');
+  await expect(videoCard.getByRole('heading', { name: 'Example video' })).toBeVisible();
+  await expect(videoCard.getByText('Video description Second line', { exact: true })).toBeVisible();
+  await expect(videoCard.getByRole('link', { name: 'Open Example video' })).toHaveAttribute('href', link);
 });

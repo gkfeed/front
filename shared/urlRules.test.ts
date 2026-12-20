@@ -30,6 +30,7 @@ describe('shared URL rules', () => {
   });
 
   it.each([
+    '/animes/z235-meitantei-conan',
     '/animes/59135',
     '/animes/59135?episode=6',
     '/animes/59135#news',

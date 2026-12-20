@@ -1,4 +1,4 @@
-import { getFeedItemDescription } from './feedItemDescription';
+import { getFeedItemDescription, getRutubeVideoDescription } from './feedItemDescription';
 import {
   getFeedItemProviderLoadingRules,
 } from './feedItemProviderPresentation';
@@ -88,6 +88,8 @@ function resolveMetadata({
   const hltvSnapshot = getHltvSnapshot(remotePreview.openGraphPreview?.providerData);
   const isEpicGiveaway = providerView.url?.origin === EPIC_STORE_ORIGIN
     && item.text.startsWith('Free from ');
+  const isRutubeVideo = providerView.hostname === 'rutube.ru'
+    && /^\/video\/[a-f0-9]{32}\/$/.test(providerView.url?.pathname ?? '');
   const showsFeedDescription = loading.description === 'vk'
     || isEpicGiveaway
     || (provider === 'generic' && providerView.hostname === 'soundcloud.com');
@@ -95,7 +97,7 @@ function resolveMetadata({
     ? getFeedItemDescription(item.text, item.title)
     : provider === 'rezka'
       ? remotePreview.openGraphPreview?.description || getFeedItemDescription(item.text, item.title)
-      : null;
+      : isRutubeVideo ? getRutubeVideoDescription(item.text) : null;
   // Prefer parsed match data over HLTV's generated screenshot, which can capture a 404 page.
   const hltvMatchTeams = isHltv && hltvSnapshot?.teams
     ? hltvSnapshot.teams
@@ -119,6 +121,7 @@ function resolveMetadata({
     liquipediaMatch: remotePreview.liquipediaMatch,
     description,
     isEpicGiveaway,
+    isRutubeVideo,
     isNsfw,
     shouldBlurNsfw,
     shouldHideNsfw,

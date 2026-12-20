@@ -27,6 +27,7 @@ export function FeedPluginCardSlots({ facts, previewPlaceholder, preview, supple
   const hideCopy = facts.provider !== 'vk'
     && facts.provider !== 'reddit'
     && facts.provider !== 'rezka'
+    && !facts.isRutubeVideo
     && (facts.imagePreview.type !== 'none' || facts.provider === 'instagram' || facts.provider === 'tiktok');
   return (
     <Fragment>
