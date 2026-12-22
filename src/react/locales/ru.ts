@@ -416,7 +416,7 @@ const ru = {
     fullTime: 'Матч завершён',
     postponed: 'Перенесён',
   },
-  rezka: { addToFeed: 'Добавить в фид', inFeed: 'Уже в фиде →', added: 'Добавлено в фид', adding: 'Добавление…', checking: 'Проверяем фиды…', feedError: 'Не удалось проверить или добавить фид.', retry: 'Повторить', refreshFeed: 'Найти добавленный фид' },
+  rezka: { addToFeed: 'Добавить в фид', inFeed: 'Уже в фиде →', adding: 'Добавление…', checking: 'Проверяем фиды…', feedError: 'Не удалось проверить или добавить фид.', retry: 'Повторить' },
   liquipedia: {
     match: '{{firstTeam}} {{firstScore}}:{{secondScore}} {{secondTeam}}',
     gameResults: 'Результаты матчей команды {{team}}',

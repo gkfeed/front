@@ -1,3 +1,5 @@
+import { readStored, writeStored } from './platform/storage';
+
 export const themes = [
   { value: 'light', label: 'Light', colorScheme: 'light', browserColor: '#f5f5f4' },
   { value: 'dark', label: 'Dark', colorScheme: 'dark', browserColor: '#211c1b' },
@@ -28,12 +30,8 @@ export function getInitialThemePreference(): ThemePreference {
   const documentPreference = document.documentElement.dataset.themePreference;
   if (isThemePreference(documentPreference)) return documentPreference;
 
-  try {
-    const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (isThemePreference(savedTheme)) return savedTheme;
-  } catch {
-    // Storage can be unavailable in private or restricted browser contexts.
-  }
+  const savedTheme = readStored(THEME_STORAGE_KEY);
+  if (isThemePreference(savedTheme)) return savedTheme;
 
   const documentTheme = document.documentElement.dataset.theme;
   return isTheme(documentTheme) ? documentTheme : 'system';
@@ -66,10 +64,5 @@ export function isSystemPreference(
 
 export function saveTheme(preference: ThemePreference) {
   applyThemePreference(preference);
-
-  try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, preference);
-  } catch {
-    // The selected theme still applies for this page when storage is unavailable.
-  }
+  writeStored(THEME_STORAGE_KEY, preference);
 }

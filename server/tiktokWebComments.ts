@@ -1,12 +1,11 @@
 import { isRecord } from '../shared/valueGuards.js';
-import { isTikTokAvatarUrl, type TikTokComment } from '../shared/tiktokContracts.js';
+import { isTikTokAvatarUrl, type TikTokComment, type TikTokCommentsPreview } from '../shared/tiktokContracts.js';
 import { normalizeExternalText } from '../shared/text.js';
 import type { RequestExecutionContext } from './application/requestExecutionContext.js';
 import { discardResponseBody, requestPublicHttp } from './publicHttp.js';
 import { readLimitedJson } from './preview/bodyAdapters.js';
 import { PreviewError } from './preview/errors.js';
 import { createTikTokWebContext, fetchTikTokWebPost, getTikTokPostId, readTikTokPostItem, TIKTOK_DIRECT_USER_AGENT } from './tiktokWebPost.js';
-import type { TikTokDetails } from './tiktokDetailsParser.js';
 
 export async function fetchTikTokWebComments(post: URL, context?: RequestExecutionContext): Promise<TikTokComment[] | null> {
   const id = getTikTokPostId(post);
@@ -39,7 +38,7 @@ export async function fetchTikTokWebComments(post: URL, context?: RequestExecuti
   });
 }
 
-export async function fetchTikTokWebDetails(post: URL, context?: RequestExecutionContext): Promise<TikTokDetails | null> {
+export async function fetchTikTokWebDetails(post: URL, context?: RequestExecutionContext): Promise<Omit<TikTokCommentsPreview, 'comments'> | null> {
   const preview = await fetchTikTokWebPost(post, createTikTokWebContext(context));
   const item = preview && readTikTokPostItem(preview.data, post);
   if (!item) return null;

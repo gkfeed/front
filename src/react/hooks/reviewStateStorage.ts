@@ -1,3 +1,4 @@
+import { readStoredJson, writeStored } from '../platform/storage';
 import { getObjectProperty } from '../unknownObject';
 import type { ReviewProgress } from './reviewSession';
 import type { ReaderItemOrder } from '../state/readerItemOrder';
@@ -16,20 +17,13 @@ type StoredReviewState = {
 const EMPTY_REVIEW_STATE: StoredReviewState = { restoredProgress: null, restoredItemOrder: null };
 
 export function readReviewState(storageKey: string | null): StoredReviewState {
-  const storage = getReviewStorage();
-  if (!storageKey || !storage) return EMPTY_REVIEW_STATE;
-
-  try {
-    const saved: unknown = JSON.parse(storage.getItem(storageKey) ?? 'null');
-    if (getObjectProperty(saved, 'version') !== 1) return EMPTY_REVIEW_STATE;
-    const order = getObjectProperty(saved, 'itemOrder');
-    return {
-      restoredItemOrder: order === 'asc' || order === 'desc' ? order : null,
-      restoredProgress: parseProgress(saved),
-    };
-  } catch {
-    return EMPTY_REVIEW_STATE;
-  }
+  const saved = storageKey ? readStoredJson(storageKey) : null;
+  if (getObjectProperty(saved, 'version') !== 1) return EMPTY_REVIEW_STATE;
+  const order = getObjectProperty(saved, 'itemOrder');
+  return {
+    restoredItemOrder: order === 'asc' || order === 'desc' ? order : null,
+    restoredProgress: parseProgress(saved),
+  };
 }
 
 function parseProgress(saved: unknown): ReviewProgress | null {
@@ -51,21 +45,15 @@ function parseProgress(saved: unknown): ReviewProgress | null {
 }
 
 export function writeReviewState(storageKey: string | null, state: ReviewProgress, itemOrder?: ReaderItemOrder): void {
-  const storage = getReviewStorage();
-  if (!storageKey || !storage) return;
-
-  try {
-    storage.setItem(storageKey, JSON.stringify({
-      version: 1,
-      itemOrder,
-      pendingIds: state.pendingIds,
-      revisitIds: state.revisitIds,
-      keptItemIds: [...state.keptItemIds],
-      ...(state.keptFeedIds ? { keptFeedIds: [...state.keptFeedIds] } : {}),
-    }));
-  } catch {
-    // Keep the current review session usable if storage is unavailable.
-  }
+  if (!storageKey) return;
+  writeStored(storageKey, JSON.stringify({
+    version: 1,
+    itemOrder,
+    pendingIds: state.pendingIds,
+    revisitIds: state.revisitIds,
+    keptItemIds: [...state.keptItemIds],
+    ...(state.keptFeedIds ? { keptFeedIds: [...state.keptFeedIds] } : {}),
+  }));
 }
 
 function parseIds(value: unknown): number[] | null {
@@ -75,14 +63,4 @@ function parseIds(value: unknown): number[] | null {
 
 function isSafeId(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value);
-}
-
-function getReviewStorage(): Storage | null {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }
