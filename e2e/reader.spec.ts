@@ -1029,6 +1029,48 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(fullscreenGap!).toBeLessThanOrEqual(24);
   });
 
+  test('overlays the headline on a landscape photo without blocking the preview', async ({ page }) => {
+    const link = 'https://example.com/car.jpg';
+    const title = 'BMW und Mini bringen Apple Music ohne Smartphone ins Auto';
+    await mockItemSnapshot(page, [{ id: 21, feed_id: 4, link, title, text: '' }]);
+    await mockSolidImage(page, link, 946, 643, '#eee');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reader');
+    const heading = page.getByRole('heading', { name: title });
+    await expect(heading).toBeVisible();
+
+    for (const fullscreen of [false, true]) {
+      if (fullscreen) {
+        await page.setViewportSize({ width: 1600, height: 900 });
+        await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
+        await expect(page.locator('.reader__item--fullscreen')).toBeVisible();
+      }
+      await expect.poll(() => heading.evaluate((element) => {
+        const image = document.querySelector('.reader-card__preview img')!.getBoundingClientRect();
+        const text = element.getBoundingClientRect();
+        const target = document.elementFromPoint(text.left + 5, text.bottom - 5);
+        return text.left > image.left && text.right < image.right
+          && text.top >= image.top && text.bottom < image.bottom
+          && text.bottom > image.top + image.height * 0.8
+          && Boolean(target?.closest('.reader-card__preview'));
+      })).toBe(true);
+    }
+  });
+
+  test('allows scrolling an oversized headline on a narrow screen', async ({ page }) => {
+    const link = 'https://example.com/banner.jpg';
+    const title = 'An unusually long headline '.repeat(12).trim();
+    await mockItemSnapshot(page, [{ id: 21, feed_id: 4, link, title, text: '' }]);
+    await mockSolidImage(page, link, 960, 400, '#eee');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reader');
+    const copy = page.locator('.reader-card__copy');
+    await expect(copy.locator('h2')).toHaveCSS('pointer-events', 'auto');
+    await copy.hover();
+    await page.mouse.wheel(0, 100);
+    await expect.poll(() => copy.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  });
+
   test('keeps regular image cards and review actions inside fullscreen', async ({ page }) => {
     await mockItemSnapshot(page, [{
       id: 21,
@@ -1093,10 +1135,10 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(bounds.imageRight).toBeLessThanOrEqual(bounds.previewRight);
     expect(Math.abs(bounds.imageWidth / bounds.imageHeight - 9 / 10)).toBeLessThan(0.01);
     expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.viewportHeight);
-    expect(bounds.copyLeft - bounds.previewRight).toBeGreaterThanOrEqual(0);
-    expect(bounds.copyLeft - bounds.previewRight).toBeLessThanOrEqual(24);
+    expect(bounds.copyLeft).toBeCloseTo(bounds.previewRight - bounds.previewWidth, 0);
+    expect(bounds.copyTop).toBeGreaterThanOrEqual(bounds.previewTop);
     expect(bounds.copyTop).toBeLessThan(bounds.previewBottom);
-    expect(bounds.copyBottom).toBeGreaterThan(bounds.previewTop);
+    expect(bounds.copyBottom).toBeCloseTo(bounds.previewBottom, 0);
   });
 
   test('uses more of the fullscreen stage for Rezka posters', async ({ page }) => {
