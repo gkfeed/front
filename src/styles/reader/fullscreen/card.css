@@ -1,8 +1,3 @@
-main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
-  font-size: clamp(1.65rem, 5vw, 2.55rem);
-  line-height: 1.08;
-}
-
 /* Media cards fill the space above the fixed footer. */
 @media (min-width: 641px) {
   .reader__item--fullscreen.reader__item--card-flow {
@@ -18,6 +13,10 @@ main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
     justify-self: center;
   }
 
+  .reader__item--fullscreen.reader__item--card-flow:has(> .reader-card--generic-image > .reader-card__copy) {
+    width: min(100%, clamp(1200px, 84vw, 2048px));
+  }
+
   .reader__item--fullscreen.reader__item--card-flow:has(> .reader-card > .reader-card__copy):not(
     :has(> .reader-card :is(.reader-card__preview, .reader-card__preview-placeholder))
   ) {
@@ -25,17 +24,12 @@ main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
   }
 
   /* Match summaries have no media to fill the flexible card row. */
-  .reader__item--fullscreen.reader__item--card-flow:has(> .reader-card--liveball) {
+  .reader__item--fullscreen.reader__item--card-flow:has(
+    > .reader-card--liveball,
+    > .reader-card > .reader-card__hltv-live-card
+  ) {
     height: fit-content;
     grid-template-rows: auto;
-  }
-
-  .reader__item--fullscreen .liveball-match__teams {
-    min-height: clamp(220px, 52cqw, 360px);
-  }
-
-  .reader__item--fullscreen .liveball-match__crest {
-    width: clamp(74px, 18cqw, 128px);
   }
 
   .reader__item--fullscreen.reader__item--card-flow > .reader-card {
@@ -49,15 +43,6 @@ main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
   > .reader-card:has(> .reader-card__copy):not(:has(> .reader-card__preview)) {
     height: fit-content;
     align-self: center;
-  }
-
-  .reader__item--fullscreen.reader__item--card-flow .reader-card__copy {
-    min-width: 0;
-    min-height: 0;
-  }
-
-  .reader__item--fullscreen.reader__item--card-flow .reader-card__description {
-    -webkit-line-clamp: 3;
   }
 }
 
@@ -78,27 +63,6 @@ main[data-reader-fullscreen="true"] .reader-card--reddit .reader-card__title {
   > .reader-card--reddit:has(> .reader-card__preview--image):has(.reddit-discussion) {
     --reddit-image-max-height: calc(var(--reader-fullscreen-content-height) - 120px);
     height: 100%;
-    grid-template-rows: minmax(0, max-content);
     align-content: center;
-
-    > .reader-card__preview--image {
-      display: block;
-      width: var(--reddit-image-width);
-      height: auto;
-      align-self: start;
-      justify-self: end;
-    }
-
-    > .reader-card__preview--image > img {
-      width: 100%;
-      height: auto;
-    }
-  }
-
-  main[data-reader-fullscreen="true"] .reader-card--reddit:has(
-    > .reader-card__preview--image
-  ):has(.reddit-discussion) .reader-card__title {
-    font-size: clamp(1.3rem, 2vw, 1.75rem);
-    line-height: 1.2;
   }
 }

@@ -27,6 +27,22 @@ afterEach(() => {
 });
 
 describe('SettingsPage', () => {
+  it('persists positive whole seconds and restores the last valid threshold on blur', () => {
+    stubLocalStorage();
+    renderSettings();
+    const threshold = () => screen.getByRole<HTMLInputElement>('spinbutton', { name: /viewing threshold/i });
+    expect(threshold().value).toBe('20');
+    fireEvent.change(threshold(), { target: { value: '37' } });
+    cleanup();
+    renderSettings();
+    expect(threshold().value).toBe('37');
+    for (const value of ['', '0', '-1', '1.5']) {
+      fireEvent.change(threshold(), { target: { value } });
+      fireEvent.blur(threshold());
+      expect(threshold().value).toBe('37');
+    }
+  });
+
   it('disables nested controls without losing values and restores them on re-enable', () => {
     const storage = stubLocalStorage();
     renderSettings();

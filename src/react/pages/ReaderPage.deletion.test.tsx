@@ -1,17 +1,36 @@
 // @vitest-environment jsdom
 
-import { READER_ITEMS as ITEMS, renderReader } from './ReaderPage.test.utils';
-
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteFeedItemsCache } from '../services/feedItemsCache';
-import { deleteFeedItemById, getFeedItems } from '../services/feeds';
+import { syncFeedItems, getFeedItemChanges } from '../services/feedItems';
+import { snapshot } from '../services/feedItems.test.utils';
+import { removeCachedFeedItem } from '../services/feedItemsCache';
+import { deleteFeedItemById } from '../services/feeds';
+import { stubLocalStorage } from '../testUtils';
+import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
 
-vi.mock('../services/feedItemsCache');
+vi.mock('../services/feeds');
+vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
+vi.mock('../services/feedItemsCache', () => ({
+  readFeedItemsCache: vi.fn(),
+  writeFeedItemsCache: vi.fn(async () => true),
+  removeCachedFeedItem: vi.fn(async () => true),
+  applyCachedFeedChanges: vi.fn(async () => true),
+  updateCachedFeedCursor: vi.fn(async () => true),
+  deleteFeedItemsCache: vi.fn(async () => true),
+}));
+vi.mock('../state/useAuth', () => {
+  const auth = { user: { id: 1, name: 'reader' } };
+  return { useAuth: () => auth };
+});
+
+beforeEach(stubLocalStorage);
+afterEach(resetReaderPageTest);
+
 describe('ReaderPage deletion', () => {
   it('advances immediately while deleting the item in the background', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     renderReader();
 
@@ -20,7 +39,7 @@ describe('ReaderPage deletion', () => {
 
     expect(await screen.findByText('Second story')).toBeTruthy();
     expect(deleteFeedItemById).toHaveBeenCalledWith(11, { id: 1, name: 'reader' });
-    await waitFor(() => expect(deleteFeedItemsCache).toHaveBeenCalledWith('reader'));
+    await waitFor(() => expect(removeCachedFeedItem).toHaveBeenCalledWith('reader', 11));
   });
 
   it('keeps deleted items out of Scroll view', async () => {
@@ -40,7 +59,7 @@ describe('ReaderPage deletion', () => {
         text: '',
       },
     ];
-    vi.mocked(getFeedItems).mockResolvedValueOnce(items).mockResolvedValueOnce([items[1]]);
+    vi.mocked(syncFeedItems).mockResolvedValueOnce(snapshot(items)).mockResolvedValueOnce(snapshot([items[1]]));
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     const review = renderReader();
 
@@ -56,7 +75,7 @@ describe('ReaderPage deletion', () => {
   });
 
   it('advances immediately, retries once, and shows a title-specific final error', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     vi.mocked(deleteFeedItemById).mockRejectedValue(new Error('offline'));
     renderReader();
 
@@ -71,7 +90,7 @@ describe('ReaderPage deletion', () => {
   });
 
   it('returns a final failed deletion as current without consuming the next card', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     vi.mocked(deleteFeedItemById).mockRejectedValue(new Error('offline'));
     renderReader();
 
@@ -96,7 +115,7 @@ describe('ReaderPage deletion', () => {
     const firstDeletion = new Promise<void>((resolve) => {
       resolveFirstDeletion = resolve;
     });
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     vi.mocked(deleteFeedItemById).mockImplementation(async (itemId) => {
       if (itemId === 11) await firstDeletion;
     });
@@ -115,9 +134,7 @@ describe('ReaderPage deletion', () => {
   });
 
   it('returns a server-side card after a feed resync clears its final error', async () => {
-    vi.mocked(getFeedItems)
-      .mockResolvedValueOnce(ITEMS)
-      .mockResolvedValueOnce(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValueOnce(snapshot(ITEMS));
     vi.mocked(deleteFeedItemById).mockRejectedValue(new Error('offline'));
     renderReader();
 
@@ -131,13 +148,13 @@ describe('ReaderPage deletion', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getFeedItemChanges).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('First story')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('keeps separate clickable notifications for multiple final errors', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     vi.mocked(deleteFeedItemById).mockRejectedValue(new Error('offline'));
     renderReader();
 

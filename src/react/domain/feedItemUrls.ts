@@ -19,6 +19,12 @@ export function hostnameOf(url: URL): string {
 
 export { isRedditVideoUrl, isVkHost, isVkImageHost } from '../../../shared/urlRules';
 
+export function isRedditPlaceholder(src: string): boolean {
+  const url = parseUrl(src);
+  return Boolean(url && hostnameOf(url) === 'redditstatic.com'
+    && /\/(?:new-icon|icon|reddit-logo|reddit-icon|favicon)(?:[-_]\d+x\d+)?\.(?:png|svg|ico)$/i.test(url.pathname));
+}
+
 export function isRedditUrl(url: URL | null): boolean {
   if (!url) return false;
   const hostname = hostnameOf(url);
@@ -59,4 +65,11 @@ export function getMatreshkaVideoId(url: URL): string | null {
 
 export function getSasflixPublicationId(url: URL): string | null {
   return getSasflixPublicationIdFromUrl(url);
+}
+
+export function isTelegramPost(link: string): boolean {
+  const url = parseUrl(link);
+  return !!url && (url.protocol === 'https:' || url.protocol === 'http:')
+    && url.hostname === 't.me' && !url.username && !url.password && !url.port
+    && /^\/[a-z0-9_]+\/\d+\/?$/i.test(url.pathname);
 }

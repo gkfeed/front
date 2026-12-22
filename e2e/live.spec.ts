@@ -63,6 +63,7 @@ test('shows Twitch and HLTV events from the signed-in feed history', async ({ pa
     body: '<!doctype html><title>Twitch chat</title>',
   }));
   await mockSession(page);
+  await page.clock.install();
 
   await page.goto('/live');
 
@@ -71,6 +72,21 @@ test('shows Twitch and HLTV events from the signed-in feed history', async ({ pa
   await expect(page.getByRole('heading', { name: 'Tournament final' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Alpha versus Bravo/ })).toBeVisible();
   await expect(page.getByText('Feed history checked: 2 items')).toBeVisible();
+
+  const thumbnail = page.getByRole('img', { name: 'some_channel: Tournament final' });
+  await expect(thumbnail).toBeInViewport();
+  await expect.poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  const initialThumbnailUrl = await thumbnail.evaluate((image: HTMLImageElement) => image.src);
+  expect(initialThumbnailUrl).toContain('?gkfeed-preview=');
+  await page.clock.fastForward(60_000);
+  await expect(thumbnail).toHaveAttribute('src', initialThumbnailUrl);
+  const refreshedThumbnail = page.waitForRequest((request) => (
+    request.resourceType() === 'image'
+    && request.url().includes('live_user_some_channel-1920x1080.jpg?gkfeed-preview=')
+    && request.url() !== initialThumbnailUrl
+  ));
+  await page.clock.fastForward(4 * 60_000);
+  await expect(thumbnail).toHaveAttribute('src', (await refreshedThumbnail).url());
 
   await page.getByRole('button', { name: 'Play some_channel on Twitch' }).click();
   await expect(page.getByRole('dialog', { name: 'some_channel Twitch player' })).toBeVisible();

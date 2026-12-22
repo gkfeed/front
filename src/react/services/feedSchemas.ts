@@ -1,13 +1,30 @@
-import type { Feed, FeedItem } from '../types';
+import type { Feed, FeedCreationResult, FeedItem } from '../types';
 import type { ItemChangesPage } from '../domain/itemSync';
 import { getObjectProperty } from '../unknownObject';
 import { normalizeExternalText } from '../../../shared/text';
-import { normalizeVkWallPostUrl } from '../../../shared/urlRules';
-import { normalizeShikimoriAnimeUrl } from '../domain/shikimoriPreview';
+import { normalizeShikimoriAnimeUrl, normalizeVkWallPostUrl } from '../../../shared/urlRules';
 
 export function parseFeeds(value: unknown): Feed[] {
   if (Array.isArray(value) && value.every(isFeed)) return value;
   throw new Error('Invalid API response');
+}
+
+export function parseFeedCreationResults(value: unknown): FeedCreationResult[] {
+  const results = getObjectProperty(value, 'results');
+  if (Array.isArray(results) && results.length > 0 && results.every(isFeedCreationResult)) {
+    return results;
+  }
+  throw new Error('Invalid API response');
+}
+
+function isFeedCreationResult(value: unknown): value is FeedCreationResult {
+  const item = getObjectProperty(value, 'item');
+  const userId = getObjectProperty(item, 'userid');
+  return typeof getObjectProperty(value, 'created') === 'boolean'
+    && isFeed(item)
+    && typeof userId === 'number'
+    && Number.isSafeInteger(userId)
+    && userId >= 0;
 }
 
 export type ItemsSyncPage = {

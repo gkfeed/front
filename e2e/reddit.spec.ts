@@ -146,7 +146,7 @@ for (const width of [390, 1280]) {
       await expect(page.locator('.reader__item')).toHaveClass(/reader__item--fullscreen/);
       const fullscreenTitleSize = await page.getByRole('heading', { name: title })
         .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-      expect(fullscreenTitleSize).toBeGreaterThan(regularTitleSize);
+      expect(fullscreenTitleSize).toBe(regularTitleSize);
       await expectFullscreenPostBelowMedia(page, video);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -1,37 +1,54 @@
+import { toFeedCreationInput } from '../../domain/feedCreator';
+import type { FeedInput, SessionUser } from '../../types';
 import type {
   FeedItemsCachePort,
-  FeedMetadataPort,
   FeedCommandPort,
   FeedItemsPort,
   FeedQueryPort,
 } from '../featurePorts';
-import { createFeedCommandUseCases } from './feedCommands';
 import { createFeedItemsLoader } from './feedItemsLoader';
-import { createFeedQueryUseCases } from './feedQueries';
 
 export type FeedUseCaseDependencies = {
   queryPort: FeedQueryPort;
   itemsPort: FeedItemsPort;
   commandPort: FeedCommandPort;
-  metadataPort: FeedMetadataPort;
   cachePort?: FeedItemsCachePort;
 };
 
-/** Composes feed queries, commands, and item loading into the feature contract. */
+class FeedNotFoundError extends Error {
+  constructor() {
+    super('Feed not found');
+    this.name = 'FeedNotFoundError';
+  }
+}
+
 export function createFeedUseCases({
   queryPort,
   itemsPort,
   commandPort,
-  metadataPort,
   cachePort,
 }: FeedUseCaseDependencies) {
   const feedItems = createFeedItemsLoader(itemsPort, cachePort);
 
   return {
-    ...createFeedQueryUseCases(queryPort),
-    ...createFeedCommandUseCases(commandPort, metadataPort, queryPort),
+    async loadFeeds(user: SessionUser | null, signal?: AbortSignal) {
+      return queryPort.getAllFeeds(user, signal);
+    },
+    async loadFeed(id: number | null, user: SessionUser | null, signal?: AbortSignal) {
+      if (id === null) throw new FeedNotFoundError();
+      const feed = await queryPort.getFeedById(id, user, signal);
+      if (!feed) throw new FeedNotFoundError();
+      return feed;
+    },
+    isFeedNotFoundError: (error: unknown) => error instanceof FeedNotFoundError,
+    saveFeed: (feed: FeedInput, user: SessionUser | null) =>
+      commandPort.createFeed(toFeedCreationInput(feed), user),
+    deleteFeed: commandPort.deleteFeedById,
+    async deleteFeedItem(id: number, user: SessionUser | null) {
+      await commandPort.deleteFeedItemById(id, user);
+      feedItems.remove(user, id);
+    },
     invalidateFeedItemsCache: feedItems.invalidate,
-    removeFeedItemFromCache: feedItems.remove,
     loadFeedItems: feedItems.load,
   };
 }

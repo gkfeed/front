@@ -3,7 +3,7 @@ import { isCachedFeedItem } from './cachedFeedItem';
 import { readerDiagnostic } from './readerDiagnostics';
 import type { FeedItem } from '../types';
 import type { CachedFeedItems } from '../domain/itemSync';
-import { normalizeVkWallPostUrl } from '../../../shared/urlRules';
+import { normalizeShikimoriAnimeUrl, normalizeVkWallPostUrl } from '../../../shared/urlRules';
 
 const DATABASE_NAME = 'gkfeed-cache';
 const DATABASE_VERSION = 3;
@@ -42,7 +42,7 @@ export async function readFeedItemsCache(
     if (upserts.length) merged.sort((a, b) => b.id - a.id);
     const cursor = changes?.cursor ?? record.cursor;
     return {
-      items: merged.map((item) => ({ ...item, link: normalizeVkWallPostUrl(item.link) })),
+      items: merged.map((item) => ({ ...item, link: normalizeVkWallPostUrl(normalizeShikimoriAnimeUrl(item.link)) })),
       ...(cursor ? { cursor } : {}),
     };
   } catch {
@@ -52,8 +52,8 @@ export async function readFeedItemsCache(
   }
 }
 
-export async function writeFeedItemsCache(username: string, snapshot: CachedFeedItems): Promise<void> {
-  await writeCacheTransaction(await openFeedItemsDatabase(), ALL_STORES, (transaction) => {
+export async function writeFeedItemsCache(username: string, snapshot: CachedFeedItems): Promise<boolean> {
+  return writeCacheTransaction(await openFeedItemsDatabase(), ALL_STORES, (transaction) => {
     if (import.meta.env.DEV) {
       const chars = snapshot.items.reduce((sum, item) => sum + item.text.length, 0);
       readerDiagnostic('cache-snapshot-write', 'unknown', `items=${snapshot.items.length}:chars=${chars}`);
@@ -67,8 +67,8 @@ export async function writeFeedItemsCache(username: string, snapshot: CachedFeed
   });
 }
 
-export async function deleteFeedItemsCache(username: string): Promise<void> {
-  await writeCacheTransaction(await openFeedItemsDatabase(), ALL_STORES, (transaction) => {
+export async function deleteFeedItemsCache(username: string): Promise<boolean> {
+  return writeCacheTransaction(await openFeedItemsDatabase(), ALL_STORES, (transaction) => {
     transaction.objectStore(STORE_NAME).delete(username);
     clearItemChanges(transaction, username);
   });
@@ -80,8 +80,8 @@ function clearItemChanges(transaction: IDBTransaction, username: string): void {
 }
 
 /** Record a local deletion without cloning the potentially very large snapshot. */
-export async function removeCachedFeedItem(username: string, id: number): Promise<void> {
-  await writeCacheTransaction(await openFeedItemsDatabase(), [DELETIONS_STORE_NAME, UPSERTS_STORE_NAME], (transaction) => {
+export async function removeCachedFeedItem(username: string, id: number): Promise<boolean> {
+  return writeCacheTransaction(await openFeedItemsDatabase(), [DELETIONS_STORE_NAME, UPSERTS_STORE_NAME], (transaction) => {
     readerDiagnostic('cache-item-delete', id);
     transaction.objectStore(UPSERTS_STORE_NAME).delete([username, id]);
     updateItemChanges(transaction, username, (record) => (
@@ -91,8 +91,8 @@ export async function removeCachedFeedItem(username: string, id: number): Promis
 }
 
 /** Advance an unchanged snapshot's cursor without cloning its items. */
-export async function updateCachedFeedCursor(username: string, cursor: string): Promise<void> {
-  await writeCacheTransaction(await openFeedItemsDatabase(), DELETIONS_STORE_NAME, (transaction) => {
+export async function updateCachedFeedCursor(username: string, cursor: string): Promise<boolean> {
+  return writeCacheTransaction(await openFeedItemsDatabase(), DELETIONS_STORE_NAME, (transaction) => {
     updateItemChanges(transaction, username, (record) => ({ ...record, cursor }));
   });
 }
@@ -100,8 +100,8 @@ export async function updateCachedFeedCursor(username: string, cursor: string): 
 /** Save changed items, removals and the next cursor in one transaction. */
 export async function applyCachedFeedChanges(
   username: string, upserted: FeedItem[], deletedIds: number[], cursor: string,
-): Promise<void> {
-  await writeCacheTransaction(await openFeedItemsDatabase(), [DELETIONS_STORE_NAME, UPSERTS_STORE_NAME], (transaction) => {
+): Promise<boolean> {
+  return writeCacheTransaction(await openFeedItemsDatabase(), [DELETIONS_STORE_NAME, UPSERTS_STORE_NAME], (transaction) => {
     if (import.meta.env.DEV) readerDiagnostic('cache-page-write', 'unknown', `upserts=${upserted.length}:deletes=${deletedIds.length}`);
     const items = transaction.objectStore(UPSERTS_STORE_NAME);
     updateItemChanges(transaction, username, (record) => {

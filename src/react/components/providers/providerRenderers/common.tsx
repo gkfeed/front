@@ -7,6 +7,7 @@ import type { LocalizedFeedItemPreview } from '../../previewLocalization';
 import { RezkaFeedAction } from '../../RezkaFeedAction';
 import { ArticleReaderLink } from '../../ArticleReader';
 import { FeedItemMedia } from '../../previews/FeedItemMedia';
+import { EpicGiveawayCopy } from './epicGames';
 import {
   getSpotifyDisplayTitle,
   getSpotifyReleaseDate,
@@ -26,6 +27,7 @@ export function FeedPluginCardSlots({ facts, previewPlaceholder, preview, supple
   const hideCopy = facts.provider !== 'vk'
     && facts.provider !== 'reddit'
     && facts.provider !== 'rezka'
+    && !facts.isRutubeVideo
     && (facts.imagePreview.type !== 'none' || facts.provider === 'instagram' || facts.provider === 'tiktok');
   return (
     <Fragment>
@@ -81,7 +83,13 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
   const { t } = useTranslation();
   const { item, description } = facts;
   const title = getCardTitle(facts, displayHostname);
-  const titleContent = facts.provider === 'generic' && facts.hostname === 'soundcloud.com'
+  if (facts.isEpicGiveaway) {
+    return <EpicGiveawayCopy url={item.link} title={title} description={description} />;
+  }
+
+  const linkTitle = facts.provider === 'generic'
+    && (facts.hostname === 'soundcloud.com' || facts.hostname === 'boosty.to');
+  const titleContent = linkTitle
     ? <a href={item.link} target="_blank" rel="noreferrer">{title}</a>
     : title;
 

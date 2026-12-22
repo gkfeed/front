@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
-import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './mockReader';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
 
 test('shows a LiveBall match preview', async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await mockItemSnapshot(page, [{ id: 20, feed_id: 4, link: 'https://liveball.sx/match/1635710', title: 'РБ Лейпциг vs Манчестер Сити - Лига Чемпионов · Общий этап, 4 тур', text: '' }], 'initial');
   await mockNoItemChanges(page);
+  await mockSolidImage(page, 'https://cdn.lbs.pw/football/teams/*.png', 64, 64, 'navy');
   await mockOpenGraphPreview(page, {
     url: 'https://liveball.sx/match/1635710',
     siteName: 'LiveBall',

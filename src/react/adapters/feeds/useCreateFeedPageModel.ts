@@ -1,120 +1,165 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {
+  FEED_CREATION_TYPE_OPTIONS,
   EMPTY_FEED,
-  getFeedCreatorFields,
+  FEED_CREATOR_FIELDS,
+  getFixedFeedUrl,
+  inferFeedTitleFromUrl,
+  instagramProfileTitle,
   isFeedFieldValid,
-  isValidFeedUrl,
-  type FeedTypeDetectionStatus,
 } from '../../domain/feedCreator';
+import {
+  getFeedSubscriptionPresetType,
+  type FeedSubscriptionPresetType,
+} from '../../domain/feedSubscriptionPresets';
+import { getFeedTypeSuggestion } from '../../services/feedTypeSuggestion';
+import { getOpenGraphPreview } from '../../services/openGraph';
 import { useAuth } from '../../state/useAuth';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 import type { FeedInput } from '../../types';
+import { getObjectProperty } from '../../unknownObject';
 
-export type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
-const DETECTION_DELAY_MS = 500;
+type FeedCreatorSaveStatus = 'idle' | 'saving' | 'success' | 'error';
 
-export function useCreateFeedPageModel() {
+export function useCreateFeedPageModel(
+  addedPresets: ReadonlySet<FeedSubscriptionPresetType>,
+  markPresetAdded: (type: FeedSubscriptionPresetType) => void,
+) {
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
-  const [feed, setFeed] = useState<FeedInput>(EMPTY_FEED);
+  const [draft, setDraft] = useState<FeedInput>(EMPTY_FEED);
+  const [suggestedType, setSuggestedType] = useState('');
+  const [suggestedTitle, setSuggestedTitle] = useState<string | null>(null);
+  const feed = { ...draft, type: draft.type || suggestedType, title: draft.title || suggestedTitle || '' };
+  const [hasChosenPreset, setHasChosenPreset] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saveStatus, setSaveStatus] = useState<FeedCreatorSaveStatus>('idle');
-  const [detectionStatus, setDetectionStatus] = useState<FeedTypeDetectionStatus>({ state: 'idle' });
+  const [saveErrorCode, setSaveErrorCode] = useState<string>();
   const generatedTitle = useRef<string | null>(null);
-  const manualTypeUrl = useRef<string | null>(null);
-  const latestUrl = useRef(feed.url.trim());
+  const appliedPreset = useRef<FeedInput | null>(null);
+  const submitting = useRef(false);
   const isSaving = saveStatus === 'saving';
-  const fields = getFeedCreatorFields('extended');
-  const isValid = fields.every((field) => isFeedFieldValid(feed, field.id));
+  const fixedUrl = getFixedFeedUrl(feed.type);
+  const formFeed = fixedUrl ? { ...feed, url: fixedUrl } : feed;
+  const fields = fixedUrl
+    ? FEED_CREATOR_FIELDS.map((field) => field.id === 'url' ? { ...field, readOnly: true } : field)
+    : FEED_CREATOR_FIELDS;
+  const isValid = fields.every((field) => isFeedFieldValid(formFeed, field.id));
+  const presetType = getFeedSubscriptionPresetType(feed);
+  const isAlreadyAdded = presetType !== null && addedPresets.has(presetType);
+
+  useEffect(() => {
+    if (draft.type || isSaving || !isFeedFieldValid(draft, 'url')) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const { type, confidence } = await getFeedTypeSuggestion(draft.url.trim(), draft.title, controller.signal);
+        if (!controller.signal.aborted && confidence >= 0.35 && !getFixedFeedUrl(type)
+          && FEED_CREATION_TYPE_OPTIONS.some((option) => option.value === type)) {
+          setSuggestedType(type);
+        }
+      } catch {
+        // The v2 API can still resolve an omitted type on submission.
+      }
+    }, 500);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [draft, isSaving]);
+
+  useEffect(() => {
+    if (getFixedFeedUrl(draft.type) || draft.title || suggestedTitle !== null || isSaving || !isFeedFieldValid(draft, 'url')) return;
+    const url = new URL(draft.url.trim());
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      const title = instagramProfileTitle(url)
+        ?? await getOpenGraphPreview(draft.url.trim(), controller.signal)
+          .then((preview) => preview.title?.trim())
+          .catch(() => null);
+      if (!controller.signal.aborted) setSuggestedTitle(title || inferFeedTitleFromUrl(url));
+    }, 500);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [draft, suggestedTitle, isSaving]);
+
+  function applyPreset(preset: FeedInput) {
+    setHasChosenPreset(true);
+    setSaveStatus('idle');
+    appliedPreset.current = preset;
+    generatedTitle.current = preset.title;
+    setSuggestedType('');
+    setSuggestedTitle(null);
+    setDraft(preset);
+  }
 
   function updateFeed(field: keyof FeedInput, value: string) {
-    if (field === 'title') generatedTitle.current = null;
-    if (field === 'type') manualTypeUrl.current = latestUrl.current;
+    setSaveStatus('idle');
+    const previousPreset = appliedPreset.current;
+    if (field === 'title') {
+      generatedTitle.current = null;
+      // An explicitly cleared title stays empty until the URL changes.
+      setSuggestedTitle('');
+    }
+    if (field === 'type' && getFixedFeedUrl(value)) setSuggestedTitle(null);
     if (field === 'url') {
-      latestUrl.current = value.trim();
-      manualTypeUrl.current = null;
+      setSuggestedTitle(null);
+      appliedPreset.current = null;
     }
     const clearGeneratedTitle = field === 'url'
       && generatedTitle.current !== null
       && feed.title === generatedTitle.current;
     if (clearGeneratedTitle) generatedTitle.current = null;
-    setFeed((current) => ({
+    setSuggestedType('');
+    setDraft((current) => ({
       ...current,
       [field]: value,
+      ...(field === 'url' && current.type === previousPreset?.type ? { type: EMPTY_FEED.type } : {}),
       ...(clearGeneratedTitle ? { title: '' } : {}),
     }));
-    setSaveStatus('idle');
-    if (field === 'url' || field === 'type') setDetectionStatus({ state: 'idle' });
   }
-
-  useEffect(() => {
-    const url = feed.url.trim();
-    if (!isValidFeedUrl(url)) return;
-    const controller = new AbortController();
-    const title = feed.title.trim();
-    const timeoutId = window.setTimeout(() => {
-      if (manualTypeUrl.current !== url) {
-        setDetectionStatus({ state: 'detecting' });
-        void feeds.suggestFeedType(url, title, controller.signal).then((suggestion) => {
-          if (controller.signal.aborted || latestUrl.current !== url || manualTypeUrl.current === url) return;
-          if (suggestion.confidence < 0.35) {
-            setDetectionStatus({ state: 'uncertain' });
-            return;
-          }
-          setFeed((current) => ({ ...current, type: suggestion.type }));
-          setDetectionStatus({ state: 'success', confidence: suggestion.confidence });
-        }).catch(() => {
-          if (!controller.signal.aborted && latestUrl.current === url && manualTypeUrl.current !== url) {
-            setDetectionStatus({ state: 'error' });
-          }
-        });
-      }
-
-      void feeds.suggestFeedTitle(url, controller.signal).then((suggestedTitle) => {
-        if (!suggestedTitle || controller.signal.aborted || latestUrl.current !== url) return;
-        setFeed((current) => {
-          if (current.title.trim() && current.title !== generatedTitle.current) return current;
-          generatedTitle.current = suggestedTitle;
-          return { ...current, title: suggestedTitle };
-        });
-      }).catch(() => undefined);
-    }, DETECTION_DELAY_MS);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      controller.abort();
-    };
-  // Title changes must not restart URL detection or metadata loading.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feed.url, feeds]);
 
   async function submitFeed() {
     setSubmitted(true);
-    if (!isValid || isSaving) return;
+    if (!isValid || isAlreadyAdded || submitting.current) return;
 
+    submitting.current = true;
+    setSaveErrorCode(undefined);
     setSaveStatus('saving');
     try {
-      await feeds.saveFeed(feed, 'extended', user);
-      setFeed(EMPTY_FEED);
+      await feeds.saveFeed(formFeed, user);
+      if (presetType) markPresetAdded(presetType);
+      setSuggestedType('');
+      setSuggestedTitle(null);
+      setDraft(EMPTY_FEED);
+      setHasChosenPreset(false);
+      appliedPreset.current = null;
       generatedTitle.current = null;
-      manualTypeUrl.current = null;
-      latestUrl.current = '';
       setSubmitted(false);
       setSaveStatus('success');
-    } catch {
+    } catch (error) {
+      const code = getObjectProperty(error, 'code');
+      setSaveErrorCode(typeof code === 'string' ? code : undefined);
       setSaveStatus('error');
+    } finally {
+      submitting.current = false;
     }
   }
 
   return {
-    feed,
+    feed: formFeed,
+    hasChosenPreset,
     fields,
     submitted,
     saveStatus,
-    detectionStatus,
+    saveErrorCode,
     isSaving,
-    isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(feed, field),
+    isAlreadyAdded,
+    isFeedFieldValid: (field: keyof FeedInput) => isFeedFieldValid(formFeed, field),
+    applyPreset,
     updateFeed,
     submitFeed,
   };

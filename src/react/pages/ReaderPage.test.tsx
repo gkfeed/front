@@ -1,20 +1,34 @@
 // @vitest-environment jsdom
 
-import { READER_ITEMS as ITEMS, renderReader } from './ReaderPage.test.utils';
-
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { syncFeedItems, getFeedItemChanges } from '../services/feedItems';
+import { snapshot, changes } from '../services/feedItems.test.utils';
 import { getReviewStateStorageKey } from '../hooks/reviewStateStorage';
-import { deleteFeedItemById, getFeedItems } from '../services/feeds';
+import { deleteFeedItemById } from '../services/feeds';
 import { createStatusError, stubLocalStorage } from '../testUtils';
+import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
+
+vi.mock('../services/feeds');
+vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
+vi.mock('../state/useAuth', () => {
+  const auth = { user: { id: 1, name: 'reader' } };
+  return { useAuth: () => auth };
+});
+
+beforeEach(stubLocalStorage);
+
+afterEach(() => {
+  resetReaderPageTest();
+});
 
 describe('ReaderPage', () => {
   it.each(['review', 'scroll'])('ignores the retained TikTok hide setting when its plugin is disabled in %s mode', async (view) => {
-    vi.mocked(getFeedItems).mockResolvedValue([
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       ...ITEMS,
       { id: 12, feedId: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'Disabled TikTok', text: '' },
-    ]);
+    ]));
     renderReader(`/reader?view=${view}`, 'show', undefined, 'desc', true, new Set(['tiktok']));
 
     expect(await screen.findByRole('heading', { name: 'Disabled TikTok' })).toBeTruthy();
@@ -23,20 +37,20 @@ describe('ReaderPage', () => {
   });
 
   it('shows the shared authentication message and keeps retry for 403', async () => {
-    vi.mocked(getFeedItems)
+    vi.mocked(syncFeedItems)
       .mockRejectedValueOnce(createStatusError('forbidden', 403))
-      .mockResolvedValueOnce(ITEMS);
+      .mockResolvedValueOnce(snapshot(ITEMS));
     renderReader();
 
     expect((await screen.findByRole('alert')).textContent).toContain('Your session has expired. Please sign in again.');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('First story')).toBeTruthy();
   });
 
   it('keeps an item locally and advances without deleting it', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -54,7 +68,7 @@ describe('ReaderPage', () => {
       ...ITEMS,
       { id: 9, feedId: 4, link: 'https://example.net/three', title: 'Third story', text: 'Third summary' },
     ];
-    vi.mocked(getFeedItems).mockResolvedValue(items);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(items));
     renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -76,13 +90,13 @@ describe('ReaderPage', () => {
   it('waits for synchronization before declaring a partial review complete', async () => {
     let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
     let finishLoad: ((items: typeof ITEMS) => void) | undefined;
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
       publishProgress = onProgress;
-      return new Promise((resolve) => { finishLoad = resolve; });
+      return new Promise((resolve) => { finishLoad = (items) => resolve(snapshot(items)); });
     });
     renderReader();
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     act(() => publishProgress?.([ITEMS[0]]));
     expect(await screen.findByText('First story')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
@@ -105,9 +119,9 @@ describe('ReaderPage', () => {
       title: 'New story',
       text: 'New summary',
     };
-    vi.mocked(getFeedItems)
-      .mockResolvedValueOnce(ITEMS)
-      .mockResolvedValueOnce([...ITEMS, newItem]);
+    vi.mocked(syncFeedItems)
+      .mockResolvedValueOnce(snapshot(ITEMS))
+      .mockResolvedValueOnce(snapshot([...ITEMS, newItem]));
     const firstRender = renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -116,7 +130,7 @@ describe('ReaderPage', () => {
 
     renderReader();
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Second story')).toBeTruthy();
     expect(screen.queryByText('First story')).toBeNull();
     expect(screen.getByText('2 remaining')).toBeTruthy();
@@ -146,15 +160,15 @@ describe('ReaderPage', () => {
     ];
     let publishProgress: ((items: typeof allItems) => boolean | void) | undefined;
     let finishLoad: ((items: typeof allItems) => void) | undefined;
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
       publishProgress = onProgress;
       return new Promise((resolve) => {
-        finishLoad = resolve;
+        finishLoad = (items) => resolve(snapshot(items));
       });
     });
     renderReader();
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     act(() => publishProgress?.(firstPage));
     expect(screen.queryByText('Story 110')).toBeNull();
     expect(storage.get(storageKey)).toContain('"pendingIds":[98,96]');
@@ -175,7 +189,7 @@ describe('ReaderPage', () => {
 
   it('resets kept items and persists the empty kept state', async () => {
     const storage = stubLocalStorage();
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -193,7 +207,7 @@ describe('ReaderPage', () => {
       revisitIds: [],
       keptItemIds: [],
     });
-    expect(getFeedItems).toHaveBeenCalledOnce();
+    expect(syncFeedItems).toHaveBeenCalledOnce();
   });
 
   it('keeps the current card when a refresh finds several new items', async () => {
@@ -214,9 +228,9 @@ describe('ReaderPage', () => {
         text: 'Newest summary',
       },
     ];
-    vi.mocked(getFeedItems)
-      .mockResolvedValueOnce(ITEMS)
-      .mockResolvedValueOnce([...ITEMS, ...newItems]);
+    vi.mocked(syncFeedItems)
+      .mockResolvedValueOnce(snapshot(ITEMS))
+      .mockResolvedValueOnce(snapshot([...ITEMS, ...newItems]));
     const firstRender = renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -224,7 +238,7 @@ describe('ReaderPage', () => {
 
     renderReader();
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('First story')).toBeTruthy();
     expect(screen.queryByText('New story')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
@@ -232,7 +246,7 @@ describe('ReaderPage', () => {
   });
 
   it('keeps the current item with a', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -250,15 +264,15 @@ describe('ReaderPage', () => {
     const nextPageItem = { ...ITEMS[1], id: 18, title: 'Older cursor item' };
     let publishProgress: ((items: typeof firstPage) => boolean | void) | undefined;
     let finishLoad: ((items: typeof firstPage) => void) | undefined;
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
       publishProgress = onProgress;
       return new Promise((resolve) => {
-        finishLoad = resolve;
+        finishLoad = (items) => resolve(snapshot(items));
       });
     });
     renderReader();
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     act(() => publishProgress?.(firstPage));
     expect(await screen.findByText('Current page item')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
@@ -277,7 +291,7 @@ describe('ReaderPage', () => {
   it('queues received cursor cards when a later page fails', async () => {
     let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
     let failLoad: ((error: Error) => void) | undefined;
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
       publishProgress = onProgress;
       return new Promise((_resolve, reject) => {
         failLoad = reject;
@@ -286,7 +300,7 @@ describe('ReaderPage', () => {
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     renderReader();
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     act(() => publishProgress?.([ITEMS[0]]));
     expect(await screen.findByText('First story')).toBeTruthy();
 
@@ -305,15 +319,15 @@ describe('ReaderPage', () => {
   it('keeps showing loading while an empty partial snapshot is still syncing', async () => {
     let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
     let finishLoad: ((items: typeof ITEMS) => void) | undefined;
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
       publishProgress = onProgress;
       return new Promise((resolve) => {
-        finishLoad = resolve;
+        finishLoad = (items) => resolve(snapshot(items));
       });
     });
     renderReader();
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     act(() => publishProgress?.([]));
 
     expect(screen.getByLabelText('Loading feed items')).toBeTruthy();
@@ -326,7 +340,7 @@ describe('ReaderPage', () => {
   it('keeps partial items visible and offers retry when a later cursor page fails', async () => {
     let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
     let failLoad: ((error: Error) => void) | undefined;
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
       publishProgress = onProgress;
       return new Promise((_resolve, reject) => {
         failLoad = reject;
@@ -334,7 +348,7 @@ describe('ReaderPage', () => {
     });
     renderReader('/reader?view=scroll');
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     act(() => publishProgress?.(ITEMS));
     expect(await screen.findByText('First story')).toBeTruthy();
 
@@ -346,7 +360,7 @@ describe('ReaderPage', () => {
   });
 
   it('deletes the current item with d', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     renderReader();
 
@@ -358,7 +372,7 @@ describe('ReaderPage', () => {
   });
 
   it('does not act on the old arrow shortcuts', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -371,10 +385,10 @@ describe('ReaderPage', () => {
   });
 
   it.each(['a', 'd'])('suspends the %s review shortcut while a theater dialog is open', async (key) => {
-    vi.mocked(getFeedItems).mockResolvedValue([
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       { id: 20, feedId: 4, link: 'https://twitch.tv/some_channel', title: 'Stream', text: '' },
       ITEMS[1],
-    ]);
+    ]));
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     renderReader();
 
@@ -394,7 +408,7 @@ describe('ReaderPage', () => {
   });
 
   it('switches to a continuous view of all feed items', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     renderReader('/reader?view=scroll');
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -404,7 +418,7 @@ describe('ReaderPage', () => {
   });
 
   it('shows review items in the selected order', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     renderReader('/reader', 'blur', undefined, 'asc');
 
     expect(await screen.findByText('Second story')).toBeTruthy();
@@ -417,15 +431,15 @@ describe('ReaderPage', () => {
     storage.set(getReviewStateStorageKey('reader'), JSON.stringify({
       version: 1, itemOrder: 'desc', pendingIds: [11, 10], revisitIds: [], keptItemIds: [],
     }));
-    let publishProgress!: NonNullable<Parameters<typeof getFeedItems>[3]>;
+    let publishProgress!: NonNullable<Parameters<typeof syncFeedItems>[2]>;
     let finish!: (items: typeof ITEMS) => void;
     let fail!: (error: Error) => void;
-    vi.mocked(getFeedItems).mockImplementation((_credentials, _limit, _signal, onProgress) => {
+    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
       publishProgress = onProgress!;
-      return new Promise((resolve, reject) => { finish = resolve; fail = reject; });
+      return new Promise((resolve, reject) => { finish = (items) => resolve(snapshot(items)); fail = reject; });
     });
     renderReader('/reader', 'show', undefined, 'asc');
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
     act(() => publishProgress(ITEMS));
     expect(screen.getByRole('status', { name: 'Loading feed items' })).toBeTruthy();
     expect(screen.queryByText('You’ve reviewed everything')).toBeNull();
@@ -440,7 +454,7 @@ describe('ReaderPage', () => {
   });
 
   it('removes NSFW items from Review and the remaining count in hide mode', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue([
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       {
         id: 9,
         feedId: 2,
@@ -449,7 +463,7 @@ describe('ReaderPage', () => {
         text: '',
       },
       ITEMS[1],
-    ]);
+    ]));
     renderReader('/reader', 'hide');
 
     expect(await screen.findByText('Second story')).toBeTruthy();
@@ -458,7 +472,7 @@ describe('ReaderPage', () => {
   });
 
   it('removes TikTok items from Review and the remaining count when hidden', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue([
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       {
         id: 20,
         feedId: 4,
@@ -467,7 +481,7 @@ describe('ReaderPage', () => {
         text: '',
       },
       ITEMS[1],
-    ]);
+    ]));
     renderReader('/reader', 'blur', undefined, 'desc', true);
 
     expect(await screen.findByText('Second story')).toBeTruthy();
@@ -476,13 +490,13 @@ describe('ReaderPage', () => {
   });
 
   it('offers focused mobile controls for short videos', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue([{
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([{
       id: 20,
       feedId: 4,
       link: 'https://www.tiktok.com/@creator/video/123',
       title: 'Short video',
       text: '',
-    }]);
+    }]));
     renderReader();
 
     expect(await screen.findByLabelText('Review controls')).toBeTruthy();
@@ -495,13 +509,14 @@ describe('ReaderPage', () => {
   });
 
   it('can reload after reaching the end of the queue', async () => {
-    vi.mocked(getFeedItems).mockResolvedValueOnce([]).mockResolvedValueOnce([ITEMS[0]]);
+    vi.mocked(syncFeedItems).mockResolvedValueOnce(snapshot([]));
+    vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes()).mockResolvedValueOnce(changes([ITEMS[0]]));
     renderReader();
 
     expect(await screen.findByText('You’re all caught up')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
 
-    await waitFor(() => expect(getFeedItems).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getFeedItemChanges).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('First story')).toBeTruthy();
   });
 
@@ -513,9 +528,8 @@ describe('ReaderPage', () => {
       title: 'New story',
       text: 'New summary',
     };
-    vi.mocked(getFeedItems)
-      .mockResolvedValueOnce(ITEMS)
-      .mockResolvedValueOnce([...ITEMS, newItem]);
+    vi.mocked(syncFeedItems).mockResolvedValueOnce(snapshot(ITEMS));
+    vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes()).mockResolvedValueOnce(changes([newItem]));
     renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -533,13 +547,13 @@ describe('ReaderPage', () => {
   });
 
   it('shows only the video name and channel copy for YouTube items', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue([{
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([{
       id: 20,
       feedId: 4,
       link: 'https://www.youtube.com/watch?v=abc123xyz',
       title: 'YT: Example Channel',
       text: 'Example video title',
-    }]);
+    }]));
     renderReader();
 
     expect(await screen.findByRole('heading', { name: 'Example video title' })).toBeTruthy();

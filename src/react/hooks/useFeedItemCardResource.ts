@@ -8,7 +8,7 @@ import { useNsfwPreferences } from '../state/nsfwPreferencesContext';
 import type { FeedItem } from '../types';
 import { usePluginPreferences } from '../state/pluginPreferencesContext';
 
-export function useFeedItemCardResource(item: FeedItem) {
+export function useFeedItemCardResource(item: FeedItem, eagerPreview = false) {
   const { nsfwMode } = useNsfwPreferences();
   const { disabledPlugins } = usePluginPreferences();
   const providerView = analyzeFeedItem(item, disabledPlugins);
@@ -21,6 +21,7 @@ export function useFeedItemCardResource(item: FeedItem) {
   });
   const remotePreview = useFeedItemRemotePreview(item.link, {
     enabled: Boolean(previewPolicy.remoteRequest),
+    eagerPreview,
     source: previewPolicy.remoteRequest?.source ?? 'none',
     livePreview: previewPolicy.remoteRequest?.livePreview ?? 'none',
     scopeKey: providerView.provider,

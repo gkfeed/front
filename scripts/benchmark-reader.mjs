@@ -48,7 +48,7 @@ const server = createServer(async (req, res) => {
     } else if (url.pathname === '/api/v2/items/changes') {
       data = { upserted: [], deleted_ids: [], next_cursor: 'benchmark', has_more: false };
     } else if (url.pathname === '/bff/recommendation-feed-scores') {
-      data = { classificationVersion: 1, viewedThresholdMs: 10000, feeds: [] };
+      data = { classificationVersion: 2, viewedThresholdMs: 20000, feeds: [] };
     } else if (url.pathname === '/bff/recommendation-events' && req.method === 'POST') {
       data = { accepted: 1 };
     } else if (url.pathname === '/bff/open-graph') {

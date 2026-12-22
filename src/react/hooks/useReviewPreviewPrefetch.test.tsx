@@ -126,12 +126,11 @@ describe('useReviewPreviewPrefetch', () => {
       .map((result) => result.value as HTMLElement)
       .filter((element) => element.tagName === 'VIDEO') as HTMLVideoElement[];
     await waitFor(() => expect(videos()).toHaveLength(2));
-    expect(videos().map((video) => video.src)).toEqual([items[1]!.link, items[2]!.link]);
+    expect(videos().map((video) => video.src)).toEqual([items[1]!.link, items[899]!.link]);
     rerender({ activeReviewIds: [1, 2, 900, ...ids.filter((id) => id > 2 && id !== 900)] });
-    await waitFor(() => expect(videos()).toHaveLength(3));
-    expect(videos()[0]!.src).toBe(items[1]!.link);
-    expect(videos()[1]!.hasAttribute('src')).toBe(false);
-    expect(videos()[2]!.src).toBe(items[899]!.link);
+    await new Promise((resolve) => window.setTimeout(resolve, 10));
+    expect(videos()).toHaveLength(2);
+    expect(videos()[1]!.src).toBe(items[899]!.link);
   });
 
   it('releases buffered stories when the Instagram plugin is disabled', async () => {
@@ -152,6 +151,54 @@ describe('useReviewPreviewPrefetch', () => {
     expect(video.hasAttribute('src')).toBe(false);
   });
 
+  it('allows only the current story to take its prefetch and leaves that video owned by the player', async () => {
+    const createElement = vi.spyOn(document, 'createElement');
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
+    const items = [1, 2, 3].map((id) => ({
+      ...createItem(id), title: 'inst: author', link: `https://upload.example.test/files/${id}`,
+    }));
+    const { result, rerender, unmount } = renderHook(({ ids, feedItems }) => useReviewPreviewPrefetch({
+      enabled: true, items: feedItems, activeReviewIds: ids,
+    }), {
+      initialProps: { ids: [1, 2, 3], feedItems: items },
+      wrapper: createWrapper(vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW)),
+    });
+
+    const videos = () => createElement.mock.results
+      .map(({ value }) => value as HTMLElement)
+      .filter((element) => element.tagName === 'VIDEO') as HTMLVideoElement[];
+    await waitFor(() => expect(videos()).toHaveLength(2));
+    const [next, later] = videos();
+    expect(result.current.takeStoryVideo?.(items[1]!.link)).toBeUndefined();
+
+    const changed = items.map((item) => item.id === 2 ? { ...item, title: 'inst: updated' } : item);
+    rerender({ ids: [2, 3], feedItems: changed });
+    expect(result.current.takeStoryVideo?.(items[1]!.link)).toBeUndefined();
+    expect(next?.hasAttribute('src')).toBe(false);
+
+    rerender({ ids: [3], feedItems: changed });
+    expect(result.current.takeStoryVideo?.(items[2]!.link)).toBe(later);
+    unmount();
+    expect(later?.src).toBe(items[2]!.link);
+  });
+
+  it('warms distant same-source cards and the priority alternative before a quick delete', async () => {
+    const load = vi.fn(() => new Promise<typeof EMPTY_REMOTE_PREVIEW>(() => undefined));
+    const items = Array.from({ length: 3000 }, (_, i) => createItem(i + 1));
+    for (const index of [1, 2500, 2999]) items[index]!.feedId = 1;
+    const ids = items.map(({ id }) => id).filter((id) => id !== 2);
+    const { result, rerender } = renderHook(({ activeReviewIds }) => useReviewPreviewPrefetch({
+      enabled: true, items, activeReviewIds,
+    }), { initialProps: { activeReviewIds: ids }, wrapper: createWrapper(load) });
+
+    expect(result.current.nextItems.slice(0, 4).map(({ id }) => id)).toEqual([2501, 3, 3000, 4]);
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(REVIEW_PREVIEW_PREFETCH_COUNT));
+    expect(load).toHaveBeenNthCalledWith(1, items[2500]!.link, 'open-graph', expect.any(AbortSignal), 1);
+    expect(load).toHaveBeenNthCalledWith(2, items[2]!.link, 'open-graph', expect.any(AbortSignal), 2);
+    rerender({ activeReviewIds: [2501, ...ids.filter((id) => id !== 1 && id !== 2501)] });
+    expect(result.current.nextItems[0]?.id).toBe(3000);
+  });
+
   it('prefetches only the next few remote previews in queue order', async () => {
     const loadRemotePreview = vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW);
     const items = Array.from({ length: 13 }, (_, index) => createItem(index + 1));
@@ -166,6 +213,18 @@ describe('useReviewPreviewPrefetch', () => {
     expect(loadRemotePreview.mock.calls.map(([url]) => url)).toEqual(
       items.slice(1, REVIEW_PREVIEW_PREFETCH_COUNT + 1).map((item) => item.link),
     );
+  });
+
+  it('keeps the first upcoming card when the visible card is missing from the snapshot', async () => {
+    const load = vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW);
+    const items = [createItem(2), createItem(3)];
+    const { result } = renderHook(() => useReviewPreviewPrefetch({
+      enabled: true, items, activeReviewIds: [1, 3, 2],
+    }), { wrapper: createWrapper(load) });
+
+    expect(result.current.nextItems).toEqual([items[1], items[0]]);
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(load.mock.calls.map(([url]) => url)).toEqual([items[1].link, items[0].link]);
   });
 
   it('does not prefetch while disabled', async () => {

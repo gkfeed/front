@@ -1,6 +1,7 @@
 import type { HltvMatchSnapshot, OpenGraphPreview } from '../../../shared/previewContracts';
 import { getHltvSnapshot } from '../../../shared/providerData/hltv';
 
+import { isRedditPlaceholder } from './feedItemUrls';
 import type { RemotePreview } from './feedItemCardContracts';
 import type { FeedItemProvider } from './feedItemPreviewTypes';
 
@@ -19,6 +20,8 @@ export function filterRemotePreviewForProvider(
     liquipediaMatch: provider === 'liquipedia' ? preview.liquipediaMatch : null,
     openGraphPreview: openGraph ? {
       ...openGraph,
+      image: provider === 'reddit' && openGraph.image && isRedditPlaceholder(openGraph.image)
+        ? null : openGraph.image,
       providerData: openGraph.providerData?.provider === provider ? openGraph.providerData : null,
       // Provider proxy endpoints are not ordinary Open Graph media.
       video: provider === 'generic' && openGraph.video?.startsWith('/bff/') ? null : openGraph.video,

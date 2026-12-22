@@ -1,13 +1,25 @@
 // @vitest-environment jsdom
 
-import { READER_ITEMS as ITEMS, renderReader } from './ReaderPage.test.utils';
-
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteFeedItemById, getFeedItems } from '../services/feeds';
+import { syncFeedItems } from '../services/feedItems';
+import { snapshot } from '../services/feedItems.test.utils';
+import { deleteFeedItemById } from '../services/feeds';
+import { stubLocalStorage } from '../testUtils';
+import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
 
+vi.mock('../services/feeds');
+vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
 vi.mock('../services/feedItemsCache');
+vi.mock('../state/useAuth', () => {
+  const auth = { user: { id: 1, name: 'reader' } };
+  return { useAuth: () => auth };
+});
+
+beforeEach(stubLocalStorage);
+afterEach(resetReaderPageTest);
+
 describe('ReaderPage fullscreen', () => {
   it.each([
     ['TikTok', {
@@ -26,7 +38,7 @@ describe('ReaderPage fullscreen', () => {
     }],
   ] as const)('automatically enters fullscreen for %s on mobile', async (_provider, item) => {
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
-    vi.mocked(getFeedItems).mockResolvedValue([item]);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([item]));
     const main = document.createElement('main');
     document.body.append(main);
     renderReader('/reader', 'blur', main);
@@ -41,13 +53,13 @@ describe('ReaderPage fullscreen', () => {
   it('updates automatic fullscreen when the viewport crosses the mobile breakpoint', async () => {
     let viewportWidth = 1024;
     vi.spyOn(window, 'innerWidth', 'get').mockImplementation(() => viewportWidth);
-    vi.mocked(getFeedItems).mockResolvedValue([{
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([{
       id: 20,
       feedId: 4,
       link: 'https://www.tiktok.com/@creator/video/123',
       title: 'Short video',
       text: '',
-    }]);
+    }]));
     const main = document.createElement('main');
     document.body.append(main);
     renderReader('/reader', 'blur', main);
@@ -76,7 +88,7 @@ describe('ReaderPage fullscreen', () => {
   });
 
   it('toggles fullscreen with the f keyboard shortcut', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     const main = document.createElement('main');
     document.body.append(main);
     renderReader('/reader', 'blur', main);
@@ -100,7 +112,7 @@ describe('ReaderPage fullscreen', () => {
     ['deleting', /delete/i, () => vi.mocked(deleteFeedItemById).mockResolvedValue()],
   ] as const)('keeps fullscreen active when %s the current item', async (_action, buttonName, setup) => {
     setup?.();
-    vi.mocked(getFeedItems).mockResolvedValue(ITEMS);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     const main = document.createElement('main');
     document.body.append(main);
     renderReader('/reader', 'blur', main);
@@ -116,7 +128,7 @@ describe('ReaderPage fullscreen', () => {
   });
 
   it('keeps review actions in the stable controls row after viewport changes', async () => {
-    vi.mocked(getFeedItems).mockResolvedValue([ITEMS[0]]);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([ITEMS[0]]));
     renderReader();
     expect(await screen.findByRole('button', { name: /keep/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /delete/i })).toBeTruthy();
@@ -130,7 +142,7 @@ describe('ReaderPage fullscreen', () => {
   it('keeps the controls row unchanged when the fullscreen main scrolls', async () => {
     const main = document.createElement('main');
     document.body.append(main);
-    vi.mocked(getFeedItems).mockResolvedValue([ITEMS[0]]);
+    vi.mocked(syncFeedItems).mockResolvedValue(snapshot([ITEMS[0]]));
     renderReader('/reader', 'blur', main);
 
     expect(await screen.findByRole('button', { name: /keep/i })).toBeTruthy();

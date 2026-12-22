@@ -4,9 +4,10 @@ import { findOpenGraphProviderAdapter, openGraphProviderAdapters } from './openG
 
 describe('Open Graph provider adapters', () => {
   it('keeps provider behaviors behind one adapter seam', () => {
-    expect(openGraphProviderAdapters).toHaveLength(11);
+    expect(openGraphProviderAdapters).toHaveLength(12);
 
     for (const value of [
+      'https://store.epicgames.com/en-US/p/strange-antiquities-e37660',
       'https://www.hltv.org/matches/123/team-a-vs-team-b',
       'https://onefootball.com/en/match/2700208',
       'https://liveball.sx/match/1635710',
@@ -15,6 +16,7 @@ describe('Open Graph provider adapters', () => {
       'https://matreshka.tv/video/channel/',
       'https://sasflix.ru/topic/630ffde7-febb-4f95-a490-6208d8770dea',
       'https://shikimori.one/animes/63347-world-is-dancing',
+      'https://shikimori.io/animes/z235-meitantei-conan',
       'https://vk.ru/wall-1_2',
       'https://www.youtube.com/watch?v=abc123xyz',
       'https://www.reddit.com/r/omarchy/comments/1wrjlkh/introducing_omaphoto_photo_editor/',

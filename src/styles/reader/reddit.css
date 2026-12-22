@@ -21,8 +21,6 @@
 
 .reader-card--reddit .reader-card__title {
   max-width: none;
-  font-size: clamp(1.08rem, 3.5vw, 1.35rem);
-  line-height: 1.25;
 }
 
 .reddit-post .reader-card__title {
@@ -227,13 +225,19 @@
   .reader-card.reader-card--reddit:has(> .reader-card__preview--image):has(.reddit-discussion) {
     --reddit-image-max-height: 72dvh;
     grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 400px);
-    grid-template-rows: minmax(0, max-content);
     align-items: start;
+  }
+
+  .reader-card--reddit:has(> .reader-card__preview--image):has(.reddit-discussion) .reader-card__title {
+    font-size: clamp(1.3rem, 2vw, 1.75rem);
+    line-height: 1.2;
   }
 
   .reader-card--reddit:has(.reddit-discussion) > .reader-card__preview--image {
     --reddit-image-width: min(100%, calc(var(--reddit-image-max-height) * var(--reader-media-aspect-ratio, 2)));
+    display: block;
     width: var(--reddit-image-width);
+    height: auto;
     justify-self: end;
     border: 0;
     background: transparent;

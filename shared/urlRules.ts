@@ -95,10 +95,17 @@ export function normalizeVkWallPostUrl(source: string): string {
   return url.href;
 }
 
+const SHIKIMORI_ANIME_PATH = /^\/animes\/[a-z]?\d+(?:[-/?#]|$)/i;
+
+export function isShikimoriAnimeUrl(url: URL): boolean {
+  return ['shikimori.io', 'shikimori.one'].includes(normalizeHostname(url.hostname))
+    && SHIKIMORI_ANIME_PATH.test(url.pathname);
+}
+
 export function normalizeShikimoriAnimeUrl(source: string): string {
   let url: URL;
   try {
-    url = new URL(source, /^\/animes\/\d+(?:[-/?#]|$)/i.test(source)
+    url = new URL(source, SHIKIMORI_ANIME_PATH.test(source)
       ? 'https://shikimori.io'
       : undefined);
   } catch {
@@ -107,8 +114,7 @@ export function normalizeShikimoriAnimeUrl(source: string): string {
 
   if (
     !HTTP_PROTOCOLS.has(url.protocol)
-    || !['shikimori.io', 'shikimori.one'].includes(normalizeHostname(url.hostname))
-    || !/^\/animes\/\d+(?:[-/]|$)/i.test(url.pathname)
+    || !isShikimoriAnimeUrl(url)
     || url.username
     || url.password
     || url.port

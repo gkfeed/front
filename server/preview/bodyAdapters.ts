@@ -78,7 +78,7 @@ export async function readLimitedJson(
   }
 }
 
-const MAX_RESPONSE_BYTES = 1_000_000;
+export const MAX_RESPONSE_BYTES = 1_000_000;
 export const MAX_METADATA_RESPONSE_BYTES = 256_000;
 export const MAX_IMAGE_RESPONSE_BYTES = 10_000_000;
 

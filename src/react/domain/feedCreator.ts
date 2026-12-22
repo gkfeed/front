@@ -1,24 +1,29 @@
-import type { FeedInput } from '../types';
-import { normalizeHostname } from '../../../shared/urlRules';
-import { parseYoutubeChannelUrl, permanentYoutubeChannelUrl } from '../../../shared/youtubeChannel';
+import type { FeedCreationInput, FeedInput } from '../types';
+import { FEED_TYPE_OPTIONS, GOG_FREE_FEED } from '../../../shared/feedTypes';
+import { hostnameOf, parseUrl } from './feedItemUrls';
 
-export type FeedCreatorMode = 'lazy' | 'extended';
+// These frontend types are absent from the production API creation catalog.
+const UNSUPPORTED_CREATION_TYPES = new Set([
+  'author.today', 'telegram', 'epic:freegames', 'liveball', 'soundcloud', 'steam:wishlist',
+]);
 
-export type FeedTypeDetectionStatus =
-  | { state: 'idle' | 'detecting' | 'error' | 'uncertain' }
-  | { state: 'success'; confidence: number };
+export const INSTAGRAM_BOTH = 'inst+stories';
+export const FEED_CREATION_TYPE_OPTIONS = FEED_TYPE_OPTIONS.filter(({ value }) => (
+  !UNSUPPORTED_CREATION_TYPES.has(value)
+));
 
 export type FeedCreatorFieldConfig = {
   id: keyof FeedInput;
   labelKey: string;
   type: 'select' | 'text' | 'url';
+  readOnly?: boolean;
   placeholderKey?: string;
   errorKey: string;
 };
 
 export const EMPTY_FEED: FeedInput = {
   title: '',
-  type: 'web',
+  type: '',
   url: '',
 };
 
@@ -29,148 +34,84 @@ const URL_FIELD: FeedCreatorFieldConfig = {
   errorKey: 'creator.validUrl',
 };
 
-export const FEED_CREATOR_FIELDS: Readonly<Record<FeedCreatorMode, readonly FeedCreatorFieldConfig[]>> = {
-  lazy: [URL_FIELD],
-  extended: [
-    URL_FIELD,
-    { id: 'title', labelKey: 'creator.title', type: 'text', placeholderKey: 'creator.titlePlaceholder', errorKey: 'creator.titleRequired' },
-    { id: 'type', labelKey: 'creator.type', type: 'select', errorKey: 'creator.typeRequired' },
-  ],
-};
+export const FEED_CREATOR_FIELDS: readonly FeedCreatorFieldConfig[] = [
+  URL_FIELD,
+  { id: 'title', labelKey: 'creator.title', type: 'text', placeholderKey: 'creator.titlePlaceholder', errorKey: 'creator.titleRequired' },
+  { id: 'type', labelKey: 'creator.type', type: 'select', errorKey: 'creator.typeRequired' },
+];
 
 const VALID_URL_PROTOCOLS = new Set(['http:', 'https:']);
-const INSTAGRAM_RESERVED_PATHS = new Set([
-  'accounts',
-  'direct',
-  'explore',
-  'p',
-  'reel',
-  'reels',
-  'stories',
-  'tv',
-]);
-const INSTAGRAM_USERNAME = /^[a-z0-9._]{1,30}$/i;
+const RUTUBE_CHANNEL_PATH = /^(?:channel\/\d+(?:\/videos)?|video\/person\/\d+|u\/[\w-]+(?:\/videos)?)$/;
 
-export function getFeedCreatorFields(mode: FeedCreatorMode): readonly FeedCreatorFieldConfig[] {
-  return FEED_CREATOR_FIELDS[mode];
+export function getFixedFeedUrl(type: string): string | undefined {
+  return type.trim() === GOG_FREE_FEED.type ? GOG_FREE_FEED.url : undefined;
+}
+
+function isFeedCreationType(type: string): boolean {
+  return !type || type === INSTAGRAM_BOTH
+    || FEED_CREATION_TYPE_OPTIONS.some(({ value }) => value === type);
 }
 
 export function isFeedFieldValid(feed: FeedInput, field: keyof FeedInput): boolean {
   const value = feed[field].trim();
-  if (!value) return false;
-
-  if (field !== 'url') return true;
-  if (feed.type === 'soundcloud') return getSoundCloudProfileName(value) !== null;
-  return isValidFeedUrl(value);
+  if (field === 'type') return isFeedCreationType(value);
+  if (field === 'title') return true;
+  return isValidFeedUrl(value, feed.type.trim());
 }
 
-export function trimFeed(feed: FeedInput): FeedInput {
-  return {
-    title: feed.title.trim(),
-    type: feed.type.trim(),
-    url: feed.url.trim(),
-  };
-}
-
-export function normalizeLazyFeedUrl(value: string): string {
-  const trimmed = value.trim();
-  const channel = parseYoutubeChannelUrl(trimmed);
-  return channel?.channelId ? permanentYoutubeChannelUrl(channel.channelId, channel.tab) : trimmed;
-}
-
-export function inferFeedSourceFromLazyUrl(value: string): Pick<FeedInput, 'type' | 'url'> | null {
-  const url = normalizeLazyFeedUrl(value);
-
-  if (parseYoutubeChannelUrl(url)?.channelId) return { type: 'yt', url };
-  if (getSoundCloudProfileName(url)) return { type: 'soundcloud', url };
-  try {
-    const parsed = new URL(url);
-    if (VALID_URL_PROTOCOLS.has(parsed.protocol) && parsed.hostname.toLowerCase() === 't.me'
-      && !parsed.username && !parsed.password && !parsed.port
-      && /^\/[a-z0-9_]{5,32}\/?$/i.test(parsed.pathname)) {
-      return { type: 'telegram', url };
-    }
-    if (VALID_URL_PROTOCOLS.has(parsed.protocol)
-      && normalizeHostname(parsed.hostname) === 'liveball.sx'
-      && !parsed.username && !parsed.password && !parsed.port
-      && parsed.pathname === '/') {
-      return { type: 'liveball', url: 'https://liveball.sx/' };
-    }
-  } catch {
-    return null;
+export function toFeedCreationInput(feed: FeedInput): FeedCreationInput {
+  const url = getFixedFeedUrl(feed.type) ?? feed.url.trim();
+  const title = feed.title.trim();
+  const type = feed.type.trim();
+  if (!isFeedCreationType(type)) throw new Error('Unsupported feed type');
+  if (type === 'rutube' && !isValidFeedUrl(url, type)) throw new Error('Invalid RuTube channel URL');
+  if (!type || type === 'boosty') {
+    const author = getBoostyAuthorName(url);
+    if (author) return { url, type: 'boosty', title: title || author };
+    if (type === 'boosty') throw new Error('Invalid Boosty author URL');
   }
-  return null;
+  const source = title ? { url, title } : { url };
+  if (type === INSTAGRAM_BOTH) return { ...source, types: ['inst', 'stories'] };
+  return type ? { ...source, type } : source;
 }
 
-export function inferFeedTitleFromUrl(value: string): string | null {
-  const profileName = inferInstagramFeedTitleFromUrl(value) ?? getSoundCloudProfileName(value);
-  if (profileName) return profileName;
+function getBoostyAuthorName(value: string): string | null {
+  // Match the supplied path before URL parsing can remove dot segments or an explicit port.
+  return /^https?:\/\/(?:www\.)?boosty\.to\/([a-z0-9_-][a-z0-9_.-]*)\/?(?:[?#].*)?$/i.exec(value)?.[1] ?? null;
+}
 
-  try {
-    const url = new URL(value);
-    const lastPathSegment = url.pathname.split('/').filter(Boolean).at(-1);
-    const rawTitle = lastPathSegment
-      ? decodeURIComponent(lastPathSegment).replace(/^@/, '').replace(/\.[a-z0-9]{2,5}$/i, '')
-      : normalizeHostname(url.hostname).split('.')[0];
-    const title = rawTitle.replace(/[-_]+/g, ' ').trim();
-    return title ? title.charAt(0).toUpperCase() + title.slice(1) : null;
-  } catch {
-    return null;
+function isValidFeedUrl(value: string, type: string): boolean {
+  if (type === 'boosty') return getBoostyAuthorName(value) !== null;
+  const url = parseUrl(value);
+  if (!url || !VALID_URL_PROTOCOLS.has(url.protocol) || url.username || url.password) return false;
+  if (type !== 'rutube') return true;
+  return hostnameOf(url) === 'rutube.ru' && !url.port
+    && RUTUBE_CHANNEL_PATH.test(url.pathname.replace(/^\/+|\/+$/g, ''));
+}
+
+const INSTAGRAM_RESERVED_PATHS = new Set([
+  'accounts', 'direct', 'explore', 'p', 'reel', 'reels', 'stories', 'tv',
+]);
+
+export function instagramProfileTitle(url: URL): string | null {
+  if (hostnameOf(url) !== 'instagram.com' || url.port) return null;
+  const username = /^\/([a-z0-9._]{1,30})\/?$/i.exec(url.pathname)?.[1];
+  return username && !INSTAGRAM_RESERVED_PATHS.has(username.toLowerCase()) ? username : null;
+}
+
+export function inferFeedTitleFromUrl(url: URL): string {
+  if (hostnameOf(url) === 'soundcloud.com') {
+    const profile = /^\/([\w-]+)(?:\/tracks)?\/?$/.exec(url.pathname)?.[1];
+    if (profile) return profile;
   }
-}
-
-export function getSoundCloudProfileName(value: string): string | null {
+  const segment = url.pathname.split('/').filter(Boolean).at(-1);
   try {
-    const url = new URL(value);
-    if (!VALID_URL_PROTOCOLS.has(url.protocol)
-      || normalizeHostname(url.hostname) !== 'soundcloud.com'
-      || url.username
-      || url.password
-      || url.port) return null;
-
-    return url.pathname.match(/^\/([\w-]+)(?:\/tracks)?\/?$/)?.[1] ?? null;
+    const raw = segment
+      ? decodeURIComponent(segment).replace(/^@/, '').replace(/\.[a-z0-9]{2,5}$/i, '')
+      : hostnameOf(url).split('.')[0];
+    const title = raw.replace(/[-_]+/g, ' ').trim();
+    return title.charAt(0).toUpperCase() + title.slice(1);
   } catch {
-    return null;
-  }
-}
-
-export function inferInstagramFeedTitleFromUrl(value: string): string | null {
-  try {
-    const url = new URL(value);
-    if (!VALID_URL_PROTOCOLS.has(url.protocol)
-      || normalizeHostname(url.hostname) !== 'instagram.com'
-      || url.username
-      || url.password
-      || url.port) return null;
-
-    const pathSegments = url.pathname.split('/').filter(Boolean);
-    if (pathSegments.length !== 1) return null;
-
-    const username = decodeURIComponent(pathSegments[0]);
-    return INSTAGRAM_USERNAME.test(username)
-      && !INSTAGRAM_RESERVED_PATHS.has(username.toLowerCase())
-      ? username
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export function normalizeInstagramFeedUrl(value: string): string {
-  const username = inferInstagramFeedTitleFromUrl(value);
-  if (!username) return value;
-
-  const url = new URL(value);
-  url.pathname = `/${username}`;
-  url.search = '';
-  url.hash = '';
-  return url.href;
-}
-
-export function isValidFeedUrl(value: string): boolean {
-  try {
-    return VALID_URL_PROTOCOLS.has(new URL(value).protocol);
-  } catch {
-    return false;
+    return '';
   }
 }

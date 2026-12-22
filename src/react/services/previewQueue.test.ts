@@ -157,26 +157,29 @@ describe('loadQueuedPreview', () => {
     await expect(Promise.all([far, visible, near])).resolves.toEqual(['far', 'far', 'near']);
   });
 
-  it('lets the visible request enter the BFF while prefetches occupy the queue', async () => {
+  it('warms both immediate choices and returns a BFF slot to an unexpected visible card', async () => {
     const gate = createBffRequestGate();
     const started: string[] = [];
-    const releases: Array<() => void> = [];
+    const releases = new Map<string, () => void>();
     const load = (name: string) => (signal: AbortSignal) => gate.run(
       'same-client', { signal, deadline: Infinity, remainingMs: () => Infinity },
-      () => new Promise<string>((resolve) => {
+      () => new Promise<string>((resolve, reject) => {
         started.push(name);
-        releases.push(() => resolve(name));
+        releases.set(name, () => resolve(name));
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
       }),
     );
-    const prefetches = [1, 2, 3].map((index) => (
-      loadQueuedPreview(`gate-${index}`, load(`prefetch-${index}`), undefined, index).catch(() => undefined)
-    ));
-    await vi.waitFor(() => expect(started).toEqual(['prefetch-1']));
-    const visible = loadQueuedPreview('gate-visible', load('visible')).catch(() => undefined);
-    expect(started).toEqual(['prefetch-1', 'visible']);
-    clearPreviewCache();
-    releases.forEach((release) => release());
-    await Promise.all([...prefetches, visible]);
+    const first = loadQueuedPreview('gate-1', load('same'), undefined, 1);
+    const second = loadQueuedPreview('gate-2', load('other'), undefined, 2);
+    await vi.waitFor(() => expect(started).toEqual(['same', 'other']));
+    const visible = loadQueuedPreview('gate-visible', load('visible'));
+    await vi.waitFor(() => expect(started).toEqual(['same', 'other', 'visible']));
+    releases.get('visible')!();
+    await expect(visible).resolves.toBe('visible');
+    await vi.waitFor(() => expect(started).toEqual(['same', 'other', 'visible', 'other']));
+    releases.get('same')!();
+    releases.get('other')!();
+    await expect(Promise.all([first, second])).resolves.toEqual(['same', 'other']);
   });
 
   it('reserves a slot for the current card when background requests stall', async () => {
@@ -184,7 +187,7 @@ describe('loadQueuedPreview', () => {
     const background = Array.from({ length: 4 }, (_, index) => (
       loadQueuedPreview(`background-${index}`, load(`background-${index}`), undefined, index + 1)
     ));
-    await vi.waitFor(() => expect(started).toEqual(['background-0']));
+    await vi.waitFor(() => expect(started).toEqual(['background-0', 'background-1']));
     const visible = loadQueuedPreview('visible-now', load('visible-now'));
     expect(started).toContain('visible-now');
     expect(started).not.toContain('background-3');
@@ -202,7 +205,7 @@ describe('loadQueuedPreview', () => {
     const background = Array.from({ length: 4 }, (_, index) => (
       loadQueuedPreview(`promote-${index}`, load(`promote-${index}`), undefined, index + 1)
     ));
-    await vi.waitFor(() => expect(started).toEqual(['promote-0']));
+    await vi.waitFor(() => expect(started).toEqual(['promote-0', 'promote-1']));
     const visible = loadQueuedPreview('promote-3', load('duplicate'));
     expect(started).toContain('promote-3');
     expect(started).not.toContain('duplicate');
@@ -426,7 +429,7 @@ describe('loadQueuedPreview', () => {
       return new Promise<string>(() => {});
     };
     const active = loadQueuedPreview('clear-active', load('active'), undefined, 1).catch(() => undefined);
-    const waiting = loadQueuedPreview('clear-waiting', load('waiting'), undefined, 2).catch(() => undefined);
+    const waiting = loadQueuedPreview('clear-waiting', load('waiting'), undefined, 3).catch(() => undefined);
     await vi.waitFor(() => expect(started).toEqual(['active']));
     clearPreviewCache();
     await Promise.all([active, waiting]);

@@ -30,6 +30,8 @@ type FeedItemCardCommonMetadata = {
   openGraphPreview: OpenGraphPreview | null;
   liquipediaMatch: RemotePreview['liquipediaMatch'];
   description: string | null;
+  isEpicGiveaway: boolean;
+  isRutubeVideo: boolean;
   isNsfw: boolean;
   shouldBlurNsfw: boolean;
   shouldHideNsfw: boolean;

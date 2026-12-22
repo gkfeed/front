@@ -26,7 +26,7 @@ test('keeps the current card after a background server deletion until the user a
       ? { upserted: [], deleted_ids: [], next_cursor: 'first', has_more: false }
       : changeRequests === 2
         ? { upserted: [item(30)], deleted_ids: [], next_cursor: 'second', has_more: false }
-        : { upserted: [], deleted_ids: [20], next_cursor: 'third', has_more: false },
+        : { upserted: [item(5)], deleted_ids: [20], next_cursor: 'third', has_more: false },
     });
   });
   await page.route('**/api/v1/items/*', (route) => {
@@ -40,11 +40,14 @@ test('keeps the current card after a background server deletion until the user a
   await expect.poll(() => changeRequests).toBe(1);
   await page.reload();
   await expect.poll(() => changeRequests).toBe(2);
+  await expect(page.getByText('3 remaining', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
   expect(syncRequests).toBe(1);
 
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect.poll(() => changeRequests).toBe(3);
+  // Item 5 changes the count once Reader has applied the deletion and pinned item 20.
+  await expect(page.getByText('4 remaining', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Item 30' })).toHaveCount(0);
   await page.keyboard.press('d');
@@ -56,7 +59,7 @@ test('keeps the revisited card when background changes add new pending items', a
   let addItem = false;
   const deletedIds: number[] = [];
   const item = (id: number) => ({
-    id, feed_id: 4, link: `https://example.com/${id}`, title: `Item ${id}`, text: '',
+    id, feed_id: id, link: `https://example.com/${id}`, title: `Item ${id}`, text: '',
   });
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await mockItemSnapshot(page, [item(20), item(10)], 'initial');
@@ -127,7 +130,7 @@ test.describe('Reader deletion recovery', () => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
     await mockItemSnapshot(page, [
       { id: 20, feed_id: 4, link: 'https://example.com/first', title: 'First item', text: '' },
-      { id: 10, feed_id: 4, link: 'https://example.com/second', title: 'Second item', text: '' },
+      { id: 10, feed_id: 5, link: 'https://example.com/second', title: 'Second item', text: '' },
     ]);
     await page.route('**/api/v1/items/20', (route) => {
       deletionAttempts += 1;
@@ -772,6 +775,13 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await next.click();
     await expect(image).toHaveAttribute('src', 'https://example.com/second.svg');
     await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
+    await expect(page.locator('main')).toHaveAttribute('data-reader-fullscreen', 'true');
+    const fullscreenImageBox = (await image.boundingBox())!;
+    const fullscreenPreviousBox = (await previous.boundingBox())!;
+    const fullscreenNextBox = (await next.boundingBox())!;
+    expect(fullscreenPreviousBox.x).toBeGreaterThan(fullscreenImageBox.x);
+    expect(fullscreenNextBox.x + fullscreenNextBox.width)
+      .toBeLessThan(fullscreenImageBox.x + fullscreenImageBox.width);
     await next.click();
     await expect(image).toHaveAttribute('src', 'https://example.com/third.svg');
     await expect(carousel.getByText('3 / 3')).toBeVisible();
@@ -948,6 +958,48 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(fullscreenGap!).toBeLessThanOrEqual(24);
   });
 
+  test('overlays the headline on a landscape photo without blocking the preview', async ({ page }) => {
+    const link = 'https://example.com/car.jpg';
+    const title = 'BMW und Mini bringen Apple Music ohne Smartphone ins Auto';
+    await mockItemSnapshot(page, [{ id: 21, feed_id: 4, link, title, text: '' }]);
+    await mockSolidImage(page, link, 946, 643, '#eee');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reader');
+    const heading = page.getByRole('heading', { name: title });
+    await expect(heading).toBeVisible();
+
+    for (const fullscreen of [false, true]) {
+      if (fullscreen) {
+        await page.setViewportSize({ width: 1600, height: 900 });
+        await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
+        await expect(page.locator('.reader__item--fullscreen')).toBeVisible();
+      }
+      await expect.poll(() => heading.evaluate((element) => {
+        const image = document.querySelector('.reader-card__preview img')!.getBoundingClientRect();
+        const text = element.getBoundingClientRect();
+        const target = document.elementFromPoint(text.left + 5, text.bottom - 5);
+        return text.left > image.left && text.right < image.right
+          && text.top >= image.top && text.bottom < image.bottom
+          && text.bottom > image.top + image.height * 0.8
+          && Boolean(target?.closest('.reader-card__preview'));
+      })).toBe(true);
+    }
+  });
+
+  test('allows scrolling an oversized headline on a narrow screen', async ({ page }) => {
+    const link = 'https://example.com/banner.jpg';
+    const title = 'An unusually long headline '.repeat(12).trim();
+    await mockItemSnapshot(page, [{ id: 21, feed_id: 4, link, title, text: '' }]);
+    await mockSolidImage(page, link, 960, 400, '#eee');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reader');
+    const copy = page.locator('.reader-card__copy');
+    await expect(copy.locator('h2')).toHaveCSS('pointer-events', 'auto');
+    await copy.hover();
+    await page.mouse.wheel(0, 100);
+    await expect.poll(() => copy.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  });
+
   test('keeps regular image cards and review actions inside fullscreen', async ({ page }) => {
     await mockItemSnapshot(page, [{
       id: 21,
@@ -994,7 +1046,9 @@ test.describe('TikTok player on iPad-sized readers', () => {
         copyTop: copy?.getBoundingClientRect().top ?? 0,
         actionsBottom: actions?.getBoundingClientRect().bottom ?? 0,
         viewportHeight: window.innerHeight,
-        previewCenter: previewBox ? previewBox.left + previewBox.width / 2 : 0,
+        copyLeft: copy?.getBoundingClientRect().left ?? 0,
+        copyBottom: copy?.getBoundingClientRect().bottom ?? 0,
+        previewTop: previewBox?.top ?? 0,
       };
     });
 
@@ -1010,9 +1064,10 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(bounds.imageRight).toBeLessThanOrEqual(bounds.previewRight);
     expect(Math.abs(bounds.imageWidth / bounds.imageHeight - 9 / 10)).toBeLessThan(0.01);
     expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.viewportHeight);
-    expect(Math.abs(bounds.previewCenter - bounds.viewportWidth / 2)).toBeLessThan(1);
-    expect(bounds.copyTop - bounds.previewBottom).toBeGreaterThanOrEqual(0);
-    expect(bounds.copyTop - bounds.previewBottom).toBeLessThanOrEqual(24);
+    expect(bounds.copyLeft).toBeCloseTo(bounds.previewRight - bounds.previewWidth, 0);
+    expect(bounds.copyTop).toBeGreaterThanOrEqual(bounds.previewTop);
+    expect(bounds.copyTop).toBeLessThan(bounds.previewBottom);
+    expect(bounds.copyBottom).toBeCloseTo(bounds.previewBottom, 0);
   });
 
   test('uses more of the fullscreen stage for Rezka posters', async ({ page }) => {

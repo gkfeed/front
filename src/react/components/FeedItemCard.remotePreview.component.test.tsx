@@ -22,6 +22,22 @@ describe('FeedItemCard remote and feed previews', () => {
     expect(screen.getByText(text)).toBeTruthy();
   });
 
+  it('keeps the Boosty title linked when an item with empty text has a cover', async () => {
+    const link = 'https://boosty.to/2hidden/posts/447585f3-52b5-48ac-9f19-e3ed386375a3';
+    const title = 'Public video on Boosty';
+    getPreview.mockResolvedValue({
+      url: link, title: 'Open Graph title', description: null, image: 'https://example.com/cover.jpg',
+      video: null, siteName: 'Boosty', type: 'article', providerData: null,
+    });
+
+    renderFeedItem({ link, title, text: '' });
+
+    expect(await screen.findByAltText('Preview for Open Graph title')).toBeTruthy();
+    const heading = screen.getByRole('heading', { name: title });
+    expect(within(heading).getByRole('link').getAttribute('href')).toBe(link);
+    expect(within(heading).getByRole('link').getAttribute('target')).toBe('_blank');
+  });
+
   it('opens an article preview inside the site when its cover is clicked', async () => {
     getPreview.mockResolvedValue(makeOpenGraphPreview({
       url: 'https://trashbox.ru/link/cloudflare-os',
@@ -53,6 +69,24 @@ describe('FeedItemCard remote and feed previews', () => {
       'https://trashbox.ru/link/cloudflare-os',
       expect.any(AbortSignal),
     );
+  });
+
+  it('keeps Reddit discussions without showing the default logo from metadata or feed HTML', async () => {
+    const link = 'https://www.reddit.com/r/example/comments/abc123/post/';
+    const image = 'https://www.redditstatic.com/new-icon.png?v=2';
+    getPreview.mockResolvedValue(makeOpenGraphPreview({
+      url: link, title: 'Text post', image, video: null, siteName: 'Reddit',
+      providerData: {
+        provider: 'reddit', status: 'active', author: 'alice', body: 'Post body',
+        comments: [{ author: 'bob', text: 'Comment', depth: 0 }],
+      },
+    }));
+
+    renderFeedItem({ link, text: `<img src="${image}">` });
+
+    expect(await screen.findByText('Post body')).toBeTruthy();
+    expect(screen.getByText('Comment')).toBeTruthy();
+    expect(document.querySelector('.reader-card__preview')).toBeNull();
   });
 
   it('shows the Reddit post title beneath a generated preview', async () => {

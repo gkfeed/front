@@ -1,4 +1,4 @@
-import { getFeedItemDescription } from './feedItemDescription';
+import { getFeedItemDescription, getGogOfferDescription, getRutubeVideoDescription } from './feedItemDescription';
 import {
   getFeedItemProviderLoadingRules,
 } from './feedItemProviderPresentation';
@@ -15,6 +15,7 @@ import type {
   RemotePreview,
 } from './feedItemCardContracts';
 import type { FeedItem } from '../types';
+import { EPIC_STORE_ORIGIN } from '../../../shared/feedTypes';
 import { getHltvSnapshot } from '../../../shared/providerData/hltv';
 import { getOneFootballSnapshot } from '../../../shared/providerData/oneFootball';
 import { getVkStatus } from '../../../shared/providerData/vk';
@@ -85,13 +86,18 @@ function resolveMetadata({
   const loading = getFeedItemProviderLoadingRules(provider);
   const isHltv = loading.metadata === 'hltv';
   const hltvSnapshot = getHltvSnapshot(remotePreview.openGraphPreview?.providerData);
+  const isEpicGiveaway = providerView.url?.origin === EPIC_STORE_ORIGIN
+    && item.text.startsWith('Free from ');
+  const isRutubeVideo = providerView.hostname === 'rutube.ru'
+    && /^\/video\/[a-f0-9]{32}\/$/.test(providerView.url?.pathname ?? '');
   const showsFeedDescription = loading.description === 'vk'
+    || isEpicGiveaway
     || (provider === 'generic' && providerView.hostname === 'soundcloud.com');
   const description = showsFeedDescription
     ? getFeedItemDescription(item.text, item.title)
     : provider === 'rezka'
       ? remotePreview.openGraphPreview?.description || getFeedItemDescription(item.text, item.title)
-      : null;
+      : isRutubeVideo ? getRutubeVideoDescription(item.text) : getGogOfferDescription(item.text, providerView.url);
   // Prefer parsed match data over HLTV's generated screenshot, which can capture a 404 page.
   const hltvMatchTeams = isHltv && hltvSnapshot?.teams
     ? hltvSnapshot.teams
@@ -114,6 +120,8 @@ function resolveMetadata({
     openGraphPreview: remotePreview.openGraphPreview,
     liquipediaMatch: remotePreview.liquipediaMatch,
     description,
+    isEpicGiveaway,
+    isRutubeVideo,
     isNsfw,
     shouldBlurNsfw,
     shouldHideNsfw,
@@ -182,8 +190,9 @@ function canReadFeedItemArticle({
   provider,
   hostname,
   openGraphPreview,
-}: Pick<FeedItemCardPresentation, 'provider' | 'hostname' | 'openGraphPreview'>): boolean {
-  if (provider === 'vk') return false;
+  isEpicGiveaway,
+}: Pick<FeedItemCardPresentation, 'provider' | 'hostname' | 'openGraphPreview' | 'isEpicGiveaway'>): boolean {
+  if (provider === 'vk' || isEpicGiveaway) return false;
   return openGraphPreview?.type?.toLowerCase() === 'article'
     || hostname === 'trashbox.ru'
     || hostname?.endsWith('.trashbox.ru') === true;

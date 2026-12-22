@@ -19,8 +19,8 @@ export type FeedItemCardModel = FeedItemCardPresentation extends infer Presentat
     : never
   : never;
 
-export function useFeedItemCardModel(item: FeedItem): FeedItemCardModel {
-  const resource = useFeedItemCardResource(item);
+export function useFeedItemCardModel(item: FeedItem, eagerPreview = false): FeedItemCardModel {
+  const resource = useFeedItemCardResource(item, eagerPreview);
   const presentation = buildFeedItemCardPresentation({
     item,
     providerView: resource.providerView,

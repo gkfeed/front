@@ -1,22 +1,18 @@
 import type { ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 
+import { checkHltv, checkOneFootball, checkTwitch } from '../../adapters/live/liveChecks';
+import { parseUrl } from '../../domain/feedItemUrls';
 import { isHltvMatchUrl, isOneFootballMatchUrl } from '../../../../shared/urlRules';
-import { getOneFootballSnapshot } from '../../../../shared/providerData/oneFootball';
 import { OneFootballMatch } from '../previews/OneFootballMatch';
 import { HltvMatchup } from '../previews/HltvMatch';
 import { TwitchPreview } from '../previews/TwitchPreview';
 import { TwitchTitle } from '../TwitchTitle';
 import { getFeedItemPreview } from '../../domain/feedItemLocalPreview';
-import { parseUrl } from '../../domain/feedItemUrls';
-import { getTwitchChannel, getTwitchStreamTitle } from '../../domain/twitchPreview';
-import { getHltvLiveIndex } from '../../services/hltvLive';
-import { getOpenGraphPreview } from '../../services/openGraph';
-import { probeTwitchStreamLive } from '../../services/twitchLiveProbe';
+import { getTwitchChannel } from '../../domain/twitchPreview';
 import type { FeedItem } from '../../types';
 import type {
   LiveCandidate,
-  LiveCheckUpdate,
   LiveCategory,
   LiveEvent,
   LiveProviderRuntime,
@@ -34,10 +30,12 @@ export type LiveProviderAdapter = LiveProviderRuntime & {
   }) => ReactNode;
 };
 
+type BuiltInLiveAdapter = LiveProviderAdapter & { id: FeedPluginId };
+
 const STREAMS: LiveCategory = { id: 'streams', titleKey: 'live.streams', order: 10, layout: 'grid' };
 const ESPORTS: LiveCategory = { id: 'esports', titleKey: 'live.esports', order: 20, layout: 'list' };
 
-const twitchAdapter: LiveProviderAdapter = {
+const twitchAdapter: BuiltInLiveAdapter = {
   id: 'twitch',
   category: STREAMS,
   strategy: 'round-robin',
@@ -48,15 +46,9 @@ const twitchAdapter: LiveProviderAdapter = {
     const url = parseUrl(item.link);
     const channel = url && getTwitchChannel(url);
     if (!channel) return null;
-    return candidateFor('twitch', channel.toLowerCase(), item, feedOrder);
+    return candidateFor('twitch', channel.toLowerCase(), `twitch:${channel.toLowerCase()}`, item, feedOrder);
   },
-  check(candidates, signal) {
-    return checkCandidates(candidates, signal, async ({ item, eventId: channel, key }) => (
-      await probeTwitchStreamLive(item, signal)
-        ? { key, status: 'live', data: { kind: 'twitch', channel, title: getTwitchStreamTitle(item.title, channel) } }
-        : { key, status: 'offline' }
-    ));
-  },
+  check: checkTwitch,
   render({ event, onPlaybackChange }) {
     if (event.data.kind !== 'twitch') return null;
     const preview = getFeedItemPreview(event.candidate.item);
@@ -75,7 +67,7 @@ const twitchAdapter: LiveProviderAdapter = {
   },
 };
 
-const hltvAdapter: LiveProviderAdapter = {
+const hltvAdapter: BuiltInLiveAdapter = {
   id: 'hltv',
   category: ESPORTS,
   strategy: 'live-index',
@@ -86,23 +78,9 @@ const hltvAdapter: LiveProviderAdapter = {
     const url = parseUrl(item.link);
     if (!url || !isHltvMatchUrl(url)) return null;
     const eventId = url.pathname.match(/^\/matches\/(\d+)/)?.[1];
-    return eventId ? candidateFor('hltv', eventId, item, feedOrder) : null;
+    return eventId ? candidateFor('hltv', eventId, `hltv:${eventId}`, item, feedOrder) : null;
   },
-  async check(candidates, signal) {
-    const liveIds = new Set((await getHltvLiveIndex(signal)).eventIds);
-    const updates: LiveCheckUpdate[] = candidates
-      .filter((candidate) => !liveIds.has(candidate.eventId))
-      .map((candidate) => ({ key: candidate.key, status: 'offline' }));
-    const liveCandidates = candidates.filter((candidate) => liveIds.has(candidate.eventId));
-    const checked = await checkCandidates(liveCandidates, signal, async ({ item, key }) => {
-      const preview = await getOpenGraphPreview(item.link, signal);
-      const snapshot = preview.providerData?.provider === 'hltv' ? preview.providerData.snapshot : null;
-      return snapshot?.status === 'live'
-        ? { key, status: 'live', data: { kind: 'hltv', snapshot } }
-        : { key, status: 'offline' };
-    });
-    return { updates: [...updates, ...checked.updates], failures: checked.failures };
-  },
+  check: checkHltv,
   render({ event }) {
     if (event.data.kind !== 'hltv' || !event.data.snapshot.teams) return null;
     return (
@@ -117,7 +95,7 @@ const hltvAdapter: LiveProviderAdapter = {
   },
 };
 
-const oneFootballAdapter: LiveProviderAdapter = {
+const oneFootballAdapter: BuiltInLiveAdapter = {
   id: 'onefootball',
   category: { id: 'football', titleKey: 'live.football', order: 30, layout: 'list', hideWhileLoading: true },
   strategy: 'round-robin',
@@ -129,17 +107,9 @@ const oneFootballAdapter: LiveProviderAdapter = {
     const url = parseUrl(item.link);
     if (!url || !isOneFootballMatchUrl(url)) return null;
     const eventId = url.pathname.split('/')[3]!;
-    return candidateFor('onefootball', eventId, item, feedOrder);
+    return candidateFor('onefootball', eventId, `onefootball:${eventId}`, item, feedOrder);
   },
-  check(candidates, signal) {
-    return checkCandidates(candidates, signal, async ({ item, key }) => {
-      const preview = await getOpenGraphPreview(item.link, signal);
-      const snapshot = getOneFootballSnapshot(preview.providerData);
-      return snapshot?.normalizedStatus === 'live'
-        ? { key, status: 'live', data: { kind: 'onefootball', snapshot } }
-        : { key, status: 'offline' };
-    });
-  },
+  check: checkOneFootball,
   render({ event, t }) {
     if (event.data.kind !== 'onefootball') return null;
     return (
@@ -154,36 +124,23 @@ const oneFootballAdapter: LiveProviderAdapter = {
   },
 };
 
-const liveAdapters: Partial<Record<FeedPluginId, LiveProviderAdapter>> = {
+const liveAdapters: Partial<Record<FeedPluginId, BuiltInLiveAdapter>> = {
   twitch: twitchAdapter,
   hltv: hltvAdapter,
   onefootball: oneFootballAdapter,
 };
 
-export const liveProviderRegistry: readonly LiveProviderAdapter[] = feedPluginCatalog.flatMap((plugin) => {
+export const liveProviderRegistry: readonly BuiltInLiveAdapter[] = feedPluginCatalog.flatMap((plugin) => {
   const adapter = plugin.live ? liveAdapters[plugin.id] : undefined;
   return adapter ? [adapter] : [];
 });
 
-function candidateFor(providerId: string, eventId: string, item: FeedItem, feedOrder: number): LiveCandidate {
-  const key = `${providerId}:${eventId}`;
-  return { key, providerId, eventId, deduplicationKey: key, item, feedOrder };
-}
-
-async function checkCandidates(
-  candidates: readonly LiveCandidate[],
-  signal: AbortSignal,
-  load: (candidate: LiveCandidate) => Promise<LiveCheckUpdate>,
-) {
-  const updates: LiveCheckUpdate[] = [];
-  let failures = 0;
-  const batchSize = 4;
-  for (let index = 0; index < candidates.length && !signal.aborted; index += batchSize) {
-    const results = await Promise.allSettled(candidates.slice(index, index + batchSize).map(load));
-    for (const result of results) {
-      if (result.status === 'fulfilled') updates.push(result.value);
-      else failures += 1;
-    }
-  }
-  return { updates, failures };
+function candidateFor(
+  providerId: string,
+  eventId: string,
+  deduplicationKey: string,
+  item: FeedItem,
+  feedOrder: number,
+): LiveCandidate {
+  return { key: `${providerId}:${eventId}`, providerId, eventId, deduplicationKey, item, feedOrder };
 }

@@ -1,5 +1,5 @@
 import type { FeedItem } from '../../types';
-import type { LiveCandidate, LiveEvent, LiveProviderRuntime } from '../../domain/liveEvents';
+import type { LiveCandidate, LiveCandidateCatalog, LiveEvent, LiveProviderRuntime } from '../../domain/liveEvents';
 
 export function catalogCandidates(
   items: readonly FeedItem[],
@@ -58,4 +58,72 @@ function normalizeTwitchBroadcastTitle(title: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .toLocaleLowerCase();
+}
+
+const RECONCILE_INTERVAL_MS = 24 * 60 * 60_000;
+
+export function needsFullScan(
+  previous: LiveCandidateCatalog | undefined,
+  providers: readonly LiveProviderRuntime[],
+  now: number,
+): boolean {
+  return !previous?.lastReconciledAt
+    || now - previous.lastReconciledAt >= RECONCILE_INTERVAL_MS
+    || providers.some((provider) => !previous.providerIds?.includes(provider.id));
+}
+
+/** A missing baseline means this scan covers all history, including an empty feed. */
+export function reconcileCatalog(
+  items: readonly FeedItem[],
+  providers: readonly LiveProviderRuntime[],
+  activeFeedIds: ReadonlySet<number>,
+  baseline: LiveCandidateCatalog | undefined,
+  now: number,
+): LiveCandidateCatalog {
+  const discovered = catalogCandidates(items, providers);
+  const candidates = baseline
+    ? mergeIncrementalCandidates(discovered, baseline.candidates, getNewItemCount(items, baseline.newestItemId))
+    : discovered;
+  return {
+    candidates: retainCandidatesFromFeeds(candidates, activeFeedIds),
+    lastReconciledAt: baseline?.lastReconciledAt ?? now,
+    newestItemId: items[0]?.id ?? baseline?.newestItemId ?? null,
+    providerIds: providers.map(({ id }) => id),
+  };
+}
+
+export function scheduleProviderCandidates(
+  provider: LiveProviderRuntime,
+  candidates: readonly LiveCandidate[],
+  events: Record<string, LiveEvent>,
+  checked: Map<string, number>,
+): LiveCandidate[] {
+  if (provider.strategy === 'live-index') return [...candidates];
+  const active = candidates.filter((candidate) => events[candidate.key] && !events[candidate.key].ended);
+  const activeKeys = new Set(active.map((candidate) => candidate.key));
+  const dormant = candidates
+    .filter((candidate) => !activeKeys.has(candidate.key))
+    .sort((a, b) => (checked.get(a.key) ?? 0) - (checked.get(b.key) ?? 0));
+  const batchSize = Math.max(1, Math.ceil(candidates.length / provider.dormantSweepCycles));
+  return [...active, ...dormant.slice(0, batchSize)];
+}
+
+function mergeIncrementalCandidates(
+  recent: readonly LiveCandidate[],
+  cached: readonly LiveCandidate[],
+  newItemCount: number,
+): LiveCandidate[] {
+  const recentKeys = new Set(recent.map((candidate) => candidate.deduplicationKey));
+  return [
+    ...recent,
+    ...cached
+      .filter((candidate) => !recentKeys.has(candidate.deduplicationKey))
+      .map((candidate) => ({ ...candidate, feedOrder: candidate.feedOrder + newItemCount })),
+  ];
+}
+
+function getNewItemCount(items: readonly { id: number }[], previousNewestItemId: number | null): number {
+  if (previousNewestItemId === null) return items.length;
+  const previousNewestIndex = items.findIndex((item) => item.id === previousNewestItemId);
+  return previousNewestIndex < 0 ? items.length : previousNewestIndex;
 }

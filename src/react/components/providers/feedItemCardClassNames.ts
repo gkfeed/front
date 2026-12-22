@@ -18,6 +18,7 @@ function getProviderClassNames(facts: FeedItemCardModel): readonly string[] {
     case 'generic':
       return [
         ...(facts.simpleImage ? ['reader-card--simple-image'] : []),
+        ...(facts.simpleImage && !facts.isEpicGiveaway ? ['reader-card--generic-image'] : []),
       ];
     case 'hltv': return [];
     case 'instagram':
