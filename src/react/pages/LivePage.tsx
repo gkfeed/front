@@ -6,7 +6,7 @@ import '../../styles/live.css';
 import '../../styles/reader.css';
 import { useLivePageModel } from '../adapters/live/useLivePageModel';
 import { liveProviderRegistry, type LiveProviderAdapter } from '../components/live/liveProviderRegistry';
-import { usePluginPreferences } from '../state/usePluginPreferences';
+import { usePluginPreferences } from '../state/pluginPreferencesContext';
 import { PluginRenderBoundary } from '../components/PluginRenderBoundary';
 
 const COLLAPSED_EVENT_COUNT = 6;

@@ -7,7 +7,7 @@ import { syncFeedItems } from '../services/feedItems';
 import { snapshot } from '../services/feedItems.test.utils';
 import { deleteFeedItemById } from '../services/feeds';
 import { stubLocalStorage } from '../testUtils';
-import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
+import { READER_ITEMS as ITEMS, renderReader, renderReaderInMain, resetReaderPageTest } from './ReaderPage.test.utils';
 
 vi.mock('../services/feeds');
 vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
@@ -39,9 +39,7 @@ describe('ReaderPage fullscreen', () => {
   ] as const)('automatically enters fullscreen for %s on mobile', async (_provider, item) => {
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([item]));
-    const main = document.createElement('main');
-    document.body.append(main);
-    renderReader('/reader', 'blur', main);
+    renderReaderInMain();
 
     expect(await screen.findByRole('button', { name: 'Exit Reader fullscreen' })).toBeTruthy();
     expect(document.documentElement.dataset.readerFullscreen).toBe('true');
@@ -60,9 +58,7 @@ describe('ReaderPage fullscreen', () => {
       title: 'Short video',
       text: '',
     }]));
-    const main = document.createElement('main');
-    document.body.append(main);
-    renderReader('/reader', 'blur', main);
+    renderReaderInMain();
 
     expect(await screen.findByTitle('Video preview for Short video')).toBeTruthy();
     expect(document.documentElement.dataset.readerFullscreen).toBeUndefined();
@@ -89,9 +85,7 @@ describe('ReaderPage fullscreen', () => {
 
   it('toggles fullscreen with the f keyboard shortcut', async () => {
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
-    const main = document.createElement('main');
-    document.body.append(main);
-    renderReader('/reader', 'blur', main);
+    renderReaderInMain();
 
     expect(await screen.findByText('First story')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'f' });
@@ -113,9 +107,7 @@ describe('ReaderPage fullscreen', () => {
   ] as const)('keeps fullscreen active when %s the current item', async (_action, buttonName, setup) => {
     setup?.();
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
-    const main = document.createElement('main');
-    document.body.append(main);
-    renderReader('/reader', 'blur', main);
+    renderReaderInMain();
 
     expect(await screen.findByText('First story')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'f' });
@@ -140,10 +132,8 @@ describe('ReaderPage fullscreen', () => {
   });
 
   it('keeps the controls row unchanged when the fullscreen main scrolls', async () => {
-    const main = document.createElement('main');
-    document.body.append(main);
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([ITEMS[0]]));
-    renderReader('/reader', 'blur', main);
+    const main = renderReaderInMain();
 
     expect(await screen.findByRole('button', { name: /keep/i })).toBeTruthy();
     fireEvent.scroll(main);

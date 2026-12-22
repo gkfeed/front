@@ -1,4 +1,5 @@
 import { RECOMMENDATION_SCORES_UPDATED_EVENT, isRecommendationEvent, type RecommendationEvent } from '../../../shared/recommendationEvents';
+import { removeStored, writeStored } from '../platform/storage';
 
 const PREFIX = 'gkfeed.recommendation-outbox.v1:';
 const memory = new Map<string, RecommendationEvent>();
@@ -22,8 +23,9 @@ function readQueue(): RecommendationEvent[] {
 export function enqueueRecommendationEvent(event: RecommendationEvent) {
   // One key per event avoids overwriting another tab's unsent events.
   memory.set(event.eventId, event);
-  try { localStorage.setItem(PREFIX + event.eventId, JSON.stringify(event)); }
-  catch { console.warn('Recommendation event could not be persisted in browser storage.'); }
+  if (!writeStored(PREFIX + event.eventId, JSON.stringify(event))) {
+    console.warn('Recommendation event could not be persisted in browser storage.');
+  }
   startRecommendationDelivery();
   void flushRecommendationEvents();
 }
@@ -53,8 +55,8 @@ export async function flushRecommendationEvents(): Promise<void> {
       for (const event of batch) {
         delivered.add(event.eventId);
         memory.delete(event.eventId);
-        try { localStorage.removeItem(PREFIX + event.eventId); }
-        catch { /* A later retry may resend it; scoring counts unique items. */ }
+        // If removal fails, a later retry may resend it; scoring counts unique items.
+        removeStored(PREFIX + event.eventId);
       }
       window.dispatchEvent(new Event(RECOMMENDATION_SCORES_UPDATED_EVENT));
     }

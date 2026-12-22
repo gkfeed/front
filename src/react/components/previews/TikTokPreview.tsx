@@ -3,47 +3,34 @@ import type { SoundGestureLifecycle } from '../../hooks/useSoundGesture';
 import { useTikTokPlayback } from '../../hooks/useTikTokPlayback';
 import { TikTokAuthorOverlay } from './TikTokAuthorOverlay';
 import { FeedItemVideoMedia } from './FeedItemVideoMedia';
+import { MediaError } from './MediaError';
 import { TikTokSlideshow } from './TikTokSlideshow';
 
-export function TikTokPreview(props: {
-  href: string;
-  src: string;
-  title: string;
-  soundGesture: SoundGestureLifecycle;
-}) {
+type TikTokPreviewProps = { href: string; title: string; soundGesture: SoundGestureLifecycle };
+
+export function TikTokPreview(props: TikTokPreviewProps) {
   // Remount on post changes so late requests and player state cannot affect the next post.
   return <TikTokPreviewPlayer key={props.href} {...props} />;
 }
 
-function TikTokPreviewPlayer({ href, title, soundGesture }: {
-  href: string;
-  src: string;
-  title: string;
-  soundGesture: SoundGestureLifecycle;
-}) {
+function TikTokPreviewPlayer({ href, title, soundGesture }: TikTokPreviewProps) {
   const { t } = useTranslation();
   const { playback, unavailable, slow, onPlaybackError } = useTikTokPlayback(href);
   const username = getTikTokUsername(href);
   const author = playback?.author ?? (username ? { name: null, username, avatarUrl: null } : undefined);
 
-  if (unavailable) return (
-    <div className="reader-card__preview reader-card__preview--short-video reader-card__preview--tiktok">
-      <div className="reader-card__media-error" role="status">
-        <strong>{t('preview.tiktokUnavailable')}</strong>
-        <a href={href} target="_blank" rel="noreferrer">{t('reader.openOriginal')}</a>
+  if (unavailable || !playback) {
+    const message = unavailable ? 'preview.tiktokUnavailable'
+      : slow ? 'preview.videoLoadingSlow' : 'preview.loadingVideo';
+    return (
+      <div className="reader-card__preview reader-card__preview--short-video reader-card__preview--tiktok">
+        <MediaError title={t(message)} role="status">
+          {unavailable || slow ? <a href={href} target="_blank" rel="noreferrer">{t('reader.openOriginal')}</a> : null}
+        </MediaError>
+        {author ? <TikTokAuthorOverlay author={author} /> : null}
       </div>
-      {author ? <TikTokAuthorOverlay author={author} /> : null}
-    </div>
-  );
-  if (!playback) return (
-    <div className="reader-card__preview reader-card__preview--short-video reader-card__preview--tiktok">
-      <div className="reader-card__media-error" role="status">
-        <strong>{t(slow ? 'preview.videoLoadingSlow' : 'preview.loadingVideo')}</strong>
-        {slow ? <a href={href} target="_blank" rel="noreferrer">{t('reader.openOriginal')}</a> : null}
-      </div>
-      {author ? <TikTokAuthorOverlay author={author} /> : null}
-    </div>
-  );
+    );
+  }
   if (playback.imageUrls) return (
     <TikTokSlideshow
       imageUrls={playback.imageUrls}

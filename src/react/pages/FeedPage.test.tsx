@@ -11,6 +11,19 @@ import { FeedPage } from './FeedPage';
 
 vi.mock('../services/feeds');
 
+const NEWS = { id: 1, title: 'News', type: 'rss', url: 'https://example.com/feed.xml' };
+
+function renderFeedPage(path: string) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppProviders>
+        <Link to="/feed/2">Next feed</Link>
+        <Routes><Route path="/feed/:id" element={<FeedPage />} /></Routes>
+      </AppProviders>
+    </MemoryRouter>,
+  );
+}
+
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
@@ -18,13 +31,7 @@ afterEach(() => {
 
 describe('FeedPage', () => {
   it('does not offer retry for missing feed routes', async () => {
-    render(
-      <MemoryRouter initialEntries={['/feed/0']}>
-        <AppProviders>
-          <Routes><Route path="/feed/:id" element={<FeedPage />} /></Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderFeedPage('/feed/0');
 
     expect((await screen.findByRole('alert')).textContent).toBe('Feed source not found.');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
@@ -34,20 +41,9 @@ describe('FeedPage', () => {
   it('offers retry for load failures', async () => {
     vi.mocked(getFeedById)
       .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce({
-        id: 1,
-        title: 'News',
-        type: 'rss',
-        url: 'https://example.com/feed.xml',
-      });
+      .mockResolvedValueOnce(NEWS);
 
-    render(
-      <MemoryRouter initialEntries={['/feed/1']}>
-        <AppProviders>
-          <Routes><Route path="/feed/:id" element={<FeedPage />} /></Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderFeedPage('/feed/1');
 
     expect((await screen.findByRole('alert')).textContent).toBe('Could not load this feed source.');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -58,20 +54,9 @@ describe('FeedPage', () => {
   it('shows the shared authentication message and keeps retry for 403', async () => {
     vi.mocked(getFeedById)
       .mockRejectedValueOnce(createStatusError('forbidden', 403))
-      .mockResolvedValueOnce({
-        id: 1,
-        title: 'News',
-        type: 'rss',
-        url: 'https://example.com/feed.xml',
-      });
+      .mockResolvedValueOnce(NEWS);
 
-    render(
-      <MemoryRouter initialEntries={['/feed/1']}>
-        <AppProviders>
-          <Routes><Route path="/feed/:id" element={<FeedPage />} /></Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderFeedPage('/feed/1');
 
     expect((await screen.findByRole('alert')).textContent).toBe('Your session has expired. Please sign in again.');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -82,33 +67,16 @@ describe('FeedPage', () => {
   it('keeps a 404 as not found without retry', async () => {
     vi.mocked(getFeedById).mockRejectedValueOnce(createStatusError('missing', 404));
 
-    render(
-      <MemoryRouter initialEntries={['/feed/1']}>
-        <AppProviders>
-          <Routes><Route path="/feed/:id" element={<FeedPage />} /></Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderFeedPage('/feed/1');
 
     expect((await screen.findByRole('alert')).textContent).toBe('Feed source not found.');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('keeps focus and confirmation available after delete failure', async () => {
-    vi.mocked(getFeedById).mockResolvedValue({
-      id: 1,
-      title: 'News',
-      type: 'rss',
-      url: 'https://example.com/feed.xml',
-    });
+    vi.mocked(getFeedById).mockResolvedValue(NEWS);
     vi.mocked(deleteFeedById).mockRejectedValue(new Error('offline'));
-    render(
-      <MemoryRouter initialEntries={['/feed/1']}>
-        <AppProviders>
-          <Routes><Route path="/feed/:id" element={<FeedPage />} /></Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderFeedPage('/feed/1');
 
     expect(await screen.findByText('News')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -130,14 +98,7 @@ describe('FeedPage', () => {
       url: `https://example.com/${id}.xml`,
     }));
     vi.mocked(deleteFeedById).mockResolvedValue();
-    render(
-      <MemoryRouter initialEntries={['/feed/1']}>
-        <AppProviders>
-          <Link to="/feed/2">Next feed</Link>
-          <Routes><Route path="/feed/:id" element={<FeedPage />} /></Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderFeedPage('/feed/1');
 
     expect(await screen.findByText('Feed 1')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));

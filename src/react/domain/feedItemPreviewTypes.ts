@@ -8,14 +8,8 @@ export interface FeedItemPreview {
 }
 
 export type FeedItemPreviewAlt =
-  | { kind: 'item'; title: string | null }
-  | { kind: 'video'; title: string | null }
-  | { kind: 'youtube'; title: string | null }
-  | { kind: 'tiktok'; title: string | null }
-  | { kind: 'twitch'; channel: string }
-  | { kind: 'matreshka'; title: string | null }
-  | { kind: 'sasflix'; title: string | null }
-  | { kind: 'vk'; title: string | null };
+  | { kind: 'item' | 'video' | 'youtube' | 'tiktok' | 'matreshka' | 'sasflix' | 'vk'; title: string | null }
+  | { kind: 'twitch'; channel: string };
 
 export type FeedItemProviderIdentity =
   | { provider: 'generic'; simpleImage: boolean }

@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
-import type { HltvMatchSnapshot, HltvProviderData, OpenGraphPreview } from '../../../shared/previewContracts';
 import { getLiquipediaMatchPreview } from '../services/liquipedia';
 import { getOpenGraphPreview } from '../services/openGraph';
 import { getArticle } from '../services/article';
 import { clearPreviewCache } from '../services/previewQueue';
 import type { FeedItem } from '../types';
+import { FeedItemCard } from './FeedItemCard';
 
 vi.mock('../services/openGraph');
 vi.mock('../services/liquipedia');
@@ -25,41 +25,8 @@ export const item: FeedItem = {
   text: '',
 };
 
-type PreviewFixture = Pick<OpenGraphPreview, 'url'> & Partial<OpenGraphPreview>;
-
-export function makeOpenGraphPreview(preview: PreviewFixture): OpenGraphPreview {
-  return {
-    title: null,
-    description: null,
-    image: null,
-    video: null,
-    siteName: null,
-    type: null,
-    providerData: null,
-    ...preview,
-  };
-}
-
-export function makeHltvPreview(
-  preview: PreviewFixture,
-  snapshot: Pick<HltvMatchSnapshot, 'status'> & Partial<HltvMatchSnapshot>,
-): OpenGraphPreview & { providerData: HltvProviderData } {
-  return {
-    ...makeOpenGraphPreview(preview),
-    providerData: {
-      provider: 'hltv',
-      snapshot: {
-        startsAt: null,
-        teams: null,
-        score: null,
-        currentMap: null,
-        completedMaps: null,
-        playerStats: null,
-        teamSides: null,
-        ...snapshot,
-      },
-    },
-  };
+export function renderFeedItem(overrides: Partial<FeedItem> = {}) {
+  return render(<FeedItemCard item={{ ...item, ...overrides }} />);
 }
 
 afterEach(() => {

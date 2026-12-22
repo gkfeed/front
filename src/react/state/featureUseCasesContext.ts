@@ -1,5 +1,10 @@
-import { createContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 
-import type { FeatureUseCases } from '../application/featureComposition';
+import { createFeatureComposition, type FeatureUseCases } from '../application/featureComposition';
 
 export const FeatureUseCasesContext = createContext<FeatureUseCases | null>(null);
+
+export function useFeatureUseCases(): FeatureUseCases {
+  const value = useContext(FeatureUseCasesContext);
+  return useMemo(() => value ?? createFeatureComposition(), [value]);
+}

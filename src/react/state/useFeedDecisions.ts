@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { writeStored } from '../platform/storage';
 import { parseFeedDecisions, recordFeedDecision, type FeedDecision } from './feedDecisions';
 
 export function getFeedDecisionsStorageKey(username: string): string {
@@ -20,11 +21,8 @@ export function useFeedDecisions(username: string | null) {
   useEffect(() => {
     if (!state.storageKey || state.pending.length === 0) return;
     const decisions = state.pending.reduce(recordFeedDecision, readDecisions(state.storageKey) ?? state.decisions);
-    try {
-      window.localStorage.setItem(state.storageKey, JSON.stringify(decisions));
+    if (writeStored(state.storageKey, JSON.stringify(decisions))) {
       setState((current) => current === state ? { ...current, decisions, pending: [] } : current);
-    } catch {
-      return;
     }
   }, [state]);
 

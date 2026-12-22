@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './mockReader';
 
 test('protects the standalone settings route', async ({ page }) => {
   await page.route('**/api/v2/me', (route) => route.fulfill({ status: 401 }));
@@ -30,16 +31,10 @@ test('keeps standalone Settings readable in the dark theme on a narrow screen', 
 
 test('syncs plugin and Reader preferences across tabs without retaining TikTok capabilities', async ({ page, context }) => {
   await context.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await context.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items: [{ id: 20, feed_id: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'TikTok test', text: '' }], next_cursor: '', has_more: false, sync_cursor: 'sync',
-  } }));
-  await context.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
-    upserted: [], deleted_ids: [], next_cursor: 'changes', has_more: false,
-  } }));
-  await context.route('**/bff/open-graph?**', (route) => route.fulfill({ json: {
-    url: 'https://www.tiktok.com/@creator/video/123', title: 'TikTok test', description: null,
-    image: null, video: null, type: null, siteName: null, providerData: null,
-  } }));
+  const link = 'https://www.tiktok.com/@creator/video/123';
+  await mockItemSnapshot(context, [{ id: 20, feed_id: 4, link, title: 'TikTok test', text: '' }]);
+  await mockNoItemChanges(context, 'changes');
+  await mockOpenGraphPreview(context, { url: link, title: 'TikTok test' });
   await context.route('https://www.tiktok.com/player/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>Fixture player</p>' }));
   await mockSession(context);
   await page.goto('/settings');

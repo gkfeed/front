@@ -1,35 +1,6 @@
-.reader-card__timecodes-toggle {
-  display: inline-flex;
-}
-
-.reader-card__timecodes-toggle[aria-pressed="true"] {
-  border-color: color-mix(in oklch, var(--color-field) 62%, var(--color-page));
-  background: color-mix(in oklch, var(--color-field) 26%, var(--color-control-well));
-}
-
-.youtube-timecodes {
-  display: grid;
-  box-sizing: border-box;
-  height: 0;
-  min-width: 0;
-  min-height: 100%;
-  grid-template-rows: minmax(0, 1fr);
-  padding: 12px;
-  overflow: hidden;
-  border-left: 1px solid rgb(255 255 255 / 14%);
-  background: #18181b;
-  color: #f7f7f8;
-}
-
 .youtube-timecodes__list {
-  display: flex;
-  flex-direction: column;
   gap: 4px;
-  margin: 0;
-  padding: 0 4px 0 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
+  padding-right: 4px;
 }
 
 .youtube-timecodes__list li {
@@ -118,14 +89,6 @@
 }
 
 @media (max-width: 760px) {
-  .youtube-timecodes {
-    height: auto;
-    min-height: 0;
-    max-height: 38dvh;
-    border-top: 1px solid rgb(255 255 255 / 14%);
-    border-left: 0;
-  }
-
   .youtube-timecodes__seek {
     grid-template-columns: 88px minmax(0, 1fr);
   }

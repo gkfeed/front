@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
 import { PluginSettingsProvider } from './PluginSettingsProvider';
-import { usePluginSettings } from './usePluginSettings';
+import { usePluginSettings } from './pluginSettingsContext';
 
 const HIDE_TIKTOK_ITEMS_STORAGE_KEY = 'gkfeed.hideTikTokItems';
 const TIKTOK_PLAYBACK_MODE_STORAGE_KEY = 'gkfeed.tiktokPlaybackMode';

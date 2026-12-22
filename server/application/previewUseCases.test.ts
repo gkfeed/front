@@ -1,41 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createPreviewUseCases, type PreviewConcurrencyLimiter } from './previewUseCases.js';
-import type { PreviewUseCases } from './previewContracts.js';
+import { createPreviewUseCaseMocks } from './previewTestFixtures.js';
 import type { RequestExecutionContext } from './requestExecutionContext.js';
 
 const context = {} as RequestExecutionContext;
 
 describe('preview use cases', () => {
   it('composes provider ports behind the application boundary', async () => {
-    const ports: PreviewUseCases = {
-      article: vi.fn().mockResolvedValue({
-        url: 'https://example.com/article',
-        title: 'Article',
-        byline: null,
-        excerpt: null,
-        blocks: [{ type: 'paragraph', text: 'Body' }],
-      }),
+    const ports = createPreviewUseCaseMocks({
       openGraph: vi.fn().mockResolvedValue({ type: 'open-graph' }),
       liquipediaMatch: vi.fn().mockResolvedValue({ type: 'liquipedia' }),
-      tiktokMedia: vi.fn(),
-      tiktokPlayback: vi.fn().mockResolvedValue({ videoUrl: 'https://v.tiktokcdn.com/video.mp4' }),
       tiktokComments: vi.fn().mockResolvedValue({ type: 'tiktok' }),
       youtubeComments: vi.fn().mockResolvedValue({ type: 'youtube' }),
-      youtubeChannel: vi.fn(),
-      youtubeTimecodes: vi.fn().mockResolvedValue({ timecodes: [] }),
       redditPreviewImage: vi.fn().mockResolvedValue({
         body: new Uint8Array([1, 2, 3]),
         contentType: 'image/jpeg',
       }),
-      sasflixMedia: vi.fn(),
       vkVideoSource: vi.fn().mockResolvedValue({
         url: 'https://cdn.example/video.mp4',
         referer: 'https://vk.ru/',
       }),
-      vkVideoStream: vi.fn(),
       hltvLiveIndex: vi.fn().mockResolvedValue({ eventIds: ['1'] }),
-    };
+    });
     const useCases = createPreviewUseCases(ports);
 
     await expect(useCases.article('https://example.com/article', context))
@@ -71,22 +58,7 @@ describe('preview use cases', () => {
   });
 
   it('applies the concurrency policy around every provider port', async () => {
-    const ports: PreviewUseCases = {
-      article: vi.fn().mockResolvedValue({}),
-      openGraph: vi.fn().mockResolvedValue({}),
-      liquipediaMatch: vi.fn().mockResolvedValue({}),
-      tiktokMedia: vi.fn(),
-      tiktokPlayback: vi.fn().mockResolvedValue({ videoUrl: 'https://v.tiktokcdn.com/video.mp4' }),
-      tiktokComments: vi.fn().mockResolvedValue({}),
-      youtubeComments: vi.fn().mockResolvedValue({}),
-      youtubeChannel: vi.fn(),
-      youtubeTimecodes: vi.fn().mockResolvedValue({ timecodes: [] }),
-      redditPreviewImage: vi.fn().mockResolvedValue({ body: new Uint8Array(), contentType: 'image/png' }),
-      sasflixMedia: vi.fn(),
-      vkVideoSource: vi.fn().mockResolvedValue({ url: 'https://cdn.example/video.mp4', referer: 'https://vk.ru/' }),
-      vkVideoStream: vi.fn(),
-      hltvLiveIndex: vi.fn().mockResolvedValue({ eventIds: [] }),
-    };
+    const ports = createPreviewUseCaseMocks();
     const limit = vi.fn((load: () => Promise<unknown>) => load()) as unknown as PreviewConcurrencyLimiter;
     const useCases = createPreviewUseCases(ports, limit);
 

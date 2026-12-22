@@ -16,7 +16,7 @@ import {
 import { getFeedTypeSuggestion } from '../../services/feedTypeSuggestion';
 import { getOpenGraphPreview } from '../../services/openGraph';
 import { useAuth } from '../../state/useAuth';
-import { useFeatureUseCases } from '../../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 import type { FeedInput } from '../../types';
 import { getObjectProperty } from '../../unknownObject';
 

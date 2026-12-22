@@ -4,6 +4,7 @@ import {
   feedPluginCatalog,
   type FeedPluginId,
 } from '../domain/feedItemProviderPresentation';
+import { readStored, writeStored } from '../platform/storage';
 import { PluginPreferencesContext } from './pluginPreferencesContext';
 
 export const DISABLED_PLUGINS_STORAGE_KEY = 'gkfeed.disabledPlugins.v1';
@@ -11,17 +12,13 @@ export const DISABLED_PLUGINS_STORAGE_KEY = 'gkfeed.disabledPlugins.v1';
 const knownPluginIds = new Set<FeedPluginId>(feedPluginCatalog.map((plugin) => plugin.id));
 
 export function PluginPreferencesProvider({ children }: { children: ReactNode }) {
-  const [disabledPlugins, setDisabledPlugins] = useState(readDisabledPlugins);
+  const [disabledPlugins, setDisabledPlugins] = useState(() => parseDisabledPlugins(readStored(DISABLED_PLUGINS_STORAGE_KEY)));
   const currentPlugins = useRef(disabledPlugins);
 
   const persist = useCallback((next: ReadonlySet<FeedPluginId>) => {
     currentPlugins.current = new Set(next);
     setDisabledPlugins(currentPlugins.current);
-    try {
-      window.localStorage.setItem(DISABLED_PLUGINS_STORAGE_KEY, JSON.stringify([...next].sort()));
-    } catch {
-      // Keep preferences usable in memory when storage is unavailable.
-    }
+    writeStored(DISABLED_PLUGINS_STORAGE_KEY, JSON.stringify([...next].sort()));
   }, []);
 
   const setPluginEnabled = useCallback((pluginId: FeedPluginId, enabled: boolean) => {
@@ -51,15 +48,6 @@ export function PluginPreferencesProvider({ children }: { children: ReactNode })
   }), [disabledPlugins, enableAllPlugins, setPluginEnabled]);
 
   return <PluginPreferencesContext value={value}>{children}</PluginPreferencesContext>;
-}
-
-function readDisabledPlugins(): ReadonlySet<FeedPluginId> {
-  if (typeof window === 'undefined') return new Set();
-  try {
-    return parseDisabledPlugins(window.localStorage.getItem(DISABLED_PLUGINS_STORAGE_KEY));
-  } catch {
-    return new Set();
-  }
 }
 
 function parseDisabledPlugins(value: string | null): ReadonlySet<FeedPluginId> {

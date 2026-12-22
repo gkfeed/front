@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ArticlePreview } from '../../../shared/articleContracts';
 import { useAsyncResource } from '../hooks/useAsyncResource';
-import { useFeatureUseCases } from '../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../state/featureUseCasesContext';
 import { getErrorStatus } from '../domain/requestError';
 import { trapFocus } from '../platform/focusTrap';
 import { ArticleContent } from './ArticleReaderContent';

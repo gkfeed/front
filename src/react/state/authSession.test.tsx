@@ -4,8 +4,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
-import { AUTH_STORAGE_KEY } from './authStorage';
-import { useAuthSession } from './authSession';
+import { AUTH_STORAGE_KEY, useAuthSession } from './authSession';
 
 const user = { id: 1, name: 'alice' };
 const credentials = { username: 'alice', password: 'secret' };

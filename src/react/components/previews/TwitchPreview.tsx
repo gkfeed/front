@@ -6,9 +6,11 @@ import { getTwitchThumbnailUrl, TWITCH_THUMBNAIL_REFRESH_MS } from '../../domain
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 import { usePreviewVisibility } from '../../hooks/usePreviewVisibility';
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
-import { TheaterPlayerShell } from './TheaterPlayerShell';
+import { PlayerPreviewButton } from './PlayerPreviewPoster';
+import { PlayerToggle, TheaterPlayerShell } from './TheaterPlayerShell';
 import { TwitchChat } from './TwitchChat';
 import { useTheaterDialog } from './useTheaterDialog';
+import { useTheaterPlayerState } from './useTheaterPlayerState';
 
 type TwitchPreviewProps = {
   channel: string;
@@ -26,15 +28,8 @@ export function TwitchPreview({
   onPlayerOpenChange,
 }: TwitchPreviewProps) {
   const { t } = useTranslation();
-  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
-  const [isTheaterOpen, setIsTheaterOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const playerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setIsPlayerOpen(false);
-    setIsTheaterOpen(false);
-  }, [channel]);
+  const { isPlayerOpen, isTheaterOpen, setIsTheaterOpen, playerRef, triggerRef, openPlayer, toggleTheater } =
+    useTheaterPlayerState(channel);
 
   useEffect(() => {
     onPlayerOpenChange?.(isPlayerOpen && isTheaterOpen);
@@ -55,29 +50,16 @@ export function TwitchPreview({
         isLive={isLive}
         isTheaterOpen={isTheaterOpen}
         shellRef={playerRef}
-        onToggleTheater={() => setIsTheaterOpen((isOpen) => !isOpen)}
+        onToggleTheater={toggleTheater}
       />
     );
   }
 
   return (
-    <>
-      <div className="reader-card__preview-trigger-wrap">
-        <button
-          type="button"
-          ref={triggerRef}
-          className="reader-card__preview-trigger"
-          aria-label={t('preview.playTwitch', { channel })}
-          onClick={() => {
-            setIsPlayerOpen(true);
-            setIsTheaterOpen(true);
-          }}
-        />
-        {preview ? (
-          <TwitchThumbnail key={preview.src} preview={preview} isLive={isLive} onPreviewError={onPreviewError} />
-        ) : null}
-      </div>
-    </>
+    <div className="reader-card__preview-trigger-wrap">
+      <PlayerPreviewButton ref={triggerRef} label={t('preview.playTwitch', { channel })} onClick={openPlayer} />
+      {preview ? <TwitchThumbnail key={preview.src} preview={preview} isLive={isLive} onPreviewError={onPreviewError} /> : null}
+    </div>
   );
 }
 
@@ -154,17 +136,16 @@ function TwitchPlayer({ channel, isLive, isTheaterOpen, onToggleTheater, shellRe
       shellRef={shellRef}
       aside={isChatOpen && isLive ? <TwitchChat channel={channel} /> : undefined}
       toolbar={isLive ? (
-        <button
-          type="button"
-          className="reader-card__comments-toggle"
-          aria-label={isChatOpen ? t('twitchChat.hide') : t('twitchChat.show')}
-          aria-pressed={isChatOpen}
-          aria-controls={`twitch-chat-${channel}`}
+        <PlayerToggle
+          kind="comments"
+          label={isChatOpen ? t('twitchChat.hide') : t('twitchChat.show')}
+          isPressed={isChatOpen}
+          controls={`twitch-chat-${channel}`}
           onClick={() => setIsChatOpen((value) => !value)}
+          icon="☰"
         >
-          <span aria-hidden="true">☰</span>
           {t('twitchChat.chat')}
-        </button>
+        </PlayerToggle>
       ) : undefined}
     >
       {isLive ? (

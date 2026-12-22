@@ -66,8 +66,8 @@ export const feedPluginUiCatalog = {
     return { renderCard: (props) => ({ preview: <MatreshkaVideoPreview {...props} />, copy: <MatreshkaCopy {...props} /> }) };
   }),
   onefootball: definePluginUi('onefootball', async () => {
-    const { OneFootballPreview, OneFootballCopy } = await import('./providerRenderers/onefootball');
-    return { renderCard: (props) => ({ preview: <OneFootballPreview {...props} />, copy: <OneFootballCopy {...props} /> }) };
+    const { OneFootballPreview } = await import('./providerRenderers/onefootball');
+    return { renderCard: (props) => ({ preview: <OneFootballPreview {...props} /> }) };
   }),
   reddit: definePluginUi('reddit', async () => {
     const { RedditPreview, RedditCopy } = await import('./providerRenderers/reddit');
@@ -80,8 +80,8 @@ export const feedPluginUiCatalog = {
   }),
   spotify: definePluginUi('spotify', standardUi),
   tiktok: definePluginUi('tiktok', async () => {
-    const { TikTokSupplementary } = await import('./providerRenderers/tiktok');
-    return { renderCard: (props) => ({ preview: <FeedItemMediaPreview {...props} />, supplementary: <TikTokSupplementary {...props} /> }) };
+    const { TikTokComments } = await import('../previews/TikTokComments');
+    return { renderCard: (props) => ({ preview: <FeedItemMediaPreview {...props} />, supplementary: <TikTokComments item={props.facts.item} /> }) };
   }),
   twitch: definePluginUi('twitch', async () => {
     const { TwitchVideoPreview, TwitchCopy } = await import('./providerRenderers/twitch');

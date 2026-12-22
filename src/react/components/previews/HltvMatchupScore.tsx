@@ -23,10 +23,7 @@ export function HltvMatchupScore({
 
   return (
     <span
-      className={[
-        'reader-card__hltv-score',
-        isLive ? 'reader-card__hltv-score--live' : '',
-      ].filter(Boolean).join(' ')}
+      className={`reader-card__hltv-score${isLive ? ' reader-card__hltv-score--live' : ''}`}
       aria-live="polite"
       aria-atomic="true"
     >
@@ -64,29 +61,14 @@ function HltvMapCard({
   const image = getHltvMapImage(map.name);
 
   return (
-    <span className={[
-      'reader-card__hltv-map-card',
-      isCurrent ? 'reader-card__hltv-current-map' : 'reader-card__hltv-completed-map',
-    ].join(' ')}>
+    <span className={`reader-card__hltv-map-card reader-card__hltv-${isCurrent ? 'current' : 'completed'}-map`}>
       {image ? <img className="reader-card__hltv-map-image" src={image} alt="" loading="lazy" /> : null}
       <b>{map.name}</b>
-      <HltvMapScore score={map.score} teamSides={teamSides} />
-    </span>
-  );
-}
-
-function HltvMapScore({
-  score,
-  teamSides,
-}: {
-  score: [string, string];
-  teamSides: HltvMatchSnapshot['teamSides'];
-}) {
-  return (
-    <span className="reader-card__hltv-current-map-score">
-      <span className={getHltvMapScoreClass(score, 0, teamSides)}>{score[0]}</span>
-      <i aria-hidden="true">:</i>
-      <span className={getHltvMapScoreClass(score, 1, teamSides)}>{score[1]}</span>
+      <span className="reader-card__hltv-current-map-score">
+        <span className={getHltvMapScoreClass(map.score, 0, teamSides)}>{map.score[0]}</span>
+        <i aria-hidden="true">:</i>
+        <span className={getHltvMapScoreClass(map.score, 1, teamSides)}>{map.score[1]}</span>
+      </span>
     </span>
   );
 }

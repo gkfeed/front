@@ -2,9 +2,10 @@ import { useCallback, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useYoutubeResource } from '../../hooks/useYoutubeResource';
-import { useFeatureUseCases } from '../../state/useFeatureUseCases';
+import { MediaError } from './MediaError';
+import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 
-import { TheaterPlayerShell } from './TheaterPlayerShell';
+import { PlayerSpeedToggle, PlayerToggle, TheaterPlayerShell } from './TheaterPlayerShell';
 import { YoutubeComments } from './YoutubeComments';
 import { YoutubeTimecodes } from './YoutubeTimecodes';
 import { useYoutubePlayerController } from './useYoutubePlayerController';
@@ -76,44 +77,34 @@ export function YoutubePlayer({
           : undefined}
       toolbar={!isPlayerUnavailable ? (
         <>
-          {timecodes && timecodes.length > 0 ? <button
-            type="button"
-            className="reader-card__timecodes-toggle"
-            aria-label={isTimecodesOpen ? t('youtubeTimecodes.hide') : t('youtubeTimecodes.show')}
-            aria-pressed={isTimecodesOpen}
-            aria-controls={`youtube-timecodes-${videoId}`}
-            onClick={() => setOpenPanel((panel) => panel === 'timecodes' ? null : 'timecodes')}
+          {timecodes && timecodes.length > 0 ? (
+            <PlayerToggle
+              kind="timecodes"
+              label={isTimecodesOpen ? t('youtubeTimecodes.hide') : t('youtubeTimecodes.show')}
+              isPressed={isTimecodesOpen}
+              controls={`youtube-timecodes-${videoId}`}
+              onClick={() => setOpenPanel(isTimecodesOpen ? null : 'timecodes')}
+              icon="⌁"
+            >
+              {t('youtubeTimecodes.timecodes')}
+            </PlayerToggle>
+          ) : null}
+          <PlayerSpeedToggle isDoubleSpeed={isDoubleSpeed} onClick={togglePlaybackSpeed} />
+          <PlayerToggle
+            kind="comments"
+            label={isCommentsOpen ? t('youtubeComments.hide') : t('youtubeComments.show')}
+            isPressed={isCommentsOpen}
+            controls={`youtube-comments-${videoId}`}
+            onClick={() => setOpenPanel(isCommentsOpen ? null : 'comments')}
+            icon="☰"
           >
-            <span aria-hidden="true">⌁</span>
-            {t('youtubeTimecodes.timecodes')}
-          </button> : null}
-          <button
-            type="button"
-            className="reader-card__speed-toggle"
-            aria-label={t('preview.playbackSpeed', { speed: isDoubleSpeed ? '2x' : '1x' })}
-            aria-pressed={isDoubleSpeed}
-            onClick={togglePlaybackSpeed}
-          >
-            {isDoubleSpeed ? '2x' : '1x'}
-          </button>
-          <button
-            type="button"
-            className="reader-card__comments-toggle"
-            aria-label={isCommentsOpen ? t('youtubeComments.hide') : t('youtubeComments.show')}
-            aria-pressed={isCommentsOpen}
-            aria-controls={`youtube-comments-${videoId}`}
-            onClick={() => setOpenPanel((panel) => panel === 'comments' ? null : 'comments')}
-          >
-            <span aria-hidden="true">☰</span>
             {t('youtubeComments.comments')}
-          </button>
+          </PlayerToggle>
         </>
       ) : undefined}
     >
       {isPlayerUnavailable ? (
-        <div className="reader-card__media-error" role="alert">
-          <strong>{t('preview.youtubeEmbedUnavailable')}</strong>
-          <span>{t('preview.youtubeEmbedError')}</span>
+        <MediaError title={t('preview.youtubeEmbedUnavailable')} description={t('preview.youtubeEmbedError')}>
           <a
             href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
             target="_blank"
@@ -121,7 +112,7 @@ export function YoutubePlayer({
           >
             {t('preview.watchOnYoutube')} <span aria-hidden="true">↗</span>
           </a>
-        </div>
+        </MediaError>
       ) : (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${parameters}`}

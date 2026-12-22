@@ -3,11 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { TikTokComment } from '../../../../shared/tiktokContracts';
 import { UserIcon } from '../Icons';
 
-type TikTokCreator = {
-  name: string;
-  avatarUrl: string | null;
-} | null;
-
 export function TikTokCommentsContent({
   comments,
   creator,
@@ -19,7 +14,7 @@ export function TikTokCommentsContent({
   onRetry,
 }: {
   comments: TikTokComment[] | null;
-  creator: TikTokCreator;
+  creator: { name: string; avatarUrl: string | null } | null;
   description: string | null;
   isLoading: boolean;
   loadFailed: boolean;
@@ -42,20 +37,19 @@ export function TikTokCommentsContent({
       <ol id={commentsId} className="tiktok-comments__list">
         {description ? (
           <li className="tiktok-comments__comment tiktok-comments__description">
-            {creator ? <TikTokCreatorIdentity creator={creator} /> : null}
+            {creator ? (
+              <div className="tiktok-comments__creator">
+                <TikTokAvatar className="tiktok-comments__creator-avatar" url={creator.avatarUrl} />
+                <strong>{creator.name}</strong>
+              </div>
+            ) : null}
             <p>{renderDescription(description)}</p>
           </li>
         ) : null}
         {comments.map((comment, index) => (
           <li className="tiktok-comments__comment" key={`${index}-${comment.text}`}>
             <div className="tiktok-comments__identity">
-              <span className="tiktok-comments__avatar">
-                {comment.avatarUrl ? (
-                  <img src={comment.avatarUrl} alt="" referrerPolicy="no-referrer" />
-                ) : (
-                  <UserIcon />
-                )}
-              </span>
+              <TikTokAvatar className="tiktok-comments__avatar" url={comment.avatarUrl} />
               <span className="tiktok-comments__author">
                 <strong>{comment.author}</strong>
                 {comment.username ? <small>@{comment.username}</small> : null}
@@ -64,7 +58,7 @@ export function TikTokCommentsContent({
             <p>{comment.text}</p>
           </li>
         ))}
-        {comments.length === 0 ? <TikTokCommentsEmptyItem itemLink={itemLink} /> : null}
+        {comments.length === 0 ? <TikTokCommentsEmpty as="li" itemLink={itemLink} /> : null}
       </ol>
     );
   }
@@ -78,53 +72,31 @@ export function TikTokCommentsContent({
     );
   }
 
-  return comments ? <TikTokCommentsEmpty commentsId={commentsId} itemLink={itemLink} /> : null;
+  return comments ? <TikTokCommentsEmpty id={commentsId} itemLink={itemLink} /> : null;
 }
 
-function TikTokCreatorIdentity({ creator }: { creator: NonNullable<TikTokCreator> }) {
+function TikTokAvatar({ className, url }: { className: string; url: string | null }) {
   return (
-    <div className="tiktok-comments__creator">
-      <span className="tiktok-comments__creator-avatar">
-        {creator.avatarUrl ? (
-          <img src={creator.avatarUrl} alt="" referrerPolicy="no-referrer" />
-        ) : (
-          <UserIcon />
-        )}
-      </span>
-      <strong>{creator.name}</strong>
-    </div>
+    <span className={className}>
+      {url ? <img src={url} alt="" referrerPolicy="no-referrer" /> : <UserIcon />}
+    </span>
   );
 }
 
-function TikTokCommentsEmpty({
-  commentsId,
-  itemLink,
-}: {
-  commentsId?: string;
+function TikTokCommentsEmpty({ as: Element = 'div', id, itemLink }: {
+  as?: 'div' | 'li';
+  id?: string;
   itemLink: string;
 }) {
   const { t } = useTranslation();
 
   return (
-    <div id={commentsId} className="tiktok-comments__empty">
+    <Element id={id} className="tiktok-comments__empty">
       <p>{t('comments.none')}</p>
       <a href={itemLink} target="_blank" rel="noreferrer">
         {t('comments.viewOnTikTok')} <span aria-hidden="true">↗</span>
       </a>
-    </div>
-  );
-}
-
-function TikTokCommentsEmptyItem({ itemLink }: { itemLink: string }) {
-  const { t } = useTranslation();
-
-  return (
-    <li className="tiktok-comments__empty">
-      <p>{t('comments.none')}</p>
-      <a href={itemLink} target="_blank" rel="noreferrer">
-        {t('comments.viewOnTikTok')} <span aria-hidden="true">↗</span>
-      </a>
-    </li>
+    </Element>
   );
 }
 

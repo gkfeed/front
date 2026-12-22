@@ -1,9 +1,7 @@
 import { getTwitchStreamTitle } from '../../../domain/twitchPreview';
 import { TwitchPreview } from '../../previews/TwitchPreview';
 import { TwitchTitle } from '../../TwitchTitle';
-import {
-  type ProviderRendererProps,
-} from './common';
+import type { ProviderRendererProps } from './common';
 
 export function TwitchVideoPreview({ facts, localizedPreview }: ProviderRendererProps<'twitch'>) {
   return <TwitchPreview channel={facts.channel} preview={localizedPreview} onPreviewError={facts.onPreviewError} />;

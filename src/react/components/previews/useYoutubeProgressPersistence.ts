@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 import type { YoutubePlayer } from '../../services/youtubeIframeApi';
-import { writeYoutubeProgress } from '../../services/youtubeProgress';
+import { writeMediaProgress } from '../../services/mediaProgress';
+import { useProgressAutosave } from './useProgressAutosave';
 
 export function useYoutubeProgressPersistence({
   playerRef,
@@ -41,25 +42,11 @@ export function useYoutubeProgressPersistence({
     if (position === null || duration === null) return;
     const now = Date.now();
     if (!force && now - lastPersistedAtRef.current < 4000) return;
-    writeYoutubeProgress(videoId, position, duration);
+    writeMediaProgress('youtube', videoId, position, duration);
     lastPersistedAtRef.current = now;
   }, [playerRef, sampleProgress, videoId]);
 
-  useEffect(() => {
-    const persistWhenHidden = () => {
-      if (document.visibilityState === 'hidden') persistProgress(true);
-    };
-    const persistOnPageHide = () => persistProgress(true);
-    const progressTimer = window.setInterval(() => persistProgress(), 5000);
-    window.addEventListener('pagehide', persistOnPageHide);
-    document.addEventListener('visibilitychange', persistWhenHidden);
-    return () => {
-      window.clearInterval(progressTimer);
-      window.removeEventListener('pagehide', persistOnPageHide);
-      document.removeEventListener('visibilitychange', persistWhenHidden);
-      persistProgress(true);
-    };
-  }, [persistProgress]);
+  useProgressAutosave(persistProgress);
 
   return {
     canPersistRef,

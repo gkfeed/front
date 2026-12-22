@@ -12,8 +12,8 @@ import {
   useDefaultReaderMode,
   setDefaultReaderMode,
 } from '../state/readerMode';
-import { usePluginPreferences } from '../state/usePluginPreferences';
-import { useReaderItemOrderPreferences } from '../state/useReaderItemOrderPreferences';
+import { usePluginPreferences } from '../state/pluginPreferencesContext';
+import { useReaderItemOrderPreferences } from '../state/readerItemOrderPreferencesContext';
 import { readViewedSeconds, saveViewedSeconds } from '../state/viewedThreshold';
 import { useThemePreference } from '../components/useThemePreference';
 

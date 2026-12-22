@@ -9,7 +9,7 @@ import {
 import type { OpenGraphPreview } from '../../../shared/previewContracts';
 import type { RemotePreview } from '../domain/feedItemCardContracts';
 import { mergeHltvLiveData } from '../domain/remotePreview';
-import { useFeatureUseCases } from '../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../state/featureUseCasesContext';
 import { useAsyncResource } from './useAsyncResource';
 
 const HLTV_LIVE_REFRESH_MS = 30_000;

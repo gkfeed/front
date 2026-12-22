@@ -12,6 +12,7 @@ import { getFeedItemChanges, syncFeedItems } from './feedItems';
 import type { Feed } from '../types';
 
 const USER = { id: 1, name: 'üser' };
+const BROWSER_REQUEST = { credentials: 'same-origin', redirect: 'error', signal: expect.any(AbortSignal) };
 const FEEDS: Feed[] = [
   { id: 1, title: 'News', type: 'rss', url: 'https://example.com/feed.xml' },
   { id: 2, title: 'Videos', type: 'youtube', url: 'https://youtube.com/example' },
@@ -35,11 +36,7 @@ describe('feed service', () => {
     respondWith(FEEDS);
 
     await expect(getAllFeeds(USER)).resolves.toEqual(FEEDS);
-    expect(fetch).toHaveBeenCalledWith('/api/v1/list', {
-      credentials: 'same-origin',
-      redirect: 'error',
-      signal: expect.any(AbortSignal),
-    });
+    expect(fetch).toHaveBeenCalledWith('/api/v1/list', BROWSER_REQUEST);
   });
 
   it('rejects missing user before requesting protected endpoints', async () => {
@@ -77,12 +74,10 @@ describe('feed service', () => {
 
     await expect(createFeed(input, USER)).resolves.toEqual(results);
     expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/v2/feeds', {
+      ...BROWSER_REQUEST,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      redirect: 'error',
       body: JSON.stringify(input),
-      signal: expect.any(AbortSignal),
     });
   });
 
@@ -172,11 +167,7 @@ describe('feed service', () => {
     await expect(getFeedItems(USER)).resolves.toEqual([
       { id: 10, feedId: 2, link: 'https://vk.com/wall-1_2', title: '', text: 'Text 🎉' },
     ]);
-    expect(fetch).toHaveBeenCalledWith('/api/v2/items/sync?limit=100', {
-      credentials: 'same-origin',
-      redirect: 'error',
-      signal: expect.any(AbortSignal),
-    });
+    expect(fetch).toHaveBeenCalledWith('/api/v2/items/sync?limit=100', BROWSER_REQUEST);
   });
 
   it('loads relative and legacy Shikimori anime links using the current host', async () => {
@@ -326,24 +317,14 @@ describe('feed service', () => {
     respondWithoutBody(204);
 
     await expect(deleteFeedItemById(10, USER)).resolves.toBeUndefined();
-    expect(fetch).toHaveBeenCalledWith('/api/v1/items/10', {
-      method: 'DELETE',
-      credentials: 'same-origin',
-      redirect: 'error',
-      signal: expect.any(AbortSignal),
-    });
+    expect(fetch).toHaveBeenCalledWith('/api/v1/items/10', { ...BROWSER_REQUEST, method: 'DELETE' });
   });
 
   it('deletes a feed using the API delete route', async () => {
     respondWithoutBody(200);
 
     await expect(deleteFeedById(7, USER)).resolves.toBeUndefined();
-    expect(fetch).toHaveBeenCalledWith('/api/v1/delete?id=7', {
-      method: 'DELETE',
-      credentials: 'same-origin',
-      redirect: 'error',
-      signal: expect.any(AbortSignal),
-    });
+    expect(fetch).toHaveBeenCalledWith('/api/v1/delete?id=7', { ...BROWSER_REQUEST, method: 'DELETE' });
   });
 
   it('exposes the status of failed requests', async () => {
@@ -353,11 +334,6 @@ describe('feed service', () => {
       message: 'Request failed with 401',
       status: 401,
     });
-    expect(fetch).toHaveBeenCalledWith('/api/v1/delete?id=7', {
-      method: 'DELETE',
-      credentials: 'same-origin',
-      redirect: 'error',
-      signal: expect.any(AbortSignal),
-    });
+    expect(fetch).toHaveBeenCalledWith('/api/v1/delete?id=7', { ...BROWSER_REQUEST, method: 'DELETE' });
   });
 });

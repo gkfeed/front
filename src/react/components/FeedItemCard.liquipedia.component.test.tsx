@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getLiquipediaPreview, getPreview, item } from './FeedItemCard.component.testUtils';
-import { FeedItemCard } from './FeedItemCard';
+import { getLiquipediaPreview, getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
 
 describe('FeedItemCard Liquipedia previews', () => {
   it('renders a Liquipedia match summary instead of the generic hero image', async () => {
@@ -29,11 +28,10 @@ describe('FeedItemCard Liquipedia previews', () => {
       tournament: 'The International 2026: Europe Regional Qualifier',
     });
 
-    render(<FeedItemCard item={{
-      ...item,
+    renderFeedItem({
       link: 'https://liquipedia.net/dota2/Match%3AID_example',
       title: 'Team Spirit vs VP.P',
-    }} />);
+    });
 
     expect(await screen.findByLabelText('Team Spirit 2 to 0 VP.Prodigy')).toBeTruthy();
     expect(screen.getByText('The International 2026: Europe Regional Qualifier')).toBeTruthy();

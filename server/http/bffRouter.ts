@@ -17,7 +17,7 @@ import {
   createBffRequestGate,
   type BffRequestGate,
 } from './bffRequestGate.js';
-import { bffResultCache, type BffResultCache } from './bffResultCache.js';
+import { bffResultCache, type BffCacheLoadOptions, type BffResultCache } from './bffResultCache.js';
 import { requireArticleSummaryKey, summarizeArticle } from '../articleSummary.js';
 import { suggestFeedType } from '../feedTypeSuggestion.js';
 import { isYoutubeChannelResolution } from '../../shared/youtubeChannel.js';
@@ -91,68 +91,65 @@ export async function routeBffRequest(
   requestRange?: string,
 ): Promise<boolean> {
   const requestContext = context ?? createDetachedRequestExecutionContext();
-  if (requestUrl.pathname === '/bff/article-summary') {
+  const { pathname } = requestUrl;
+  function loadCached<T>(
+    key: string,
+    load: (context: RequestExecutionContext) => Promise<T>,
+    options: Omit<BffCacheLoadOptions, 'context'>,
+  ) {
+    return requestGate.run(clientId, requestContext, () => resultCache.load(key, load, {
+      ...options, context: requestContext,
+    }));
+  }
+
+  if (pathname === '/bff/article-summary') {
     const input = getRequiredPreviewUrl(requestUrl);
     const apiKey = requireArticleSummaryKey();
-    const result = await requestGate.run(clientId, requestContext, () => (
-      resultCache.load(`${requestUrl.pathname}:${input}`, async (sharedContext) => {
-        const article = await resultCache.load(`/bff/article:${input}`, (articleContext) => (
-          useCases.article(input, articleContext)
-        ), { context: sharedContext, ttlMs: ARTICLE_CACHE_TTL_MS });
-        if (!isArticlePreview(article)) throw new Error('Invalid article contract');
-        return summarizeArticle(article, sharedContext, apiKey);
-      }, { context: requestContext, ttlMs: 30 * 60_000, timeoutMs: 30_000 })
-    ));
+    const result = await loadCached(`${pathname}:${input}`, async (sharedContext) => {
+      const article = await resultCache.load(`/bff/article:${input}`, (articleContext) => (
+        useCases.article(input, articleContext)
+      ), { context: sharedContext, ttlMs: ARTICLE_CACHE_TTL_MS });
+      if (!isArticlePreview(article)) throw new Error('Invalid article contract');
+      return summarizeArticle(article, sharedContext, apiKey);
+    }, { ttlMs: 30 * 60_000, timeoutMs: 30_000 });
     sendJson(response, 200, result);
     return true;
   }
-  if (requestUrl.pathname === '/bff/feed-type') {
+  if (pathname === '/bff/feed-type') {
     const input = getRequiredPreviewUrl(requestUrl);
     const title = requestUrl.searchParams.get('title')?.slice(0, 300);
-    const result = await requestGate.run(clientId, requestContext, () => (
-      resultCache.load(JSON.stringify([requestUrl.pathname, input, title ?? '']), (sharedContext) => (
-        suggestFeedType({ url: input, ...(title ? { title } : {}) }, sharedContext)
-      ), { context: requestContext, ttlMs: 5 * 60_000 })
-    ));
+    const result = await loadCached(JSON.stringify([pathname, input, title ?? '']), (sharedContext) => (
+      suggestFeedType({ url: input, ...(title ? { title } : {}) }, sharedContext)
+    ), { ttlMs: 5 * 60_000 });
     sendJson(response, 200, result);
     return true;
   }
-  if (requestUrl.pathname === '/bff/hltv-live') {
-    const result = await requestGate.run(clientId, requestContext, () => (
-      resultCache.load(requestUrl.pathname, (sharedContext) => useCases.hltvLiveIndex(sharedContext), {
-        context: requestContext,
-        ttlMs: 0,
-      })
-    ));
+  if (pathname === '/bff/hltv-live') {
+    const result = await loadCached(pathname, (sharedContext) => useCases.hltvLiveIndex(sharedContext), { ttlMs: 0 });
     sendJson(response, 200, result);
     return true;
   }
-  const jsonRoute = jsonPreviewRoutes.get(requestUrl.pathname);
+  const jsonRoute = jsonPreviewRoutes.get(pathname);
   if (jsonRoute) {
     const input = getRequiredPreviewUrl(requestUrl);
     const ttlMs = typeof jsonRoute.ttlMs === 'function' ? jsonRoute.ttlMs(input) : jsonRoute.ttlMs;
-    const result = await requestGate.run(clientId, requestContext, () => (
-      resultCache.load<unknown>(`${requestUrl.pathname}:${input}`, (sharedContext) => (
-        useCases[jsonRoute.useCase](input, sharedContext)
-      ), { context: requestContext, ttlMs })
-    ));
+    const result = await loadCached<unknown>(`${pathname}:${input}`, (sharedContext) => (
+      useCases[jsonRoute.useCase](input, sharedContext)
+    ), { ttlMs });
     if (jsonRoute.validate && !jsonRoute.validate(result)) throw new Error('Invalid preview contract');
     sendJson(response, 200, result);
     return true;
   }
 
-  if (requestUrl.pathname === '/bff/reddit-preview-image') {
+  if (pathname === '/bff/reddit-preview-image') {
     const input = getRequiredPreviewUrl(requestUrl);
-    const image = await requestGate.run(clientId, requestContext, () => (
-      resultCache.load(`${requestUrl.pathname}:${input}`, (sharedContext) => (
-        useCases.redditPreviewImage(input, sharedContext)
-      ), { context: requestContext, ttlMs: 5 * 60_000 })
-    ));
+    const image = await loadCached(`${pathname}:${input}`, (sharedContext) => (
+      useCases.redditPreviewImage(input, sharedContext)
+    ), { ttlMs: 5 * 60_000 });
     sendPreviewImage(response, image);
     return true;
   }
 
-  const { pathname } = requestUrl;
   if (pathname === '/bff/tiktok-media' || pathname === '/bff/vk-video' || pathname === '/bff/sasflix-media') {
     const input = getRequiredPreviewUrl(requestUrl);
     await hlsMediaRequestGate.run(clientId, requestContext, async () => {

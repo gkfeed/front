@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { feedPluginCatalog, type FeedPluginId } from '../domain/feedItemProviderPresentation';
 import { isPluginSettingValue, pluginSettingsStorageKey, validatePluginSettings, type PluginSettingsValues } from '../domain/feedPluginSettings';
+import { readStored, readStoredJson, removeStored, writeStored } from '../platform/storage';
 import { PluginSettingsContext } from './pluginSettingsContext';
 
 const configurablePlugins = feedPluginCatalog.filter((plugin) => plugin.settings?.length);
@@ -44,30 +45,18 @@ export function PluginSettingsProvider({ children }: { children: ReactNode }) {
 
 function readSettings(plugin: ConfigurablePlugin): PluginSettingsValues {
   const schema = plugin.settings ?? [];
-  if (typeof window === 'undefined') return validatePluginSettings(schema, {});
-  try {
-    const stored = window.localStorage.getItem(pluginSettingsStorageKey(plugin));
-    if (stored !== null) {
-      try { return validatePluginSettings(schema, JSON.parse(stored)); }
-      catch { return validatePluginSettings(schema, {}); }
-    }
-    const legacy = Object.fromEntries(schema.map((field) => {
-      const value = field.legacyStorageKey ? window.localStorage.getItem(field.legacyStorageKey) : null;
-      return [field.id, field.type === 'boolean' && value !== null ? value === 'true' : value];
-    }));
-    return validatePluginSettings(schema, legacy);
-  } catch {
-    return validatePluginSettings(schema, {});
-  }
+  const storageKey = pluginSettingsStorageKey(plugin);
+  if (readStored(storageKey) !== null) return validatePluginSettings(schema, readStoredJson(storageKey));
+  return validatePluginSettings(schema, Object.fromEntries(schema.map((field) => {
+    const value = field.legacyStorageKey ? readStored(field.legacyStorageKey) : null;
+    return [field.id, field.type === 'boolean' && value !== null ? value === 'true' : value];
+  })));
 }
 
 function writeSettings(plugin: ConfigurablePlugin, settings: PluginSettingsValues): void {
-  try {
-    window.localStorage.setItem(pluginSettingsStorageKey(plugin), JSON.stringify(settings));
-    plugin.settings?.forEach((field) => {
-      if (field.legacyStorageKey) window.localStorage.removeItem(field.legacyStorageKey);
-    });
-  } catch {
-    // Preserve legacy keys on a failed migration and keep the in-memory values.
-  }
+  // Preserve legacy keys when a migration cannot be saved.
+  if (!writeStored(pluginSettingsStorageKey(plugin), JSON.stringify(settings))) return;
+  plugin.settings?.forEach((field) => {
+    if (field.legacyStorageKey) removeStored(field.legacyStorageKey);
+  });
 }

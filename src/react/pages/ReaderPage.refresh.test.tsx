@@ -8,7 +8,7 @@ import { snapshot, changes } from '../services/feedItems.test.utils';
 import { deleteFeedItemById, getAllFeeds } from '../services/feeds';
 import { getReviewStateStorageKey } from '../hooks/reviewStateStorage';
 import { stubLocalStorage } from '../testUtils';
-import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
+import { deferSync, READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
 
 vi.mock('../services/feeds');
 vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
@@ -83,21 +83,16 @@ describe('ReaderPage background refresh', () => {
     storage.set(getReviewStateStorageKey('reader'), JSON.stringify({
       version: 1, pendingIds: [11, 10], revisitIds: [], keptItemIds: [],
     }));
-    let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
-    let finishLoad: ((items: typeof ITEMS) => void) | undefined;
-    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
-      publishProgress = onProgress;
-      return new Promise((resolve) => { finishLoad = (items) => resolve(snapshot(items)); });
-    });
+    const sync = deferSync();
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     renderReader();
 
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => publishProgress?.([ITEMS[1]]));
+    act(() => sync.publish([ITEMS[1]]));
     expect(await screen.findByText('Second story')).toBeTruthy();
-    act(() => publishProgress?.(ITEMS));
+    act(() => sync.publish(ITEMS));
     expect(screen.getByText('Second story')).toBeTruthy();
-    await act(async () => finishLoad?.(ITEMS));
+    await act(async () => sync.finish(ITEMS));
     expect(screen.getByText('Second story')).toBeTruthy();
     expect(screen.queryByText('First story')).toBeNull();
     fireEvent.keyDown(window, { key: 'd' });

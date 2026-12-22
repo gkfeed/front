@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
+import { PlayerPreviewButton, PlayerPreviewPoster } from './PlayerPreviewPoster';
 import { TheaterPlayerShell } from './TheaterPlayerShell';
 import { useHlsVideo } from './useHlsVideo';
 import { useTheaterDialog } from './useTheaterDialog';
+import { useTheaterPlayerState } from './useTheaterPlayerState';
 
 const MATRESHKA_HLS_CONFIG = {
   startLevel: -1,
@@ -28,15 +29,8 @@ export function MatreshkaPreview({
   onPreviewError,
 }: MatreshkaPreviewProps) {
   const { t } = useTranslation();
-  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
-  const [isTheaterOpen, setIsTheaterOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const playerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setIsPlayerOpen(false);
-    setIsTheaterOpen(false);
-  }, [videoId]);
+  const { isPlayerOpen, isTheaterOpen, setIsTheaterOpen, playerRef, triggerRef, openPlayer, toggleTheater } =
+    useTheaterPlayerState(videoId);
 
   useTheaterDialog({
     isOpen: isTheaterOpen,
@@ -46,40 +40,26 @@ export function MatreshkaPreview({
   });
 
   if (isPlayerOpen) {
+    const playerTitle = t('preview.matreshkaPlayer', { title });
     return (
-      <MatreshkaPlayer
-        videoId={videoId}
-        title={title}
-        isTheaterOpen={isTheaterOpen}
-        shellRef={playerRef}
-        onToggleTheater={() => setIsTheaterOpen((isOpen) => !isOpen)}
-      />
+      <TheaterPlayerShell title={playerTitle} isTheaterOpen={isTheaterOpen} onToggleTheater={toggleTheater} shellRef={playerRef}>
+        <iframe
+          src={`https://matreshka.tv/embed/video/${encodeURIComponent(videoId)}`}
+          title={playerTitle}
+          allow="autoplay; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      </TheaterPlayerShell>
     );
   }
 
   return (
     <div className="reader-card__preview-trigger-wrap">
-      <button
-        type="button"
-        ref={triggerRef}
-        className="reader-card__preview-trigger"
-        aria-label={t('preview.playMatreshka', { title })}
-        onClick={() => {
-          setIsPlayerOpen(true);
-          setIsTheaterOpen(true);
-        }}
-      />
-      {preview ? (
-        <div className="reader-card__preview reader-card__preview--matreshka-frame">
-          <img
-            src={preview.src}
-            alt={preview.alt}
-            referrerPolicy="no-referrer"
-            onError={onPreviewError}
-          />
-          {videoSrc ? <MatreshkaStreamFrame src={videoSrc} /> : null}
-        </div>
-      ) : null}
+      <PlayerPreviewButton ref={triggerRef} label={t('preview.playMatreshka', { title })} onClick={openPlayer} />
+      <PlayerPreviewPoster preview={preview} onError={onPreviewError} className="reader-card__preview--matreshka-frame">
+        {videoSrc ? <MatreshkaStreamFrame src={videoSrc} /> : null}
+      </PlayerPreviewPoster>
     </div>
   );
 }
@@ -119,41 +99,5 @@ function MatreshkaStreamFrame({ src }: { src: string }) {
       onSeeked={() => setIsReady(true)}
       onError={() => setHasFailed(true)}
     />
-  );
-}
-
-type MatreshkaPlayerProps = {
-  videoId: string;
-  title: string;
-  isTheaterOpen: boolean;
-  onToggleTheater: () => void;
-  shellRef: RefObject<HTMLDivElement | null>;
-};
-
-function MatreshkaPlayer({
-  videoId,
-  title,
-  isTheaterOpen,
-  onToggleTheater,
-  shellRef,
-}: MatreshkaPlayerProps) {
-  const { t } = useTranslation();
-  const playerTitle = t('preview.matreshkaPlayer', { title });
-
-  return (
-    <TheaterPlayerShell
-      title={playerTitle}
-      isTheaterOpen={isTheaterOpen}
-      onToggleTheater={onToggleTheater}
-      shellRef={shellRef}
-    >
-      <iframe
-        src={`https://matreshka.tv/embed/video/${encodeURIComponent(videoId)}`}
-        title={playerTitle}
-        allow="autoplay; fullscreen"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
-    </TheaterPlayerShell>
   );
 }

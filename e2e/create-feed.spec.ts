@@ -12,6 +12,11 @@ test.beforeEach(async ({ page }) => {
   await mockSession(page);
 });
 
+async function addFeed(page: Page) {
+  await page.getByRole('button', { name: 'Add feed' }).click();
+  await expect(page.getByText('Feed source saved.')).toBeVisible();
+}
+
 async function openCreator(page: Page, create: (route: Route) => Promise<void>) {
   const requests: string[] = [];
   await page.route('**/api/**', async (route) => {
@@ -68,8 +73,7 @@ test('detects Twitch channels, respects manual overrides and submits the detecte
   await expect(twitch).toBeVisible();
   await expect(title).toHaveValue('xQc - Twitch');
   expect(lookups).toEqual([channel, channel, channel]);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   expect(bodies).toEqual([{ url: channel, type: 'twitch', title: 'xQc - Twitch' }]);
   expect(requests).toEqual(['POST /api/v2/feeds']);
 });
@@ -113,8 +117,7 @@ test('URL-only Instagram creation accepts two results with one request and no me
     await route.fulfill({ json: { results: [{ created: true, item: posts }, { created: true, item: stories }] } });
   });
   await page.getByLabel('URL', { exact: true }).fill(url);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   expect(bodies).toEqual([{ url }]);
   expect(requests).toEqual(['POST /api/v2/feeds']);
 });
@@ -130,8 +133,7 @@ test('manual Instagram selection preserves the title and sends both types atomic
   await expect(page.getByRole('radio', { name: 'Author.Today' })).toHaveCount(0);
   await page.getByText('Instagram posts and stories', { exact: true }).click();
   await page.getByLabel('URL', { exact: true }).fill(url);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   expect(bodies).toEqual([{ url, title: 'My title', types: ['inst', 'stories'] }]);
   expect(requests).toEqual(['POST /api/v2/feeds']);
 });
@@ -146,8 +148,7 @@ test('a malformed response keeps input for a retry returning an existing resourc
   await page.getByRole('button', { name: 'Add feed' }).click();
   await expect(page.getByRole('alert')).toHaveText('Could not save feed source. Try again.');
   await expect(page.getByLabel('URL', { exact: true })).toHaveValue(url);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   expect(bodies).toEqual([{ url }, { url }]);
   expect(requests).toEqual(['POST /api/v2/feeds', 'POST /api/v2/feeds']);
 });
@@ -166,8 +167,7 @@ test('type_required allows retry with one explicit Instagram type and no title',
   await page.getByRole('button', { name: 'Type Automatic' }).click();
   await page.getByText('Instagram', { exact: true }).click();
   await expect(page.getByLabel('URL', { exact: true })).toHaveValue(url);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   expect(bodies).toEqual([{ url }, { url, type: 'inst' }]);
   expect(requests).toEqual(['POST /api/v2/feeds', 'POST /api/v2/feeds']);
 });
@@ -188,8 +188,7 @@ for (const tab of ['videos', 'shorts', 'streams']) {
     await page.getByLabel('Title (optional)').fill('My games');
     await page.getByRole('button', { name: 'Type Automatic' }).click();
     await page.getByText('YouTube', { exact: true }).click();
-    await page.getByRole('button', { name: 'Add feed' }).click();
-    await expect(page.getByText('Feed source saved.')).toBeVisible();
+    await addFeed(page);
     expect(bodies).toEqual([{ url: input, title: 'My games', type: 'yt' }]);
     expect(requests).toEqual(['POST /api/v2/feeds']);
   });
@@ -222,8 +221,7 @@ test('retains the YouTube title and type after a resolution error and saves a co
   await expect(page.getByLabel('Title (optional)')).toHaveValue('My games');
 
   await page.getByLabel('URL', { exact: true }).fill(permanent);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   expect(bodies).toEqual([
     { url: input, title: 'My games', type: 'yt' },
     { url: permanent, title: 'My games', type: 'yt' },
@@ -262,8 +260,7 @@ test(`fills and saves the ${preset.title} preset without a typed URL`, async ({ 
   expect(lookups).toEqual([]);
   expect(saved).toEqual([]);
 
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   await expect(shortcuts.getByRole('button', { name: `${preset.title}, already added`, exact: true })).toBeDisabled();
   await expect(url).toHaveCount(0);
   expect(saved).toEqual([preset]);
@@ -301,9 +298,7 @@ test('accepts a preset added after the page opened without reloading subscriptio
   const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
   await shortcuts.getByRole('button', { name: preset.title, exact: true }).click();
   const initialListRequests = listRequests;
-  await page.getByRole('button', { name: 'Add feed' }).click();
-
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   await expect(shortcuts.getByRole('button', { name: `${preset.title}, already added`, exact: true })).toBeDisabled();
   expect(submissions).toBe(1);
   expect(listRequests).toBe(initialListRequests);
@@ -368,8 +363,7 @@ test('adds a Boosty author and opens a synced video post with empty text', async
 
   await page.getByLabel('URL', { exact: true }).fill(url);
   await expect(page.getByRole('button', { name: 'Type Automatic' })).toBeVisible();
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   expect(saved).toEqual([{ title: feed.title, type: feed.type, url }]);
   expect(requests).toEqual(['POST /api/v2/feeds']);
 
@@ -406,8 +400,7 @@ test('validates and saves a RuTube channel, then displays its video in the Reade
   expect(requests).toEqual([]);
 
   await urlField.fill(url);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByText('Feed source saved.')).toBeVisible();
+  await addFeed(page);
   expect(requests).toEqual(['POST /api/v2/feeds']);
 
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
