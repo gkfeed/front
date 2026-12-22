@@ -2,30 +2,9 @@
   min-width: 0;
 }
 
-.reader-card__comments-toggle {
-  display: inline-flex;
-  min-height: 30px;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border: 1px solid var(--color-control-border);
-  border-radius: 8px;
-  background: var(--color-control-well);
-  color: var(--color-ink-inverse);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 750;
-  cursor: pointer;
-}
-
-.reader-card__comments-toggle[aria-pressed="true"] {
+:is(.reader-card__comments-toggle, .reader-card__timecodes-toggle)[aria-pressed="true"] {
   border-color: color-mix(in oklch, var(--color-field) 62%, var(--color-page));
   background: color-mix(in oklch, var(--color-field) 26%, var(--color-control-well));
-}
-
-.reader-card__comments-toggle:focus-visible {
-  outline: 2px solid var(--color-focus-light);
-  outline-offset: 2px;
 }
 
 .reader-card__player-content--with-aside {
@@ -34,21 +13,28 @@
   align-items: start;
 }
 
-.youtube-comments {
+:is(.youtube-comments, .youtube-timecodes) {
   display: grid;
   box-sizing: border-box;
   height: 0;
   min-width: 0;
   min-height: 100%;
   grid-template-rows: minmax(0, 1fr);
-  padding: 18px 10px 14px 18px;
   overflow: hidden;
   border-left: 1px solid rgb(255 255 255 / 14%);
   background: #18181b;
   color: #f7f7f8;
 }
 
-.youtube-comments__list {
+.youtube-comments {
+  padding: 18px 10px 14px 18px;
+}
+
+.youtube-timecodes {
+  padding: 12px;
+}
+
+:is(.youtube-comments__list, .youtube-timecodes__list) {
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -115,7 +101,7 @@
     grid-template-columns: 1fr;
   }
 
-  .youtube-comments {
+  :is(.youtube-comments, .youtube-timecodes) {
     height: auto;
     min-height: 0;
     max-height: 38dvh;

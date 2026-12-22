@@ -49,19 +49,11 @@
   color: transparent;
 }
 
-.reader-card__hltv-round-history-slot--ct {
+:is(.reader-card__hltv-round-history-slot--ct, .reader-card__hltv-round-history-slot--team-0) {
   color: #59b6ff;
 }
 
-.reader-card__hltv-round-history-slot--t {
-  color: #ffd34f;
-}
-
-.reader-card__hltv-round-history-slot--team-0 {
-  color: #59b6ff;
-}
-
-.reader-card__hltv-round-history-slot--team-1 {
+:is(.reader-card__hltv-round-history-slot--t, .reader-card__hltv-round-history-slot--team-1) {
   color: #ffd34f;
 }
 
