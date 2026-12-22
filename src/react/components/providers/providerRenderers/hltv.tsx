@@ -1,4 +1,5 @@
-import { HltvCountdown, HltvMatchup } from '../../previews/HltvMatch';
+import { HltvCountdown } from '../../previews/HltvCountdown';
+import { HltvMatchup } from '../../previews/HltvMatchup';
 import { FeedItemMediaPreview, type FeedItemCardProviderRendererProps } from './common';
 
 export function HltvPreview(props: FeedItemCardProviderRendererProps) {

@@ -25,10 +25,7 @@ export function TheaterPlayerShell({
   return (
     <div
       ref={shellRef}
-      className={[
-        'reader-card__player-shell',
-        isTheaterOpen ? 'reader-card__player-shell--theater' : '',
-      ].filter(Boolean).join(' ')}
+      className={`reader-card__player-shell${isTheaterOpen ? ' reader-card__player-shell--theater' : ''}`}
       role={isTheaterOpen ? 'dialog' : undefined}
       aria-modal={isTheaterOpen ? 'true' : undefined}
       aria-label={isTheaterOpen ? title : undefined}
@@ -36,18 +33,17 @@ export function TheaterPlayerShell({
       <div className="reader-card__player-stage">
         <div className="reader-card__player-toolbar">
           {toolbar}
-          <button
-            type="button"
-            className="reader-card__theater-toggle"
-            aria-label={isTheaterOpen ? t('preview.exitTheater') : t('preview.enterTheater')}
-            aria-pressed={isTheaterOpen}
+          <PlayerToggle
+            kind="theater"
+            label={isTheaterOpen ? t('preview.exitTheater') : t('preview.enterTheater')}
+            isPressed={isTheaterOpen}
             onClick={onToggleTheater}
+            icon={isTheaterOpen ? '↙' : '↗'}
           >
-            <span aria-hidden="true">{isTheaterOpen ? '↙' : '↗'}</span>
             {isTheaterOpen ? t('preview.exitTheaterShort') : t('preview.theater')}
-          </button>
+          </PlayerToggle>
         </div>
-        <div className={aside ? 'reader-card__player-content reader-card__player-content--with-aside' : 'reader-card__player-content'}>
+        <div className={`reader-card__player-content${aside ? ' reader-card__player-content--with-aside' : ''}`}>
           <div className="reader-card__preview reader-card__preview--player">
             {children}
           </div>
@@ -55,5 +51,39 @@ export function TheaterPlayerShell({
         </div>
       </div>
     </div>
+  );
+}
+
+export function PlayerToggle({ kind, label, isPressed, controls, onClick, icon, children }: {
+  kind: 'theater' | 'speed' | 'comments' | 'timecodes';
+  label: string;
+  isPressed: boolean;
+  controls?: string;
+  onClick: () => void;
+  icon?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`reader-card__${kind}-toggle`}
+      aria-label={label}
+      aria-pressed={isPressed}
+      aria-controls={controls}
+      onClick={onClick}
+    >
+      {icon ? <span aria-hidden="true">{icon}</span> : null}
+      {children}
+    </button>
+  );
+}
+
+export function PlayerSpeedToggle({ isDoubleSpeed, onClick }: { isDoubleSpeed: boolean; onClick: () => void }) {
+  const { t } = useTranslation();
+  const speed = isDoubleSpeed ? '2x' : '1x';
+  return (
+    <PlayerToggle kind="speed" label={t('preview.playbackSpeed', { speed })} isPressed={isDoubleSpeed} onClick={onClick}>
+      {speed}
+    </PlayerToggle>
   );
 }

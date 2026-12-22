@@ -8,14 +8,12 @@ import { readMediaProgress, writeMediaProgress } from '../../services/mediaProgr
 import { formatVideoTime } from './formatVideoTime';
 import { MediaError } from './MediaError';
 import { PlayerPreviewButton, PlayerPreviewPoster } from './PlayerPreviewPoster';
-import { TheaterPlayerShell } from './TheaterPlayerShell';
+import { PlayerSpeedToggle, TheaterPlayerShell } from './TheaterPlayerShell';
 import { useHlsVideo } from './useHlsVideo';
 import { useTheaterDialog } from './useTheaterDialog';
 import { useProgressAutosave } from './useProgressAutosave';
 
-const SASFLIX_HLS_CONFIG = {
-  capLevelToPlayerSize: true,
-} satisfies Partial<HlsConfig>;
+const SASFLIX_HLS_CONFIG = { capLevelToPlayerSize: true } satisfies Partial<HlsConfig>;
 
 type SasflixPreviewProps = {
   href: string;
@@ -235,11 +233,8 @@ function SasflixPlayer({
               {t('preview.continueVideo', { position: formatVideoTime(resumePosition) })}
             </button>
           ) : null}
-          <button
-            type="button"
-            className="reader-card__speed-toggle"
-            aria-label={t('preview.playbackSpeed', { speed: isDoubleSpeed ? '2x' : '1x' })}
-            aria-pressed={isDoubleSpeed}
+          <PlayerSpeedToggle
+            isDoubleSpeed={isDoubleSpeed}
             onClick={() => {
               const video = videoRef.current;
               if (!video) return;
@@ -248,9 +243,7 @@ function SasflixPlayer({
               video.playbackRate = nextRate;
               setIsDoubleSpeed(nextRate === 2);
             }}
-          >
-            {isDoubleSpeed ? '2x' : '1x'}
-          </button>
+          />
         </>
       )}
     >

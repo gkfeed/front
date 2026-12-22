@@ -26,7 +26,7 @@ export function FeedItemEmbedMedia({
   const soundGesture = useSoundGesture(isAppleMobileDevice(), preview.src);
   const embed = isTikTok ? (
     playbackMode === 'preview'
-      ? <TikTokPreview href={href} src={preview.src} title={preview.alt} soundGesture={soundGesture} />
+      ? <TikTokPreview href={href} title={preview.alt} soundGesture={soundGesture} />
       : <TikTokEmbed src={preview.src} title={preview.alt} soundGesture={soundGesture} />
   ) : (
     <div className={`reader-card__preview ${isShortVideo

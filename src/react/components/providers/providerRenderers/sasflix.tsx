@@ -1,7 +1,5 @@
 import { SasflixPreview } from '../../previews/SasflixPreview';
-import {
-  type ProviderRendererProps,
-} from './common';
+import type { ProviderRendererProps } from './common';
 
 export function SasflixVideoPreview({ facts, localizedPreview }: ProviderRendererProps<'sasflix'>) {
   return <SasflixPreview href={facts.item.link} publicationId={facts.publicationId} title={facts.item.title} videoSrc={facts.openGraphPreview?.video ?? null} previewStatus={facts.previewStatus} preview={localizedPreview} onPreviewError={facts.onPreviewError} />;

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FeedItem } from '../../types';
 import type { parseLiveballMatch } from '../../domain/liveballMatch';
 import type { OneFootballMatchSnapshot } from '../../../../shared/previewContracts';
-import { formatHltvCountdown } from './hltvPresentation';
+import { useMatchCountdown } from './useMatchCountdown';
 
 export function LiveballMatch({ item, match, snapshot = null }: {
   item: FeedItem;
@@ -48,22 +48,6 @@ function TeamCrest({ name, logo }: { name: string; logo: string | null }) {
 }
 
 function LiveballCountdown({ startsAt }: { startsAt: string }) {
-  const { t } = useTranslation();
-  const start = Date.parse(startsAt);
-  const [now, setNow] = useState(Date.now);
-
-  useEffect(() => {
-    setNow(Date.now());
-    if (!Number.isFinite(start) || start <= Date.now()) return;
-    const interval = window.setInterval(() => {
-      const current = Date.now();
-      setNow(current);
-      if (current >= start) window.clearInterval(interval);
-    }, 1_000);
-    return () => window.clearInterval(interval);
-  }, [start]);
-
-  const remaining = start - now;
-  if (!Number.isFinite(start) || remaining <= 0) return null;
-  return <span className="liveball-match__countdown">{t('hltv.startsIn')} {formatHltvCountdown(remaining)}</span>;
+  const countdown = useMatchCountdown(startsAt);
+  return countdown ? <span className="liveball-match__countdown">{countdown}</span> : null;
 }

@@ -33,17 +33,14 @@ export function useFeedItemCardResource(item: FeedItem, eagerPreview = false) {
     setPreviewFailures(0);
   }, [item.link, providerView.provider, remotePreview.openGraphPreview]);
 
+  const { cardRef, previewStatus } = remotePreview;
   return {
-    providerView,
-    nsfwMode,
-    shouldHideNsfw: previewPolicy.shouldHideNsfw,
-    cardRef: remotePreview.cardRef,
-    openGraphPreview: remotePreview.openGraphPreview,
-    liquipediaMatch: remotePreview.liquipediaMatch,
-    previewStatus: remotePreview.previewStatus,
-    previewFailures,
-    isPreviewPending: previewPolicy.showLoadingPlaceholder
-      && remotePreview.previewStatus === 'pending',
-    onPreviewError: () => setPreviewFailures((failures) => failures + 1),
+    input: { item, providerView, nsfwMode, remotePreview, previewFailures },
+    asyncState: {
+      cardRef,
+      previewStatus,
+      isPreviewPending: previewPolicy.showLoadingPlaceholder && previewStatus === 'pending',
+      onPreviewError: () => setPreviewFailures((failures) => failures + 1),
+    },
   };
 }

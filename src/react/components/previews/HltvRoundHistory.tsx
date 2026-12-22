@@ -51,45 +51,32 @@ export function HltvRoundHistory({
             {roundNumbers.flatMap((roundNumber) => {
               const result = results.get(roundNumber);
               const won = result?.teamIndex === teamIndex;
-              const winnerSide = won && teamSides
+              const winner = teamSides
                 ? getHltvRoundSide(teamIndex, roundNumber, teamSides, swapAfterRound, lastRound)
-                : null;
-              const winnerClass = won
-                ? winnerSide
-                  ? `reader-card__hltv-round-history-slot--${winnerSide}`
-                  : `reader-card__hltv-round-history-slot--team-${teamIndex}`
-                : '';
+                : `team-${teamIndex}`;
+              const label = won ? t(`hltv.${OUTCOME_LABELS[result.outcome]}`, { round: roundNumber }) : undefined;
+              const swapLabel = teamIndex === 0 ? t('hltv.sideSwap') : undefined;
               const slot = (
                 <span
-                  className={[
-                    'reader-card__hltv-round-history-slot',
-                    winnerClass,
-                  ].filter(Boolean).join(' ')}
+                  className={`reader-card__hltv-round-history-slot${won ? ` reader-card__hltv-round-history-slot--${winner}` : ''}`}
                   key={roundNumber}
                   role={won ? 'img' : undefined}
-                  aria-label={won && result
-                    ? t(`hltv.${OUTCOME_LABELS[result.outcome]}`, { round: roundNumber })
-                    : undefined}
-                  title={won && result
-                    ? t(`hltv.${OUTCOME_LABELS[result.outcome]}`, { round: roundNumber })
-                    : undefined}
+                  aria-label={label}
+                  title={label}
                 >
-                  {won && result ? <HltvRoundIcon outcome={result.outcome} /> : null}
+                  {won ? <HltvRoundIcon outcome={result.outcome} /> : null}
                 </span>
               );
               if (roundNumber !== swapAfterRound) return [slot];
               return [
                 slot,
                 <span
-                  className={[
-                    'reader-card__hltv-round-history-swap',
-                    teamIndex === 0 ? 'reader-card__hltv-round-history-swap--label' : '',
-                  ].filter(Boolean).join(' ')}
+                  className={`reader-card__hltv-round-history-swap${swapLabel ? ' reader-card__hltv-round-history-swap--label' : ''}`}
                   key={`swap-${roundNumber}`}
-                  role={teamIndex === 0 ? 'img' : undefined}
-                  aria-label={teamIndex === 0 ? t('hltv.sideSwap') : undefined}
-                  title={teamIndex === 0 ? t('hltv.sideSwap') : undefined}
-                  aria-hidden={teamIndex === 0 ? undefined : true}
+                  role={swapLabel ? 'img' : undefined}
+                  aria-label={swapLabel}
+                  title={swapLabel}
+                  aria-hidden={swapLabel ? undefined : true}
                 />,
               ];
             })}

@@ -27,29 +27,14 @@ export type FeedItemProviderLoadingRules = {
   remotePreview: RemotePreviewSource;
   livePreview: 'none' | 'hltv';
   loadingPlaceholder: 'always' | 'when-missing' | 'none';
-  previewMode: 'local-first' | 'tiktok-embed';
-  description: 'none' | 'vk';
-  metadata: 'none' | 'hltv';
 };
 
 export type FeedPluginId = Exclude<FeedItemProvider, 'generic'>;
 
-export type PluginSettingDefinition =
-  | {
-    id: string;
-    type: 'boolean';
-    defaultValue: boolean;
-    labelKey: string;
-    legacyStorageKey?: string;
-  }
-  | {
-    id: string;
-    type: 'select';
-    defaultValue: string;
-    labelKey: string;
-    legacyStorageKey?: string;
-    options: readonly { value: string; labelKey: string }[];
-  };
+export type PluginSettingDefinition = { id: string; labelKey: string; legacyStorageKey?: string } & (
+  | { type: 'boolean'; defaultValue: boolean }
+  | { type: 'select'; defaultValue: string; options: readonly { value: string; labelKey: string }[] }
+);
 
 export type FeedItemProviderDefinition<Id extends FeedPluginId = FeedPluginId> = {
   id: Id;
@@ -63,44 +48,25 @@ export type FeedItemProviderDefinition<Id extends FeedPluginId = FeedPluginId> =
   settingsVersion: number;
 };
 
-type FeedItemProviderResource = Pick<FeedItemProviderDefinition, 'matches' | 'loading'> & {
-  analyze: (item: FeedItem, url: URL | null) => FeedItemProviderIdentity;
-}
-  & Partial<Pick<FeedItemProviderDefinition, 'id' | 'title' | 'matchesLegacy' | 'live' | 'settings'>>;
+type FeedItemProviderResource = Pick<FeedItemProviderDefinition, 'matches' | 'loading'>
+  & Partial<Omit<FeedItemProviderDefinition, 'analyze'>>
+  & { analyze: (item: FeedItem, url: URL | null) => FeedItemProviderIdentity };
 
 const defaultLoadingRules: FeedItemProviderLoadingRules = {
   remotePreview: 'open-graph',
   livePreview: 'none',
   loadingPlaceholder: 'when-missing',
-  previewMode: 'local-first',
-  description: 'none',
-  metadata: 'none',
 };
 
 export function defineFeedPlugin<Id extends FeedPluginId>(
   id: Id,
   title: string,
-  overrides: {
-    analyze: FeedItemProviderDefinition<NoInfer<Id>>['analyze'];
-    matches?: FeedItemProviderDefinition['matches'];
-    matchesLegacy?: FeedItemProviderDefinition['matchesLegacy'];
-    loading?: Partial<FeedItemProviderLoadingRules>;
-    live?: true;
-    settings?: readonly PluginSettingDefinition[];
-    settingsVersion?: number;
-  },
+  { loading, ...definition }: Pick<
+    FeedItemProviderDefinition<NoInfer<Id>>,
+    'analyze' | 'matches' | 'matchesLegacy' | 'live' | 'settings'
+  > & { loading?: Partial<FeedItemProviderLoadingRules>; settingsVersion?: number },
 ): FeedItemProviderDefinition<Id> {
-  return {
-    id,
-    title,
-    matches: overrides.matches ?? (() => false),
-    matchesLegacy: overrides.matchesLegacy,
-    loading: { ...defaultLoadingRules, ...overrides.loading },
-    live: overrides.live,
-    settings: overrides.settings,
-    analyze: overrides.analyze,
-    settingsVersion: overrides.settingsVersion ?? 1,
-  };
+  return { id, title, settingsVersion: 1, ...definition, loading: { ...defaultLoadingRules, ...loading } };
 }
 
 /** Provider detection and the loading facts needed before a remote response exists. */
@@ -109,7 +75,7 @@ export const feedItemProviderResources = {
   hltv: defineFeedPlugin('hltv', 'HLTV', {
     analyze: () => ({ provider: 'hltv' }),
     matches: (_item, url) => Boolean(url && isHltvMatchUrl(url)),
-    loading: { livePreview: 'hltv', metadata: 'hltv' },
+    loading: { livePreview: 'hltv' },
     live: true,
   }),
   instagram: defineFeedPlugin('instagram', 'Instagram', {
@@ -156,7 +122,7 @@ export const feedItemProviderResources = {
   tiktok: defineFeedPlugin('tiktok', 'TikTok', {
     analyze: () => ({ provider: 'tiktok' }),
     matches: (_item, url) => Boolean(url && isTikTokVideoUrl(url)),
-    loading: { remotePreview: 'none', previewMode: 'tiktok-embed' },
+    loading: { remotePreview: 'none' },
     settings: [
       {
         id: 'hideItems',
@@ -187,7 +153,6 @@ export const feedItemProviderResources = {
   vk: defineFeedPlugin('vk', 'VK', {
     analyze: () => ({ provider: 'vk' }),
     matches: (_item, url) => Boolean(url && isVkHost(url.hostname)),
-    loading: { description: 'vk' },
   }),
   youtube: defineFeedPlugin('youtube', 'YouTube', {
     analyze: (_item, url) => ({ provider: 'youtube', videoId: requirePayload(url && getYoutubeVideoId(url), 'youtube') }),

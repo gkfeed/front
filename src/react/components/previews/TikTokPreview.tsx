@@ -6,22 +6,14 @@ import { FeedItemVideoMedia } from './FeedItemVideoMedia';
 import { MediaError } from './MediaError';
 import { TikTokSlideshow } from './TikTokSlideshow';
 
-export function TikTokPreview(props: {
-  href: string;
-  src: string;
-  title: string;
-  soundGesture: SoundGestureLifecycle;
-}) {
+type TikTokPreviewProps = { href: string; title: string; soundGesture: SoundGestureLifecycle };
+
+export function TikTokPreview(props: TikTokPreviewProps) {
   // Remount on post changes so late requests and player state cannot affect the next post.
   return <TikTokPreviewPlayer key={props.href} {...props} />;
 }
 
-function TikTokPreviewPlayer({ href, title, soundGesture }: {
-  href: string;
-  src: string;
-  title: string;
-  soundGesture: SoundGestureLifecycle;
-}) {
+function TikTokPreviewPlayer({ href, title, soundGesture }: TikTokPreviewProps) {
   const { t } = useTranslation();
   const { playback, unavailable, slow, onPlaybackError } = useTikTokPlayback(href);
   const username = getTikTokUsername(href);

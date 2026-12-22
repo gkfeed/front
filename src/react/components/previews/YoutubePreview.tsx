@@ -6,7 +6,7 @@ import { PlayerPreviewButton, PlayerPreviewPoster } from './PlayerPreviewPoster'
 import { useYoutubePreviewSession } from './useYoutubePreviewSession';
 import { YoutubePlayer } from './YoutubePlayer';
 
-export type YoutubePreviewProps = {
+type YoutubePreviewProps = {
   onPreviewError: () => void;
   preview: LocalizedFeedItemPreview | null;
   title: string;
@@ -38,6 +38,8 @@ export function YoutubePreview({
     );
   }
 
+  const resumeLabel = session.resumeProgress
+    && t('preview.continueVideo', { position: formatVideoTime(session.resumeProgress.position) });
   return (
     <div className="reader-card__preview-trigger-wrap">
       <PlayerPreviewButton ref={session.triggerRef} label={t('preview.playVideo', { title })} onClick={session.openPlayer} />
@@ -48,23 +50,13 @@ export function YoutubePreview({
           if (isYoutubeMissingThumbnail(event.currentTarget)) onPreviewError();
         }}
       >
-        {session.resumeProgress ? (
-          <div
-            className="reader-card__preview-progress"
-            role="img"
-            aria-label={t('preview.continueVideo', {
-              position: formatVideoTime(session.resumeProgress.position),
-            })}
-          >
+        {session.resumeProgress && resumeLabel ? (
+          <div className="reader-card__preview-progress" role="img" aria-label={resumeLabel}>
             <div
               className="reader-card__preview-progress-fill"
               style={{ width: `${progressPercent(session.resumeProgress)}%` }}
             />
-            <span className="reader-card__preview-progress-label">
-              {t('preview.continueVideo', {
-                position: formatVideoTime(session.resumeProgress.position),
-              })}
-            </span>
+            <span className="reader-card__preview-progress-label">{resumeLabel}</span>
           </div>
         ) : null}
       </PlayerPreviewPoster>

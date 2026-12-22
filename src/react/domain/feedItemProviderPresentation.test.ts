@@ -36,7 +36,7 @@ const providerLoadingDecisions: ReadonlyArray<[
   Partial<ReturnType<typeof getFeedItemProviderLoadingRules>>,
 ]> = [
   ['generic', {}],
-  ['hltv', { livePreview: 'hltv', metadata: 'hltv' }],
+  ['hltv', { livePreview: 'hltv' }],
   ['instagram', {}],
   ['liquipedia', { remotePreview: 'liquipedia' }],
   ['liveball', {}],
@@ -46,9 +46,9 @@ const providerLoadingDecisions: ReadonlyArray<[
   ['rezka', {}],
   ['sasflix', { loadingPlaceholder: 'none' }],
   ['spotify', {}],
-  ['tiktok', { remotePreview: 'none', previewMode: 'tiktok-embed' }],
+  ['tiktok', { remotePreview: 'none' }],
   ['twitch', { remotePreview: 'none' }],
-  ['vk', { description: 'vk' }],
+  ['vk', {}],
   ['youtube', {}],
 ];
 
