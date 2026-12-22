@@ -27,6 +27,14 @@ function renderLiveLiquidSpirit(
   renderFeedItem({ link: url });
 }
 
+function withSnapshot(
+  preview: ReturnType<typeof makeHltvPreview>,
+  changes: Partial<HltvMatchSnapshot>,
+) {
+  const { providerData } = preview;
+  return { ...preview, providerData: { ...providerData, snapshot: { ...providerData.snapshot, ...changes } } };
+}
+
 describe('FeedItemCard HLTV previews', () => {
   it.each(['viewport', 'page', 'page without observer'])(
     'pauses polling and refreshes immediately on return: %s',
@@ -144,10 +152,7 @@ describe('FeedItemCard HLTV previews', () => {
       completedMaps: [],
     }));
 
-    renderFeedItem({
-      link: 'https://www.hltv.org/matches/2396021/spirit-vs-mouz-blast-bounty-2026-season-2-finals',
-      title: 'Spirit vs MOUZ',
-    });
+    renderFeedItem({ link: 'https://www.hltv.org/matches/2396021/spirit-vs-mouz-blast-bounty-2026-season-2-finals', title: 'Spirit vs MOUZ' });
 
     expect(await screen.findByRole('link', { name: 'Spirit versus MOUZ' })).toBeTruthy();
     expect(screen.getByText('Spirit')).toBeTruthy();
@@ -192,10 +197,7 @@ describe('FeedItemCard HLTV previews', () => {
       score: ['1', '2'],
     }));
 
-    renderFeedItem({
-      link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-      title: 'Liquid vs Spirit',
-    });
+    renderFeedItem({ link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event', title: 'Liquid vs Spirit' });
 
     expect(await screen.findByRole('link', {
       name: 'Liquid versus Spirit, final score 1 to 2',
@@ -227,10 +229,7 @@ describe('FeedItemCard HLTV previews', () => {
       ],
     }));
 
-    renderFeedItem({
-      link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-      title: 'Liquid vs Spirit',
-    });
+    renderFeedItem({ link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event', title: 'Liquid vs Spirit' });
 
     const summary = await screen.findByText('Player stats');
     expect(summary.closest('details')?.open).toBe(true);
@@ -268,10 +267,7 @@ describe('FeedItemCard HLTV previews', () => {
       teamSides: ['ct', 't'],
     }));
 
-    renderFeedItem({
-      link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event',
-      title: 'Liquid vs Spirit',
-    });
+    renderFeedItem({ link: 'https://www.hltv.org/matches/2396006/liquid-vs-spirit-event', title: 'Liquid vs Spirit' });
 
     expect(await screen.findByRole('link', {
       name: 'Liquid versus Spirit, live score 1 to 0, current map Anubis 12 to 10, Liquid CT, Spirit T',
@@ -445,25 +441,13 @@ describe('FeedItemCard HLTV previews', () => {
     });
     expect(screen.getByText(/^Starts in /)).toBeTruthy();
 
-    getPreview.mockResolvedValue({
-      ...preview,
-      providerData: {
-        ...preview.providerData,
-        snapshot: { ...preview.providerData.snapshot, status: 'live', score: ['0', '0'] },
-      },
-    });
+    getPreview.mockResolvedValue(withSnapshot(preview, { status: 'live', score: ['0', '0'] }));
     await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
 
     expect(screen.getByRole('link', { name: 'OG versus Spirit, live score 0 to 0' })).toBeTruthy();
     expect(screen.queryByText(/^Starts in /)).toBeNull();
 
-    getPreview.mockResolvedValue({
-      ...preview,
-      providerData: {
-        ...preview.providerData,
-        snapshot: { ...preview.providerData.snapshot, status: 'over', score: ['1', '2'] },
-      },
-    });
+    getPreview.mockResolvedValue(withSnapshot(preview, { status: 'over', score: ['1', '2'] }));
     await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
 
     expect(screen.getByRole('link', { name: 'OG versus Spirit, final score 1 to 2' })).toBeTruthy();
@@ -488,41 +472,11 @@ describe('FeedItemCard HLTV previews', () => {
       status: 'live',
     });
     getPreview
-      .mockResolvedValueOnce({
-        ...basePreview,
-        providerData: {
-          ...basePreview.providerData,
-          snapshot: { ...basePreview.providerData.snapshot, score: ['1', '0'], currentMap: { name: 'Anubis', score: ['12', '10'] } },
-        },
-      })
-      .mockResolvedValueOnce({
-        ...basePreview,
-        providerData: {
-          ...basePreview.providerData,
-          snapshot: { ...basePreview.providerData.snapshot, score: ['1', '0'], currentMap: null },
-        },
-      })
-      .mockResolvedValueOnce({
-        ...basePreview,
-        providerData: {
-          ...basePreview.providerData,
-          snapshot: { ...basePreview.providerData.snapshot, status: 'scheduled', score: null, currentMap: null },
-        },
-      })
-      .mockResolvedValueOnce({
-        ...basePreview,
-        providerData: {
-          ...basePreview.providerData,
-          snapshot: { ...basePreview.providerData.snapshot, score: ['1', '0'], currentMap: { name: 'Anubis', score: ['12', '11'] } },
-        },
-      })
-      .mockResolvedValueOnce({
-        ...basePreview,
-        providerData: {
-          ...basePreview.providerData,
-          snapshot: { ...basePreview.providerData.snapshot, status: 'over', score: ['1', '2'], currentMap: null },
-        },
-      });
+      .mockResolvedValueOnce(withSnapshot(basePreview, { score: ['1', '0'], currentMap: { name: 'Anubis', score: ['12', '10'] } }))
+      .mockResolvedValueOnce(withSnapshot(basePreview, { score: ['1', '0'], currentMap: null }))
+      .mockResolvedValueOnce(withSnapshot(basePreview, { status: 'scheduled', score: null, currentMap: null }))
+      .mockResolvedValueOnce(withSnapshot(basePreview, { score: ['1', '0'], currentMap: { name: 'Anubis', score: ['12', '11'] } }))
+      .mockResolvedValueOnce(withSnapshot(basePreview, { status: 'over', score: ['1', '2'], currentMap: null }));
 
     renderFeedItem({ link: basePreview.url });
     await act(async () => {

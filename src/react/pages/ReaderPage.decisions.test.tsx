@@ -26,9 +26,7 @@ vi.mock('../state/useAuth', () => {
 
 beforeEach(stubLocalStorage);
 
-afterEach(() => {
-  resetReaderPageTest();
-});
+afterEach(resetReaderPageTest);
 
 describe('ReaderPage decisions', () => {
   it.each(['rezka', 'rezka:collection', 'web'])('keeps the whole %s source', async (type) => {
@@ -77,11 +75,7 @@ describe('ReaderPage decisions', () => {
     const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
-    render(
-      <MemoryRouter initialEntries={['/reader']}>
-        <ReaderPage />
-      </MemoryRouter>,
-    );
+    renderReaderPage();
 
     expect(await screen.findByText('First story')).toBeTruthy();
     clock.mockReturnValue(activeMs);

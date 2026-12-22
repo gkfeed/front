@@ -32,6 +32,10 @@ async function openYoutubeCardAndWaitForApi() {
   return view;
 }
 
+function readYoutubeProgress() {
+  return JSON.parse(localStorage.getItem(progressKey)!);
+}
+
 function seedYoutubeProgress() {
   localStorage.setItem(progressKey, JSON.stringify({ position: 108, duration: 3600, updatedAt: Date.now() }));
 }
@@ -146,10 +150,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('opens a YouTube player in theater mode when the card is clicked', () => {
-    render(<FeedItemCard item={{
-      ...youtubeItem,
-      text: 'Example video',
-    }} />);
+    render(<FeedItemCard item={{ ...youtubeItem, text: 'Example video' }} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Example video' }));
 
@@ -207,9 +208,7 @@ describe('FeedItemCard YouTube and general states', () => {
     const player = makeYoutubePlayer(() => 120);
     installYoutubePlayer(player);
     openYoutubeCard();
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await act(async () => { await Promise.resolve(); });
     fireEvent.click(await screen.findByRole('button', { name: 'Show video timecodes' }));
 
     const timecode = await screen.findByRole('button', { name: 'Go to 4:30, Opening topic' });
@@ -308,8 +307,7 @@ describe('FeedItemCard YouTube and general states', () => {
       '*',
     );
 
-    expect(JSON.parse(window.localStorage.getItem(progressKey)!))
-      .toMatchObject({ position: 108, duration: 3600 });
+    expect(readYoutubeProgress()).toMatchObject({ position: 108, duration: 3600 });
   });
 
   it('refreshes YouTube progress before saving on pagehide during playback', async () => {
@@ -325,8 +323,7 @@ describe('FeedItemCard YouTube and general states', () => {
     duration = 7200;
     window.dispatchEvent(new Event('pagehide'));
 
-    expect(JSON.parse(window.localStorage.getItem(progressKey)!))
-      .toMatchObject({ position: 246, duration: 7200 });
+    expect(readYoutubeProgress()).toMatchObject({ position: 246, duration: 7200 });
     expect(getCurrentTime).toHaveBeenCalledTimes(2);
   });
 
@@ -341,8 +338,7 @@ describe('FeedItemCard YouTube and general states', () => {
     currentTime = 246;
     act(() => vi.advanceTimersByTime(5000));
 
-    expect(JSON.parse(window.localStorage.getItem(progressKey)!))
-      .toMatchObject({ position: 246, duration: 3600 });
+    expect(readYoutubeProgress()).toMatchObject({ position: 246, duration: 3600 });
   });
 
   it('refreshes YouTube progress before saving when the player unmounts during playback', async () => {
@@ -355,8 +351,7 @@ describe('FeedItemCard YouTube and general states', () => {
     currentTime = 312;
     view.unmount();
 
-    expect(JSON.parse(window.localStorage.getItem(progressKey)!))
-      .toMatchObject({ position: 312, duration: 3600 });
+    expect(readYoutubeProgress()).toMatchObject({ position: 312, duration: 3600 });
   });
 
   it('ignores state changes from a YouTube player after it unmounts', async () => {
@@ -370,8 +365,7 @@ describe('FeedItemCard YouTube and general states', () => {
     currentTime = 312;
     act(() => playerEvents().onStateChange({ data: 2, target: player }));
 
-    expect(JSON.parse(window.localStorage.getItem(progressKey)!))
-      .toMatchObject({ position: 108, duration: 3600 });
+    expect(readYoutubeProgress()).toMatchObject({ position: 108, duration: 3600 });
   });
 
   it('resumes when the API is ready and preserves saved progress until playback starts', async () => {
@@ -391,14 +385,12 @@ describe('FeedItemCard YouTube and general states', () => {
     act(() => playerEvents().onStateChange({ data: 2, target: player }));
     window.dispatchEvent(new Event('pagehide'));
 
-    expect(JSON.parse(window.localStorage.getItem(progressKey)!))
-      .toMatchObject({ position: 108, duration: 3600 });
+    expect(readYoutubeProgress()).toMatchObject({ position: 108, duration: 3600 });
 
     currentTime = 120;
     act(() => playerEvents().onStateChange({ data: 1, target: player }));
     act(() => playerEvents().onStateChange({ data: 2, target: player }));
-    expect(JSON.parse(window.localStorage.getItem(progressKey)!))
-      .toMatchObject({ position: 120, duration: 3600 });
+    expect(readYoutubeProgress()).toMatchObject({ position: 120, duration: 3600 });
     expect(player.seekTo).toHaveBeenCalledTimes(1);
   });
 
@@ -415,9 +407,7 @@ describe('FeedItemCard YouTube and general states', () => {
     installYoutubePlayer(player);
 
     openYoutubeCard();
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await act(async () => { await Promise.resolve(); });
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     fireEvent.keyDown(window, { key: 'ArrowRight' });
@@ -465,10 +455,7 @@ describe('FeedItemCard YouTube and general states', () => {
   });
 
   it('toggles theater mode without reloading the YouTube player', () => {
-    render(<FeedItemCard item={{
-      ...youtubeItem,
-      text: 'Example video',
-    }} />);
+    render(<FeedItemCard item={{ ...youtubeItem, text: 'Example video' }} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Example video' }));
     const player = screen.getByTitle('Example video');

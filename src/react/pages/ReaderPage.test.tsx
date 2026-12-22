@@ -8,7 +8,7 @@ import { snapshot, changes } from '../services/feedItems.test.utils';
 import { getReviewStateStorageKey } from '../hooks/reviewStateStorage';
 import { deleteFeedItemById } from '../services/feeds';
 import { createStatusError, stubLocalStorage } from '../testUtils';
-import { READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
+import { deferSync, READER_ITEMS as ITEMS, renderReader, resetReaderPageTest } from './ReaderPage.test.utils';
 
 vi.mock('../services/feeds');
 vi.mock('../services/feedItems', async () => (await import('../services/feedItems.test.utils')).mockItemSync());
@@ -19,9 +19,9 @@ vi.mock('../state/useAuth', () => {
 
 beforeEach(stubLocalStorage);
 
-afterEach(() => {
-  resetReaderPageTest();
-});
+afterEach(resetReaderPageTest);
+
+const NEW_ITEM = { id: 12, feedId: 4, link: 'https://example.net/new', title: 'New story', text: 'New summary' };
 
 describe('ReaderPage', () => {
   it.each(['review', 'scroll'])('ignores the retained TikTok hide setting when its plugin is disabled in %s mode', async (view) => {
@@ -88,40 +88,28 @@ describe('ReaderPage', () => {
   });
 
   it('waits for synchronization before declaring a partial review complete', async () => {
-    let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
-    let finishLoad: ((items: typeof ITEMS) => void) | undefined;
-    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
-      publishProgress = onProgress;
-      return new Promise((resolve) => { finishLoad = (items) => resolve(snapshot(items)); });
-    });
+    const sync = deferSync();
     renderReader();
 
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => publishProgress?.([ITEMS[0]]));
+    act(() => sync.publish([ITEMS[0]]));
     expect(await screen.findByText('First story')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
 
-    act(() => publishProgress?.(ITEMS));
+    act(() => sync.publish(ITEMS));
     expect(screen.queryByText('You’ve reviewed everything')).toBeNull();
     expect(await screen.findByText('Second story')).toBeTruthy();
 
-    await act(async () => finishLoad?.(ITEMS));
+    await act(async () => sync.finish(ITEMS));
     expect(screen.getByText('Second story')).toBeTruthy();
   });
 
   it('restores the review queue after the page is reloaded', async () => {
     stubLocalStorage();
-    const newItem = {
-      id: 12,
-      feedId: 4,
-      link: 'https://example.net/new',
-      title: 'New story',
-      text: 'New summary',
-    };
     vi.mocked(syncFeedItems)
       .mockResolvedValueOnce(snapshot(ITEMS))
-      .mockResolvedValueOnce(snapshot([...ITEMS, newItem]));
+      .mockResolvedValueOnce(snapshot([...ITEMS, NEW_ITEM]));
     const firstRender = renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
@@ -158,25 +146,18 @@ describe('ReaderPage', () => {
       ...firstPage,
       ...Array.from({ length: 6 }, (_, index) => makeItem(100 - index)),
     ];
-    let publishProgress: ((items: typeof allItems) => boolean | void) | undefined;
-    let finishLoad: ((items: typeof allItems) => void) | undefined;
-    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
-      publishProgress = onProgress;
-      return new Promise((resolve) => {
-        finishLoad = (items) => resolve(snapshot(items));
-      });
-    });
+    const sync = deferSync();
     renderReader();
 
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => publishProgress?.(firstPage));
+    act(() => sync.publish(firstPage));
     expect(screen.queryByText('Story 110')).toBeNull();
     expect(storage.get(storageKey)).toContain('"pendingIds":[98,96]');
 
-    act(() => publishProgress?.(allItems));
+    act(() => sync.publish(allItems));
     expect(screen.queryByText('Story 110')).toBeNull();
 
-    await act(async () => finishLoad?.(allItems));
+    await act(async () => sync.finish(allItems));
     expect(await screen.findByText('Story 98')).toBeTruthy();
     await waitFor(() => expect(JSON.parse(storage.get(storageKey) ?? '')).toEqual({
       version: 1,
@@ -213,13 +194,7 @@ describe('ReaderPage', () => {
   it('keeps the current card when a refresh finds several new items', async () => {
     stubLocalStorage();
     const newItems = [
-      {
-        id: 12,
-        feedId: 4,
-        link: 'https://example.net/new',
-        title: 'New story',
-        text: 'New summary',
-      },
+      NEW_ITEM,
       {
         id: 13,
         feedId: 5,
@@ -262,97 +237,69 @@ describe('ReaderPage', () => {
       { ...ITEMS[1], id: 19, title: 'Stable selected item' },
     ];
     const nextPageItem = { ...ITEMS[1], id: 18, title: 'Older cursor item' };
-    let publishProgress: ((items: typeof firstPage) => boolean | void) | undefined;
-    let finishLoad: ((items: typeof firstPage) => void) | undefined;
-    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
-      publishProgress = onProgress;
-      return new Promise((resolve) => {
-        finishLoad = (items) => resolve(snapshot(items));
-      });
-    });
+    const sync = deferSync();
     renderReader();
 
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => publishProgress?.(firstPage));
+    act(() => sync.publish(firstPage));
     expect(await screen.findByText('Current page item')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
     expect(await screen.findByText('Stable selected item')).toBeTruthy();
 
-    act(() => publishProgress?.([...firstPage, nextPageItem]));
+    act(() => sync.publish([...firstPage, nextPageItem]));
     expect(screen.getByText('Stable selected item')).toBeTruthy();
     expect(screen.queryByText('Current page item')).toBeNull();
     expect(screen.getByText('2 remaining')).toBeTruthy();
 
-    await act(async () => finishLoad?.([...firstPage, nextPageItem]));
+    await act(async () => sync.finish([...firstPage, nextPageItem]));
     expect(screen.getByText('Stable selected item')).toBeTruthy();
     expect(screen.getByText('2 remaining')).toBeTruthy();
   });
 
   it('queues received cursor cards when a later page fails', async () => {
-    let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
-    let failLoad: ((error: Error) => void) | undefined;
-    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
-      publishProgress = onProgress;
-      return new Promise((_resolve, reject) => {
-        failLoad = reject;
-      });
-    });
+    const sync = deferSync();
     vi.mocked(deleteFeedItemById).mockResolvedValue();
     renderReader();
 
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => publishProgress?.([ITEMS[0]]));
+    act(() => sync.publish([ITEMS[0]]));
     expect(await screen.findByText('First story')).toBeTruthy();
 
-    act(() => publishProgress?.(ITEMS));
+    act(() => sync.publish(ITEMS));
     expect(screen.queryByText('Second story')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
     expect(screen.queryByText('You’ve reviewed everything')).toBeNull();
     expect(await screen.findByText('Second story')).toBeTruthy();
 
-    await act(async () => failLoad?.(new Error('Later page failed')));
+    await act(async () => sync.fail(new Error('Later page failed')));
 
     expect(await screen.findByText('Second story')).toBeTruthy();
     expect(screen.getByText('1 remaining')).toBeTruthy();
   });
 
   it('keeps showing loading while an empty partial snapshot is still syncing', async () => {
-    let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
-    let finishLoad: ((items: typeof ITEMS) => void) | undefined;
-    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
-      publishProgress = onProgress;
-      return new Promise((resolve) => {
-        finishLoad = (items) => resolve(snapshot(items));
-      });
-    });
+    const sync = deferSync();
     renderReader();
 
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => publishProgress?.([]));
+    act(() => sync.publish([]));
 
     expect(screen.getByLabelText('Loading feed items')).toBeTruthy();
     expect(screen.queryByText('You’re all caught up')).toBeNull();
 
-    await act(async () => finishLoad?.(ITEMS));
+    await act(async () => sync.finish(ITEMS));
     expect(await screen.findByText('First story')).toBeTruthy();
   });
 
   it('keeps partial items visible and offers retry when a later cursor page fails', async () => {
-    let publishProgress: ((items: typeof ITEMS) => boolean | void) | undefined;
-    let failLoad: ((error: Error) => void) | undefined;
-    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
-      publishProgress = onProgress;
-      return new Promise((_resolve, reject) => {
-        failLoad = reject;
-      });
-    });
+    const sync = deferSync();
     renderReader('/reader?view=scroll');
 
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => publishProgress?.(ITEMS));
+    act(() => sync.publish(ITEMS));
     expect(await screen.findByText('First story')).toBeTruthy();
 
-    await act(async () => failLoad?.(new Error('Later page failed')));
+    await act(async () => sync.fail(new Error('Later page failed')));
 
     expect(screen.getByText('First story')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('Could not load your feed items.');
@@ -431,23 +378,17 @@ describe('ReaderPage', () => {
     storage.set(getReviewStateStorageKey('reader'), JSON.stringify({
       version: 1, itemOrder: 'desc', pendingIds: [11, 10], revisitIds: [], keptItemIds: [],
     }));
-    let publishProgress!: NonNullable<Parameters<typeof syncFeedItems>[2]>;
-    let finish!: (items: typeof ITEMS) => void;
-    let fail!: (error: Error) => void;
-    vi.mocked(syncFeedItems).mockImplementation((_user, _signal, onProgress) => {
-      publishProgress = onProgress!;
-      return new Promise((resolve, reject) => { finish = (items) => resolve(snapshot(items)); fail = reject; });
-    });
+    const sync = deferSync();
     renderReader('/reader', 'show', undefined, 'asc');
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => publishProgress(ITEMS));
+    act(() => sync.publish(ITEMS));
     expect(screen.getByRole('status', { name: 'Loading feed items' })).toBeTruthy();
     expect(screen.queryByText('You’ve reviewed everything')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'First story' })).toBeNull();
 
     await act(async () => {
-      if (outcome === 'complete') finish(ITEMS);
-      else fail(new Error('Later page failed'));
+      if (outcome === 'complete') sync.finish(ITEMS);
+      else sync.fail(new Error('Later page failed'));
     });
     expect(await screen.findByRole('heading', { name: 'Second story' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'First story' })).toBeNull();
@@ -521,15 +462,8 @@ describe('ReaderPage', () => {
   });
 
   it('check again adds fresh cards without resetting completed progress', async () => {
-    const newItem = {
-      id: 12,
-      feedId: 4,
-      link: 'https://example.net/new',
-      title: 'New story',
-      text: 'New summary',
-    };
     vi.mocked(syncFeedItems).mockResolvedValueOnce(snapshot(ITEMS));
-    vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes()).mockResolvedValueOnce(changes([newItem]));
+    vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes()).mockResolvedValueOnce(changes([NEW_ITEM]));
     renderReader();
 
     expect(await screen.findByText('First story')).toBeTruthy();
