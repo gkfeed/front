@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { readerDiagnostic } from '../services/readerDiagnostics';
 
+import { isPlainShortcut } from './keyboardShortcuts';
 import type { ReaderMode } from '../state/readerMode';
 import type { FeedItem } from '../types';
 
@@ -25,13 +26,8 @@ export function useReviewShortcuts({
         mode !== 'review'
         || !currentItem
         || isDeleting
-        || event.repeat
-        || event.altKey
-        || event.ctrlKey
-        || event.metaKey
-        || event.shiftKey
+        || !isPlainShortcut(event)
         || document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')
-        || isTextEntryTarget(event.target)
         || (event.target instanceof Element && event.target.closest('[role="tab"]'))
       ) {
         return;
@@ -51,13 +47,4 @@ export function useReviewShortcuts({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentItem, isDeleting, mode, onDelete, onKeep]);
-}
-
-function isTextEntryTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (
-    target.isContentEditable
-    || target instanceof HTMLInputElement
-    || target instanceof HTMLTextAreaElement
-    || target instanceof HTMLSelectElement
-  );
 }

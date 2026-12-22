@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isPlainShortcut } from './keyboardShortcuts';
 
 import {
   FALLBACK_FULLSCREEN_EVENT,
@@ -79,15 +80,7 @@ export function useReaderFullscreen(enableKeyboardShortcut: boolean) {
   useEffect(() => {
     if (!enableKeyboardShortcut) return;
     const toggleOnKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() !== 'f'
-        || event.repeat
-        || event.altKey
-        || event.ctrlKey
-        || event.metaKey
-        || event.shiftKey
-        || isTextEntryTarget(event.target)
-      ) return;
+      if (event.key.toLowerCase() !== 'f' || !isPlainShortcut(event)) return;
 
       event.preventDefault();
       void toggleFullscreen();
@@ -109,13 +102,4 @@ export function useReaderFullscreen(enableKeyboardShortcut: boolean) {
   }, [isFallbackFullscreen]);
 
   return { isFullscreen, toggleFullscreen };
-}
-
-function isTextEntryTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (
-    target.isContentEditable
-    || target instanceof HTMLInputElement
-    || target instanceof HTMLTextAreaElement
-    || target instanceof HTMLSelectElement
-  );
 }
