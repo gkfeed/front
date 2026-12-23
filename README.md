@@ -34,20 +34,12 @@ update to create a browser session.
 
 ## Spotify track actions
 
-Enable the Web API in a Spotify developer app and register the exact redirect URI
-`https://<frontend-host>/spotify-callback.html`. For local development register
-`http://127.0.0.1:4200/spotify-callback.html` and open GKFEED on that same origin.
-Set `VITE_SPOTIFY_CLIENT_ID` in `.env` and restart Vite or rebuild the frontend.
-Docker Compose forwards the value as a build argument. Only the public client ID
-is needed. The browser uses PKCE and holds the access token in memory until
-expiry, sign-out or reload.
-
-Click the cover and play a track, then choose **Connect Spotify** and allow
-the sign-in popup. You can like or unlike the current song and add it to
-a playlist you own. Without a client ID, the player still links to the current
-track. Single-song albums open as tracks. If the player reports only
-the album, select a track by its position or paste its Spotify link when
-track metadata is unavailable.
+To like tracks and add them to playlists from the Reader, enable the Web API in
+a Spotify developer app and set its public client ID as `VITE_SPOTIFY_CLIENT_ID`
+at build time (`.env` works for Vite and Docker Compose). Register
+`https://<frontend-host>/spotify-callback.html` as a redirect URI, plus
+`http://127.0.0.1:4200/spotify-callback.html` for local development. Without
+a client ID, the player only links to the current track.
 
 ## Build
 

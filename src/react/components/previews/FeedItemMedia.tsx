@@ -71,7 +71,7 @@ export function FeedItemMedia({
   if (spotifyEmbed) {
     return (
       <SpotifyPlaylistPreview
-        trackIds={spotifyEmbed.type === 'album' ? spotifyTrackIds : undefined}
+        trackIds={spotifyTrackIds}
         embedUrl={spotifyEmbed.url}
         embedHeight={spotifyEmbed.height}
         spotifyUrl={href}

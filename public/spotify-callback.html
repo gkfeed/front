@@ -5,9 +5,5 @@
 <script>
   const params = new URLSearchParams(location.search);
   history.replaceState(null, '', location.pathname);
-  window.opener?.postMessage({
-    type: 'spotify-authorization',
-    state: params.get('state'),
-    code: params.get('code'),
-  }, location.origin);
+  window.opener?.postMessage({ state: params.get('state'), code: params.get('code') }, location.origin);
 </script>

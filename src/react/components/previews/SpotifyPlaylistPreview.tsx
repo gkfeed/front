@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isAppleMobileDevice } from '../../domain/device';
-import { useSpotifyTrack } from '../../hooks/useSpotifyTrack';
 import {
   loadSpotifyIframeApi,
   type SpotifyEmbedController,
 } from '../../services/spotifyIframeApi';
+import { SpotifyTrackActions } from './SpotifyTrackActions';
 
 type SpotifyPlaylistPreviewProps = {
   trackIds?: string[];
@@ -25,7 +25,7 @@ type SpotifyPlaylistPreviewProps = {
 };
 
 export function SpotifyPlaylistPreview({
-  trackIds,
+  trackIds = [],
   embedUrl,
   embedHeight,
   spotifyUrl,
@@ -39,7 +39,8 @@ export function SpotifyPlaylistPreview({
   const [activeEmbedUrl, setActiveEmbedUrl] = useState<string | null>(null);
 
   if (activeEmbedUrl === embedUrl) {
-    const single = trackIds?.length === 1 ? trackIds[0] : null;
+    // Open a single as its track, so Spotify's own save button also applies to the track.
+    const single = trackIds.length === 1 ? trackIds[0] : null;
     return (
       <SpotifyEmbedPlayer
         trackIds={trackIds}
@@ -78,7 +79,7 @@ export function SpotifyPlaylistPreview({
 }
 
 type SpotifyEmbedPlayerProps = {
-  trackIds?: string[];
+  trackIds: string[];
   embedUrl: string;
   embedHeight: 152 | 352;
   spotifyUrl: string;
@@ -93,15 +94,13 @@ function SpotifyEmbedPlayer({
   title,
 }: SpotifyEmbedPlayerProps) {
   const { t } = useTranslation();
-  const [selected, setSelected] = useState('');
-  const trackId = embedUrl.match(/\/track\/([A-Za-z0-9]{22})$/)?.[1];
-  const [track, setTrack] = useState(trackId ? `spotify:track:${trackId}` : null);
+  const [trackId, setTrackId] = useState(embedUrl.match(/\/track\/(.+)$/)?.[1] ?? '');
   const apiPlayerRef = useRef<HTMLDivElement>(null);
   const [isApiPlayerReady, setIsApiPlayerReady] = useState(false);
 
   useEffect(() => {
     const playerElement = apiPlayerRef.current;
-    if (!playerElement || (isAppleMobileDevice() && trackId)) return;
+    if (!playerElement || isAppleMobileDevice()) return;
 
     let controller: SpotifyEmbedController | null = null;
     let isDisposed = false;
@@ -119,18 +118,12 @@ function SpotifyEmbedPlayer({
             return;
           }
           controller = nextController;
-          const updateTrack = ({ data }: { data: { playingURI?: string } }) => {
-            if (isDisposed || !data.playingURI) return;
-            if (/^spotify:track:[A-Za-z0-9]{22}$/.test(data.playingURI)) {
-              setTrack(data.playingURI);
-              setSelected('');
-            } else if (!trackId) {
-              setTrack(null);
-            }
-          };
-          nextController.addListener('playback_started', updateTrack);
-          nextController.addListener('playback_update', updateTrack);
-          if (!isAppleMobileDevice()) nextController.play();
+          nextController.addListener('playback_update', ({ data }) => {
+            // Signed-in listeners may get the album URI here. They choose the track themselves.
+            const playing = data.playingURI?.match(/^spotify:track:(.+)$/)?.[1];
+            if (playing && !isDisposed) setTrackId(playing);
+          });
+          nextController.play();
           setIsApiPlayerReady(true);
         });
       })
@@ -142,14 +135,13 @@ function SpotifyEmbedPlayer({
       isDisposed = true;
       controller?.destroy();
     };
-  }, [embedHeight, spotifyUrl, trackId]);
+  }, [embedHeight, spotifyUrl]);
 
-  const target = track ?? (selected ? `spotify:track:${selected}` : null);
   return (
     <>
       <div
         className="reader-card__preview reader-card__preview--spotify-player"
-        data-track-size={trackId ? embedHeight : undefined}
+        style={{ '--spotify-height': `${embedHeight}px` } as CSSProperties}
       >
         <iframe
           src={embedUrl}
@@ -166,100 +158,21 @@ function SpotifyEmbedPlayer({
           hidden={!isApiPlayerReady}
         />
       </div>
-      {!track && (
-        <div className="reader-card__spotify-actions">
-          {trackIds?.length ? (
-            <select
-              aria-label={t('preview.spotifySelectTrack')}
-              value={selected}
-              onChange={event => setSelected(event.target.value)}
-            >
-              <option value="">{t('preview.spotifySelectTrack')}</option>
-              {trackIds.map((id, index) => (
-                <option key={index} value={id}>{t('preview.spotifyTrackNumber', { number: index + 1 })}</option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type="url"
-              aria-label={t('preview.spotifyPaste')}
-              placeholder={t('preview.spotifyPaste')}
-              onChange={event => setSelected(event.target.value.trim()
-                .match(/^https:\/\/open\.spotify\.com\/(?:intl-[^/]+\/)?track\/([A-Za-z0-9]{22})(?:[?#].*)?$/)?.[1] ?? '')}
-            />
-          )}
-        </div>
-      )}
-      <SpotifyTrackActions key={target} uri={target} />
-    </>
-  );
-}
-
-function SpotifyTrackActions({ uri }: { uri: string | null }) {
-  const { t } = useTranslation();
-  const track = useSpotifyTrack(uri);
-  const [hint, setHint] = useState<'like' | 'playlist'>();
-  const unavailable = !uri || track.busy;
-  const showActions = track.connected && uri;
-  return (
-    <div className="reader-card__spotify-actions">
-      {showActions ? (
-        <>
-          <button
-            type="button"
-            aria-pressed={track.liked}
-            disabled={track.busy || (track.liked === undefined && !track.failed)}
-            onClick={track.toggleLike}
+      <div className="reader-card__spotify-actions">
+        {trackIds.length > 1 && (
+          <select
+            aria-label={t('preview.spotifyChooseTrack')}
+            value={trackIds.includes(trackId) ? trackId : ''}
+            onChange={(event) => setTrackId(event.target.value)}
           >
-            {track.liked === undefined && track.failed ? t('preview.spotifyRetry') : (
-              track.liked ? t('preview.spotifyUnlike') : t('preview.spotifyLike')
-            )}
-          </button>
-          {track.playlists ? (
-            <select
-              aria-label={t('preview.spotifyAdd')}
-              disabled={track.busy || !track.playlists.length}
-              value=""
-              onChange={event => void track.add(event.target.value)}
-            >
-              <option value="" disabled>
-                {track.playlists.length ? t('preview.spotifyChoose') : t('preview.spotifyEmpty')}
-              </option>
-              {track.playlists.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          ) : (
-            <button type="button" disabled={track.busy} onClick={track.loadPlaylists}>
-              {t('preview.spotifyAdd')}
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <button type="button" disabled={unavailable} onClick={() => setHint('like')}>
-            {t('preview.spotifyLike')}
-          </button>
-          <button type="button" disabled={unavailable} onClick={() => setHint('playlist')}>
-            {t('preview.spotifyAdd')}
-          </button>
-          {track.configured && !track.connected && (
-            <button type="button" disabled={track.busy} onClick={track.connect}>
-              {t('preview.spotifyConnect')}
-            </button>
-          )}
-        </>
-      )}
-      {uri && (
-        <a href={`https://open.spotify.com/track/${uri.slice('spotify:track:'.length)}`} target="_blank" rel="noreferrer">
-          {t('preview.spotifyOpen')}
-        </a>
-      )}
-      {!showActions && hint && (
-        <span role="status">{track.configured ? t('preview.spotifyLoginHint') : (
-          hint === 'like' ? t('preview.spotifyLikeHint') : t('preview.spotifyPlaylistHint')
-        )}</span>
-      )}
-      {track.failed && <span role="alert">{t('preview.spotifyError')}</span>}
-      {track.added && <span role="status">{t('preview.spotifyAdded', { name: track.added })}</span>}
-    </div>
+            <option value="" disabled>{t('preview.spotifyChooseTrack')}</option>
+            {trackIds.map((id, index) => (
+              <option key={id} value={id}>{t('preview.spotifyTrackNumber', { number: index + 1 })}</option>
+            ))}
+          </select>
+        )}
+        {trackId && <SpotifyTrackActions key={trackId} trackId={trackId} />}
+      </div>
+    </>
   );
 }

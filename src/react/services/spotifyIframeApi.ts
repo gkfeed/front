@@ -1,6 +1,6 @@
 export type SpotifyEmbedController = {
   addListener: (
-    event: 'playback_started' | 'playback_update',
+    event: 'playback_update',
     listener: (event: { data: { playingURI?: string } }) => void,
   ) => void;
   play: () => void;

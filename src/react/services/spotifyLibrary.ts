@@ -1,50 +1,83 @@
-const redirectUri = () => new URL('/spotify-callback.html', location.origin).href;
+const API = 'https://api.spotify.com/v1';
+const SCOPE = 'user-library-read user-library-modify playlist-read-private playlist-modify-public playlist-modify-private';
 
-function base64Url(bytes: Uint8Array) {
-  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+export type SpotifyPlaylist = { id: string; name: string };
+
+export class SpotifyLibrary {
+  constructor(private token: string, private expiresAt: number) {}
+
+  get expired() {
+    return Date.now() >= this.expiresAt;
+  }
+
+  async isLiked(trackId: string): Promise<boolean> {
+    const [liked] = await (await this.request(`${API}/me/library/contains?uris=spotify:track:${trackId}`)).json();
+    return liked;
+  }
+
+  setLiked(trackId: string, liked: boolean) {
+    return this.request(`${API}/me/library?uris=spotify:track:${trackId}`, { method: liked ? 'PUT' : 'DELETE' });
+  }
+
+  async ownPlaylists(): Promise<SpotifyPlaylist[]> {
+    const user = await (await this.request(`${API}/me`)).json();
+    const playlists = [];
+    for (let url = `${API}/me/playlists?limit=50`; url;) {
+      const page = await (await this.request(url)).json();
+      playlists.push(...page.items);
+      url = page.next;
+    }
+    return playlists.filter(({ owner }) => owner.id === user.id);
+  }
+
+  addToPlaylist(trackId: string, playlistId: string) {
+    return this.request(`${API}/playlists/${playlistId}/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uris: [`spotify:track:${trackId}`] }),
+    });
+  }
+
+  private async request(url: string, init: RequestInit = {}) {
+    const response = await fetch(url, {
+      ...init,
+      headers: { ...init.headers, Authorization: `Bearer ${this.token}` },
+    });
+    if (response.status === 401) this.expiresAt = 0;
+    if (!response.ok) throw new Error(`Spotify HTTP ${response.status}`);
+    return response;
+  }
 }
 
-function waitForCode(popup: Window, state: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    function finish(code?: string) {
-      window.removeEventListener('message', receive);
-      window.clearInterval(timer);
-      if (code) resolve(code);
-      else reject(new Error('Spotify authorization cancelled'));
-    }
-    function receive(event: MessageEvent) {
-      if (event.origin === location.origin && event.source === popup
-        && event.data?.type === 'spotify-authorization' && event.data.state === state) {
-        finish(event.data.code);
-      }
-    }
-    const deadline = Date.now() + 180_000;
-    const timer = window.setInterval(() => {
-      if (popup.closed || Date.now() > deadline) finish();
-    }, 500);
-    window.addEventListener('message', receive);
-  });
-}
-
+/** Signs in with PKCE. Call it directly from a click, or the browser blocks the popup. */
 export async function connectSpotify(clientId: string) {
   const popup = window.open('about:blank', '_blank', 'popup,width=520,height=720');
   if (!popup) throw new Error('Spotify popup blocked');
   try {
-    const verifier = base64Url(crypto.getRandomValues(new Uint8Array(64)));
+    const redirectUri = `${location.origin}/spotify-callback.html`;
     const state = crypto.randomUUID();
+    const verifier = crypto.randomUUID() + crypto.randomUUID();
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-    const params = new URLSearchParams({
-      client_id: clientId, response_type: 'code', redirect_uri: redirectUri(), state,
-      code_challenge_method: 'S256', code_challenge: base64Url(new Uint8Array(hash)),
-      scope: 'user-library-read user-library-modify playlist-read-private playlist-modify-public playlist-modify-private',
-    });
-    popup.location.replace(`https://accounts.spotify.com/authorize?${params}`);
-    const code = await waitForCode(popup, state);
+    const challenge = btoa(String.fromCharCode(...new Uint8Array(hash)))
+      .replaceAll('+', '-').replaceAll('/', '_').replace('=', '');
+    popup.location.replace(`https://accounts.spotify.com/authorize?${new URLSearchParams({
+      client_id: clientId,
+      response_type: 'code',
+      redirect_uri: redirectUri,
+      scope: SCOPE,
+      state,
+      code_challenge_method: 'S256',
+      code_challenge: challenge,
+    })}`);
+
     const response = await fetch('https://accounts.spotify.com/api/token', {
       method: 'POST',
       body: new URLSearchParams({
-        grant_type: 'authorization_code', client_id: clientId, code,
-        redirect_uri: redirectUri(), code_verifier: verifier,
+        client_id: clientId,
+        grant_type: 'authorization_code',
+        code: await waitForCode(popup, state),
+        redirect_uri: redirectUri,
+        code_verifier: verifier,
       }),
     });
     if (!response.ok) throw new Error('Spotify authorization failed');
@@ -55,54 +88,16 @@ export async function connectSpotify(clientId: string) {
   }
 }
 
-export type SpotifyPlaylist = { id: string; name: string };
-type PlaylistPage = {
-  items: (SpotifyPlaylist & { owner: { id: string } })[];
-  next: string | null;
-};
-
-export class SpotifyLibrary {
-  constructor(private token: string, private expiresAt: number) {}
-
-  get expired() {
-    return Date.now() >= this.expiresAt;
-  }
-
-  private async request(path: string, method = 'GET', body?: string) {
-    const response = await fetch(`https://api.spotify.com/v1/${path}`, {
-      method, body,
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        ...(body && { 'Content-Type': 'application/json' }),
-      },
-    });
-    if (response.status === 401) this.expiresAt = 0;
-    if (!response.ok) throw new Error(`Spotify HTTP ${response.status}`);
-    return response;
-  }
-
-  async liked(uri: string) {
-    const response = await this.request(`me/library/contains?uris=${encodeURIComponent(uri)}`);
-    const [saved] = await response.json();
-    return saved as boolean;
-  }
-
-  setLiked(uri: string, liked: boolean) {
-    return this.request(`me/library?uris=${encodeURIComponent(uri)}`, liked ? 'PUT' : 'DELETE');
-  }
-
-  async playlists() {
-    const user = await (await this.request('me')).json();
-    const playlists: SpotifyPlaylist[] = [];
-    for (let offset = 0; ; offset += 50) {
-      const response = await this.request(`me/playlists?limit=50&offset=${offset}`);
-      const page: PlaylistPage = await response.json();
-      playlists.push(...page.items.filter(item => item.owner.id === user.id));
-      if (!page.next) return playlists;
-    }
-  }
-
-  add(uri: string, playlistId: string) {
-    return this.request(`playlists/${encodeURIComponent(playlistId)}/items`, 'POST', JSON.stringify({ uris: [uri] }));
-  }
+function waitForCode(popup: Window, state: string) {
+  const listening = new AbortController();
+  return new Promise<string>((resolve, reject) => {
+    const cancel = () => reject(new Error('Spotify authorization cancelled'));
+    const timer = window.setInterval(() => { if (popup.closed) cancel(); }, 500);
+    listening.signal.addEventListener('abort', () => window.clearInterval(timer));
+    window.addEventListener('message', ({ origin, source, data }) => {
+      if (origin !== location.origin || source !== popup || data.state !== state) return;
+      if (data.code) resolve(data.code);
+      else cancel();
+    }, { signal: listening.signal });
+  }).finally(() => listening.abort());
 }

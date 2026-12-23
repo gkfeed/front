@@ -366,6 +366,7 @@ test('keeps the Spotify album title close to the fullscreen player without movin
     video: null,
     siteName: 'Spotify',
     type: 'music.album',
+    spotifyTrackIds: ['4Wg5L3M5gdP9E3yJr9tZZG', '11dFghVXANMlKmJXsNCbNl'],
     providerData: null,
   } }));
   await page.route('https://example.com/album-cover.svg', (route) => route.fulfill({
@@ -395,9 +396,7 @@ test('keeps the Spotify album title close to the fullscreen player without movin
 
   expect(previewBox.width).toBeGreaterThanOrEqual(900);
   expect(previewBox.height).toBeGreaterThan(352);
-  await expect(page.getByRole('button', { name: '♡ Like track' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: '+ Add to playlist' })).toBeDisabled();
-  const toolbarBox = (await page.locator('.reader-card__spotify-actions').last().boundingBox())!;
+  const toolbarBox = (await page.locator('.reader-card__spotify-actions').boundingBox())!;
   expect(toolbarBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height);
   const titleGap = titleBox.y - (toolbarBox.y + toolbarBox.height);
   expect(titleGap).toBeGreaterThanOrEqual(0);

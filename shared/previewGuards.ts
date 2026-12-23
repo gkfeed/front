@@ -11,6 +11,6 @@ export function isOpenGraphPreview(value: unknown): value is OpenGraphPreview {
       .every(isNullableString)
     && (object.releaseDate === undefined || isNullableString(object.releaseDate))
     && (object.spotifyTrackIds === undefined || (Array.isArray(object.spotifyTrackIds)
-      && object.spotifyTrackIds.every(id => typeof id === 'string' && /^[A-Za-z0-9]{22}$/.test(id))))
+      && object.spotifyTrackIds.every((id) => typeof id === 'string')))
     && isOpenGraphProviderData(object.providerData);
 }

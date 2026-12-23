@@ -4,80 +4,64 @@ import { connectSpotify, type SpotifyLibrary, type SpotifyPlaylist } from '../se
 import { AuthContext } from '../state/authContext';
 import type { SessionUser } from '../types';
 
-// Share authorization between cards only for the lifetime of this login.
+// Cards share one Spotify sign-in, which ends with the GKFEED session.
 const libraries = new WeakMap<SessionUser, SpotifyLibrary>();
 
-export function useSpotifyTrack(uri: string | null) {
+function getLibrary(user: SessionUser) {
+  const library = libraries.get(user);
+  return library?.expired ? undefined : library;
+}
+
+/** Actions for one track. The first action opens the Spotify sign-in. */
+export function useSpotifyTrack(trackId: string) {
   const user = useContext(AuthContext)?.user;
   const clientId = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
-  const [library, setLibrary] = useState(() => {
-    const current = user && libraries.get(user);
-    return current && !current.expired ? current : undefined;
-  });
-  const [liked, setLiked] = useState<boolean>();
+  const [liked, setLiked] = useState(false);
   const [playlists, setPlaylists] = useState<SpotifyPlaylist[]>();
-  const [added, setAdded] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'busy' | 'added' | 'failed'>(
+    () => user && getLibrary(user) ? 'busy' : 'idle',
+  );
 
   useEffect(() => {
-    if (!library || !uri) return;
-    let active = true;
-    void library.liked(uri).then(saved => {
-      if (active) setLiked(saved);
-    }).catch(() => {
-      if (!active) return;
-      setFailed(true);
-      if (library.expired) setLibrary(undefined);
-    });
-    return () => { active = false; };
-  }, [library, uri]);
+    const library = user && getLibrary(user);
+    if (!library) return;
+    void library.isLiked(trackId).then(setLiked, () => {}).finally(() => setStatus('idle'));
+  }, [user, trackId]);
 
-  async function run(action: () => Promise<void>) {
-    setFailed(false);
-    setBusy(true);
-    setAdded('');
+  async function run(action: (library: SpotifyLibrary) => Promise<'idle' | 'added'>) {
+    if (!user) return;
+    setStatus('busy');
     try {
-      await action();
-    } catch {
-      setFailed(true);
-      if (library?.expired) {
-        setLibrary(undefined);
-        setLiked(undefined);
-        setPlaylists(undefined);
+      let library = getLibrary(user);
+      if (!library) {
+        library = await connectSpotify(clientId);
+        libraries.set(user, library);
+        setLiked(await library.isLiked(trackId));
       }
-    } finally {
-      setBusy(false);
+      setStatus(await action(library));
+    } catch {
+      setStatus('failed');
     }
   }
 
   return {
-    configured: Boolean(clientId && user), connected: Boolean(library),
-    liked, playlists, busy, failed, added,
-    connect: () => run(async () => {
-      if (!user) return;
-      const next = await connectSpotify(clientId);
-      libraries.set(user, next);
-      setLibrary(next);
-    }),
-    toggleLike: () => run(async () => {
-      if (!library || !uri) return;
-      if (liked === undefined) {
-        setLiked(await library.liked(uri));
-        return;
-      }
-      await library.setLiked(uri, !liked);
+    enabled: Boolean(clientId && user),
+    liked,
+    playlists,
+    status,
+    toggleLike: () => run(async (library) => {
+      await library.setLiked(trackId, !liked);
       setLiked(!liked);
+      return 'idle';
     }),
-    loadPlaylists: () => run(async () => {
-      if (library) setPlaylists(await library.playlists());
+    loadPlaylists: () => run(async (library) => {
+      setPlaylists(await library.ownPlaylists());
+      return 'idle';
     }),
-    add: (id: string) => run(async () => {
-      const playlist = playlists?.find(item => item.id === id);
-      if (!library || !uri || !playlist) return;
-      await library.add(uri, id);
-      setAdded(playlist.name);
+    addToPlaylist: (playlistId: string) => run(async (library) => {
+      await library.addToPlaylist(trackId, playlistId);
       setPlaylists(undefined);
+      return 'added';
     }),
   };
 }
