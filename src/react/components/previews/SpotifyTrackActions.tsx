@@ -1,0 +1,41 @@
+import { useTranslation } from 'react-i18next';
+
+import { useSpotifyTrack } from '../../hooks/useSpotifyTrack';
+
+export function SpotifyTrackActions({ trackId }: { trackId: string }) {
+  const { t } = useTranslation();
+  const track = useSpotifyTrack(trackId);
+  const busy = track.status === 'busy';
+
+  return (
+    <>
+      {track.enabled && (
+        <>
+          <button type="button" aria-pressed={track.liked} disabled={busy} onClick={track.toggleLike}>
+            {track.liked ? '♥' : '♡'} {t('preview.spotifyLike')}
+          </button>
+          {track.playlists ? (
+            <select
+              aria-label={t('preview.spotifyChoosePlaylist')}
+              disabled={busy}
+              value=""
+              onChange={(event) => void track.addToPlaylist(event.target.value)}
+            >
+              <option value="" disabled>{t('preview.spotifyChoosePlaylist')}</option>
+              {track.playlists.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          ) : (
+            <button type="button" disabled={busy} onClick={track.loadPlaylists}>
+              {t('preview.spotifyAdd')}
+            </button>
+          )}
+        </>
+      )}
+      <a href={`https://open.spotify.com/track/${trackId}`} target="_blank" rel="noreferrer">
+        {t('preview.spotifyOpen')}
+      </a>
+      {track.status === 'added' && <span role="status">{t('preview.spotifyAdded')}</span>}
+      {track.status === 'failed' && <span role="alert">{t('preview.spotifyError')}</span>}
+    </>
+  );
+}

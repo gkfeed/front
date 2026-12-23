@@ -19,6 +19,7 @@ type FeedItemMediaProps = {
   onPreviewError: () => void;
   overlay?: ReactNode;
   imagePresentation?: ImagePresentationProfile;
+  spotifyTrackIds?: string[];
   spotifyReleaseDate?: SpotifyReleaseDateOverlay;
 };
 
@@ -39,6 +40,7 @@ export function FeedItemMedia({
   onPreviewError,
   overlay,
   imagePresentation = 'standard',
+  spotifyTrackIds,
   spotifyReleaseDate,
 }: FeedItemMediaProps) {
   if (preview.type === 'video') {
@@ -69,6 +71,7 @@ export function FeedItemMedia({
   if (spotifyEmbed) {
     return (
       <SpotifyPlaylistPreview
+        trackIds={spotifyTrackIds}
         embedUrl={spotifyEmbed.url}
         embedHeight={spotifyEmbed.height}
         spotifyUrl={href}

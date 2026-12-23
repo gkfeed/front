@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>Spotify</title>
+<script>
+  const params = new URLSearchParams(location.search);
+  history.replaceState(null, '', location.pathname);
+  window.opener?.postMessage({ state: params.get('state'), code: params.get('code') }, location.origin);
+</script>

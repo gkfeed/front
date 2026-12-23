@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isAppleMobileDevice } from '../../domain/device';
@@ -6,8 +6,10 @@ import {
   loadSpotifyIframeApi,
   type SpotifyEmbedController,
 } from '../../services/spotifyIframeApi';
+import { SpotifyTrackActions } from './SpotifyTrackActions';
 
 type SpotifyPlaylistPreviewProps = {
+  trackIds?: string[];
   embedUrl: string;
   embedHeight: 152 | 352;
   spotifyUrl: string;
@@ -23,6 +25,7 @@ type SpotifyPlaylistPreviewProps = {
 };
 
 export function SpotifyPlaylistPreview({
+  trackIds = [],
   embedUrl,
   embedHeight,
   spotifyUrl,
@@ -36,11 +39,14 @@ export function SpotifyPlaylistPreview({
   const [activeEmbedUrl, setActiveEmbedUrl] = useState<string | null>(null);
 
   if (activeEmbedUrl === embedUrl) {
+    // Open a single as its track, so Spotify's own save button also applies to the track.
+    const single = trackIds.length === 1 ? trackIds[0] : null;
     return (
       <SpotifyEmbedPlayer
-        embedUrl={embedUrl}
+        trackIds={trackIds}
+        embedUrl={single ? `https://open.spotify.com/embed/track/${single}` : embedUrl}
         embedHeight={embedHeight}
-        spotifyUrl={spotifyUrl}
+        spotifyUrl={single ? `https://open.spotify.com/track/${single}` : spotifyUrl}
         title={t('preview.spotifyPlayer', { title })}
       />
     );
@@ -73,6 +79,7 @@ export function SpotifyPlaylistPreview({
 }
 
 type SpotifyEmbedPlayerProps = {
+  trackIds: string[];
   embedUrl: string;
   embedHeight: 152 | 352;
   spotifyUrl: string;
@@ -80,11 +87,14 @@ type SpotifyEmbedPlayerProps = {
 };
 
 function SpotifyEmbedPlayer({
+  trackIds,
   embedUrl,
   embedHeight,
   spotifyUrl,
   title,
 }: SpotifyEmbedPlayerProps) {
+  const { t } = useTranslation();
+  const [trackId, setTrackId] = useState(embedUrl.match(/\/track\/(.+)$/)?.[1] ?? '');
   const apiPlayerRef = useRef<HTMLDivElement>(null);
   const [isApiPlayerReady, setIsApiPlayerReady] = useState(false);
 
@@ -108,6 +118,11 @@ function SpotifyEmbedPlayer({
             return;
           }
           controller = nextController;
+          nextController.addListener('playback_update', ({ data }) => {
+            // Signed-in listeners may get the album URI here. They choose the track themselves.
+            const playing = data.playingURI?.match(/^spotify:track:(.+)$/)?.[1];
+            if (playing && !isDisposed) setTrackId(playing);
+          });
           nextController.play();
           setIsApiPlayerReady(true);
         });
@@ -123,24 +138,41 @@ function SpotifyEmbedPlayer({
   }, [embedHeight, spotifyUrl]);
 
   return (
-    <div
-      className="reader-card__preview reader-card__preview--spotify-player"
-      style={{ height: embedHeight }}
-    >
-      <iframe
-        src={embedUrl}
-        title={title}
-        height={embedHeight}
-        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-        allowFullScreen
-        loading="lazy"
-        hidden={isApiPlayerReady}
-      />
+    <>
       <div
-        ref={apiPlayerRef}
-        className="reader-card__spotify-api-player"
-        hidden={!isApiPlayerReady}
-      />
-    </div>
+        className="reader-card__preview reader-card__preview--spotify-player"
+        style={{ '--spotify-height': `${embedHeight}px` } as CSSProperties}
+      >
+        <iframe
+          src={embedUrl}
+          title={title}
+          height={embedHeight}
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          loading="lazy"
+          hidden={isApiPlayerReady}
+        />
+        <div
+          ref={apiPlayerRef}
+          className="reader-card__spotify-api-player"
+          hidden={!isApiPlayerReady}
+        />
+      </div>
+      <div className="reader-card__spotify-actions">
+        {trackIds.length > 1 && (
+          <select
+            aria-label={t('preview.spotifyChooseTrack')}
+            value={trackIds.includes(trackId) ? trackId : ''}
+            onChange={(event) => setTrackId(event.target.value)}
+          >
+            <option value="" disabled>{t('preview.spotifyChooseTrack')}</option>
+            {trackIds.map((id, index) => (
+              <option key={id} value={id}>{t('preview.spotifyTrackNumber', { number: index + 1 })}</option>
+            ))}
+          </select>
+        )}
+        {trackId && <SpotifyTrackActions key={trackId} trackId={trackId} />}
+      </div>
+    </>
   );
 }

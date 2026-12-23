@@ -31,6 +31,7 @@ export interface OpenGraphMetadata {
   siteName: string | null;
   type: string | null;
   releaseDate?: string | null;
+  spotifyTrackIds?: string[];
 }
 
 export interface OpenGraphPreview extends OpenGraphMetadata {

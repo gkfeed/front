@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   loadSpotifyIframeApi,
+  type SpotifyEmbedController,
   type SpotifyIframeApi,
 } from '../../services/spotifyIframeApi';
 import { SpotifyPlaylistPreview } from './SpotifyPlaylistPreview';
@@ -28,6 +29,11 @@ const props = {
     ariaLabel: 'Released: February 14, 2025',
   },
 };
+const album = {
+  embedUrl: 'https://open.spotify.com/embed/album/5n9oHQlYB2XRQZqFrJILxx',
+  embedHeight: 352 as const,
+  spotifyUrl: 'https://open.spotify.com/album/5n9oHQlYB2XRQZqFrJILxx',
+};
 
 afterEach(() => {
   cleanup();
@@ -48,7 +54,7 @@ describe('SpotifyPlaylistPreview', () => {
     const play = vi.fn();
     const destroy = vi.fn();
     const createController = vi.fn<SpotifyIframeApi['createController']>((_element, _options, callback) => {
-      callback({ play, destroy });
+      callback({ play, destroy, addListener: vi.fn() });
     });
     mockedLoadSpotifyIframeApi.mockResolvedValue({ createController });
 
@@ -66,6 +72,37 @@ describe('SpotifyPlaylistPreview', () => {
       expect.any(Function),
     );
     expect(screen.getByTitle('Spotify player: Example track').hasAttribute('hidden')).toBe(true);
+  });
+
+  it('follows the playing track and keeps it when Spotify reports only the album', async () => {
+    let update: Parameters<SpotifyEmbedController['addListener']>[1] | undefined;
+    mockedLoadSpotifyIframeApi.mockResolvedValue({
+      createController: (_element, _options, callback) => callback({
+        play: vi.fn(),
+        destroy: vi.fn(),
+        addListener: (_event, listener) => { update = listener; },
+      }),
+    });
+    const [first, second] = ['4Wg5L3M5gdP9E3yJr9tZZG', '11dFghVXANMlKmJXsNCbNl'];
+    render(<SpotifyPlaylistPreview {...props} {...album} trackIds={[first!, second!]} />);
+    fireEvent.click(screen.getByRole('button'));
+    await waitFor(() => expect(update).toBeDefined());
+    expect(screen.queryByRole('link')).toBeNull();
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: first } });
+    expect(screen.getByRole('link').getAttribute('href')).toBe(`https://open.spotify.com/track/${first}`);
+    act(() => update!({ data: { playingURI: 'spotify:album:5n9oHQlYB2XRQZqFrJILxx' } }));
+    expect(screen.getByRole('link').getAttribute('href')).toBe(`https://open.spotify.com/track/${first}`);
+    act(() => update!({ data: { playingURI: `spotify:track:${second}` } }));
+    expect(screen.getByRole('link').getAttribute('href')).toBe(`https://open.spotify.com/track/${second}`);
+  });
+
+  it('opens a single as its track', () => {
+    mockedLoadSpotifyIframeApi.mockRejectedValue(new Error('blocked'));
+    render(<SpotifyPlaylistPreview {...props} {...album} trackIds={['11dFghVXANMlKmJXsNCbNl']} />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByTitle('Spotify player: Example track').getAttribute('src')).toBe(props.embedUrl);
+    expect(screen.getByRole('link').getAttribute('href')).toBe(props.spotifyUrl);
   });
 
   it('keeps the ordinary player on Apple mobile devices', () => {

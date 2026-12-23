@@ -366,6 +366,7 @@ test('keeps the Spotify album title close to the fullscreen player without movin
     video: null,
     siteName: 'Spotify',
     type: 'music.album',
+    spotifyTrackIds: ['4Wg5L3M5gdP9E3yJr9tZZG', '11dFghVXANMlKmJXsNCbNl'],
     providerData: null,
   } }));
   await page.route('https://example.com/album-cover.svg', (route) => route.fulfill({
@@ -393,9 +394,11 @@ test('keeps the Spotify album title close to the fullscreen player without movin
   const previewBox = (await preview.boundingBox())!;
   const titleBox = (await page.getByRole('heading', { name: title }).boundingBox())!;
 
-  expect(previewBox.width).toBeGreaterThanOrEqual(600);
-  expect(previewBox.height).toBe(352);
-  const titleGap = titleBox.y - (previewBox.y + previewBox.height);
+  expect(previewBox.width).toBeGreaterThanOrEqual(900);
+  expect(previewBox.height).toBeGreaterThan(352);
+  const toolbarBox = (await page.locator('.reader-card__spotify-actions').boundingBox())!;
+  expect(toolbarBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height);
+  const titleGap = titleBox.y - (toolbarBox.y + toolbarBox.height);
   expect(titleGap).toBeGreaterThanOrEqual(0);
   expect(titleGap).toBeLessThanOrEqual(24);
   expect(await actions.boundingBox()).toEqual(originalActions);

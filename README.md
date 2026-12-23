@@ -32,6 +32,15 @@ are scoped to its public HTTPS origin.
 Existing stored passwords are removed when the app starts. Sign in once after the
 update to create a browser session.
 
+## Spotify track actions
+
+To like tracks and add them to playlists from the Reader, enable the Web API in
+a Spotify developer app and set its public client ID as `VITE_SPOTIFY_CLIENT_ID`
+at build time (`.env` works for Vite and Docker Compose). Register
+`https://<frontend-host>/spotify-callback.html` as a redirect URI, plus
+`http://127.0.0.1:4200/spotify-callback.html` for local development. Without
+a client ID, the player only links to the current track.
+
 ## Build
 
 Run `npm run build` to create a production build in `dist/`.

@@ -28,8 +28,14 @@ export function parseOpenGraph(html: string, pageUrl: URL): OpenGraphPreview {
     siteName: metadata.get('og:site_name') ?? null,
     type: metadata.get('og:type') ?? null,
     releaseDate: metadata.get('music:release_date') ?? null,
+    ...(pageUrl.hostname === 'open.spotify.com' && { spotifyTrackIds: parseSpotifyTrackIds(html) }),
     providerData: null,
   };
+}
+
+function parseSpotifyTrackIds(html: string): string[] {
+  const tracks = html.matchAll(/"music:song" content="https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})"/g);
+  return Array.from(tracks, ([, id]) => id!);
 }
 
 function parseMetadata(html: string): Map<string, string> {
