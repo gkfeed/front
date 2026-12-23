@@ -1,18 +1,8 @@
-import { requestBffJson } from './bffClient';
-import {
-  isTikTokCommentsPreview,
-  type TikTokCommentsPreview,
-} from '../../../shared/tiktokContracts';
+import { isTikTokCommentsPreview, type TikTokCommentsPreview } from '../../../shared/tiktokContracts';
+import { createBffUrlLoader, type AbortablePreviewLoader } from './bffClient';
 
-export async function fetchTikTokComments(
-  url: string,
-  signal: AbortSignal,
-): Promise<TikTokCommentsPreview> {
-  return requestBffJson({
-    endpoint: '/bff/tiktok-comments',
-    input: url,
-    resourceName: 'TikTok comments',
-    validate: isTikTokCommentsPreview,
-    signal,
-  });
-}
+export const fetchTikTokComments: AbortablePreviewLoader<TikTokCommentsPreview> = createBffUrlLoader({
+  endpoint: '/bff/tiktok-comments',
+  resourceName: 'TikTok comments',
+  validate: isTikTokCommentsPreview,
+});

@@ -1,7 +1,6 @@
 import type { RequestExecutionContext } from './application/requestExecutionContext.js';
 import { PreviewError } from './preview/errors.js';
 import { PublicHttpError } from './publicHttpError.js';
-import { emptyTikTokDetails } from './tiktokDetailsParser.js';
 import { fetchTikTokWebComments, fetchTikTokWebDetails } from './tiktokWebComments.js';
 import { parseTikTokVideoUrl } from './tiktokUrlParser.js';
 import type { TikTokComment, TikTokCommentsPreview } from '../shared/tiktokContracts.js';
@@ -16,7 +15,7 @@ export async function fetchTikTokComments(
     fetchTikTokWebDetails(post, context).catch(() => null),
   ]);
   if (context?.signal.aborted) throw new PreviewError('TikTok comments request aborted', 'comments_fetch_failed');
-  return { comments, ...(details ?? emptyTikTokDetails()) };
+  return { comments, ...(details ?? { description: null, creatorName: null, creatorAvatarUrl: null }) };
 }
 
 async function fetchComments(post: URL, context?: RequestExecutionContext): Promise<TikTokComment[]> {

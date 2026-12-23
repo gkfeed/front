@@ -1,38 +1,42 @@
 import { isInstagramMediaUrl } from '../../../shared/urlRules';
+import { getRedditStatus } from '../../../shared/providerData/reddit';
 import type { FeedItem } from '../types';
-import type {
-  NsfwMode,
-  RemotePreview,
-  RemotePreviewSource,
-} from './feedItemCardContracts';
-import { getFeedItemDescription } from './feedItemDescription';
+import type { NsfwMode, RemotePreview, RemotePreviewSource } from './feedItemCardContracts';
+import { getGogOfferDescription } from './feedItemDescription';
 import { getRemoteFeedItemPreview } from './feedItemRemotePreview';
 import { getFeedItemProviderLoadingRules } from './feedItemProviderPresentation';
-import type { FeedItemProviderLoadingRules } from './feedItemProviderPresentation';
-import type {
-  FeedItemPreview,
-  FeedItemProviderViewModel,
-} from './feedItemPreviewTypes';
+import type { FeedItemPreview, FeedItemProvider, FeedItemProviderViewModel } from './feedItemPreviewTypes';
 import { isNsfwLink } from './nsfw';
 import { getTikTokEmbedPreview } from './tiktokPreview';
 import { filterRemotePreviewForProvider } from './remotePreview';
-import { getRedditStatus } from '../../../shared/providerData/reddit';
 
-export type FeedItemRemotePreviewRequest = {
-  source: Exclude<RemotePreviewSource, 'none'>;
-  livePreview: 'none' | 'hltv';
+export type FeedItemPreviewInput = {
+  item: FeedItem;
+  providerView: FeedItemProviderViewModel;
+  nsfwMode: NsfwMode;
+  remotePreview: RemotePreview;
+  previewFailures: number;
 };
 
-export type FeedItemPreviewPolicy = {
-  remoteRequest: FeedItemRemotePreviewRequest | null;
+type SelectedPreview = {
   preview: FeedItemPreview | null;
-  visiblePreview: FeedItemPreview | null;
   remoteItemPreview: FeedItemPreview | null;
+  tiktokEmbedPreview: FeedItemPreview | null;
+};
+
+type FeedItemPreviewPolicy = Omit<SelectedPreview, 'tiktokEmbedPreview'> & {
+  remoteRequest: { source: Exclude<RemotePreviewSource, 'none'>; livePreview: 'none' | 'hltv' } | null;
+  visiblePreview: FeedItemPreview | null;
   isNsfw: boolean;
   shouldBlurNsfw: boolean;
   shouldHideNsfw: boolean;
   showLoadingPlaceholder: boolean;
 };
+
+/** Providers whose remote response adds data even when the feed has its own preview. */
+const REMOTE_DATA_PROVIDERS: ReadonlySet<FeedItemProvider> = new Set([
+  'liveball', 'onefootball', 'reddit', 'rezka', 'sasflix', 'vk', 'youtube',
+]);
 
 /** The single decision point for requesting and selecting feed item previews. */
 export function resolveFeedItemPreviewPolicy({
@@ -41,118 +45,60 @@ export function resolveFeedItemPreviewPolicy({
   nsfwMode,
   remotePreview,
   previewFailures,
-}: {
-  item: FeedItem;
-  providerView: FeedItemProviderViewModel;
-  nsfwMode: NsfwMode;
-  remotePreview: RemotePreview;
-  previewFailures: number;
-}): FeedItemPreviewPolicy {
+}: FeedItemPreviewInput): FeedItemPreviewPolicy {
   remotePreview = filterRemotePreviewForProvider(remotePreview, providerView.provider);
-  const loading = getFeedItemProviderLoadingRules(providerView.provider);
+  const { remotePreview: source, livePreview, loadingPlaceholder } = getFeedItemProviderLoadingRules(providerView.provider);
   const isNsfw = isNsfwLink(item.link);
-  const shouldBlurNsfw = isNsfw && nsfwMode === 'blur';
   const shouldHideNsfw = isNsfw && nsfwMode === 'hide';
-  const remoteRequest = shouldRequestRemotePreview(item, providerView, loading, shouldHideNsfw)
-    && loading.remotePreview !== 'none'
-    ? { source: loading.remotePreview, livePreview: loading.livePreview }
+  const remoteRequest = source !== 'none' && !shouldHideNsfw && needsRemotePreview(item, providerView)
+    ? { source, livePreview }
     : null;
-  const { preview, remoteItemPreview, tiktokEmbedPreview } = selectPreview(
-    item,
-    providerView,
-    remotePreview,
-    loading.previewMode,
-  );
-
-  const visiblePreview = shouldHideNsfw
-    ? null
-    : selectVisiblePreview(
-      preview,
-      tiktokEmbedPreview,
-      previewFailures,
-      Boolean(remotePreview.liquipediaMatch),
-    );
+  const { preview, remoteItemPreview, tiktokEmbedPreview } = selectPreview(item, providerView, remotePreview);
 
   return {
     remoteRequest,
     preview,
-    visiblePreview,
+    visiblePreview: shouldHideNsfw || remotePreview.liquipediaMatch
+      ? null
+      : selectVisiblePreview(preview, tiktokEmbedPreview, previewFailures),
     remoteItemPreview,
     isNsfw,
-    shouldBlurNsfw,
+    shouldBlurNsfw: isNsfw && nsfwMode === 'blur',
     shouldHideNsfw,
-    showLoadingPlaceholder: loading.loadingPlaceholder !== 'none'
-      && Boolean(remoteRequest)
-      && (loading.loadingPlaceholder === 'always' || !providerView.localPreview),
+    showLoadingPlaceholder: Boolean(remoteRequest)
+      && (loadingPlaceholder === 'always' || (loadingPlaceholder === 'when-missing' && !providerView.localPreview)),
   };
 }
 
-function shouldRequestRemotePreview(
-  item: FeedItem,
-  providerView: FeedItemProviderViewModel,
-  loading: FeedItemProviderLoadingRules,
-  shouldHideNsfw: boolean,
-): boolean {
-  const { localPreview, url } = providerView;
-  const usesVkDescription = loading.description === 'vk';
-  const feedDescription = usesVkDescription
-    ? getFeedItemDescription(item.text, item.title)
-    : null;
-
-  return !shouldHideNsfw
-    && (providerView.provider === 'reddit'
-      || providerView.provider === 'liveball'
-      || providerView.provider === 'vk'
-      || providerView.provider === 'rezka'
-      || (providerView.provider === 'instagram' && Boolean(url && isInstagramMediaUrl(url)))
-      || providerView.provider === 'sasflix'
-      || providerView.provider === 'onefootball'
-      || providerView.provider === 'youtube'
-      || !(localPreview?.src && (!usesVkDescription || feedDescription)));
+function needsRemotePreview(item: FeedItem, { provider, url, localPreview }: FeedItemProviderViewModel): boolean {
+  if (getGogOfferDescription(item.text, url)) return false;
+  return REMOTE_DATA_PROVIDERS.has(provider)
+    || (provider === 'instagram' && Boolean(url && isInstagramMediaUrl(url)))
+    || !localPreview?.src;
 }
 
 function selectPreview(
   item: FeedItem,
-  providerView: FeedItemProviderViewModel,
-  remotePreview: RemotePreview,
-  previewMode: 'local-first' | 'tiktok-embed',
-): {
-  preview: FeedItemPreview | null;
-  remoteItemPreview: FeedItemPreview | null;
-  tiktokEmbedPreview: FeedItemPreview | null;
-} {
-  const { localPreview } = providerView;
-  const localPreviewSource = localPreview?.src;
-  const isRezka = providerView.provider === 'rezka';
-  const isReddit = providerView.provider === 'reddit';
-  if (isReddit && getRedditStatus(remotePreview.openGraphPreview?.providerData) === 'deleted') {
+  { provider, localPreview }: FeedItemProviderViewModel,
+  { openGraphPreview }: RemotePreview,
+): SelectedPreview {
+  if (provider === 'reddit' && getRedditStatus(openGraphPreview?.providerData) === 'deleted') {
     return { preview: null, remoteItemPreview: null, tiktokEmbedPreview: null };
   }
-  const isVk = providerView.provider === 'vk';
-  const loadedRemotePreview = getRemoteFeedItemPreview(remotePreview.openGraphPreview, item.title, providerView.provider);
-  const instagramVideoPreview = providerView.provider === 'instagram'
-    && remotePreview.openGraphPreview?.type === 'video'
-    ? loadedRemotePreview
-    : null;
-  const prefersRemotePreview = isRezka || isVk || isReddit;
-  const remoteItemPreview = prefersRemotePreview && loadedRemotePreview && localPreviewSource
-    && !isReddit
-    ? { ...loadedRemotePreview, fallbackSrc: localPreviewSource }
-    : loadedRemotePreview;
-  if (isVk && remoteItemPreview && remoteItemPreview.type === undefined
+  const loadedPreview = getRemoteFeedItemPreview(openGraphPreview, item.title, provider);
+  const remoteItemPreview = (provider === 'rezka' || provider === 'vk') && loadedPreview && localPreview?.src
+    ? { ...loadedPreview, fallbackSrc: localPreview.src }
+    : loadedPreview;
+  if (provider === 'vk' && remoteItemPreview && remoteItemPreview.type === undefined
     && !remoteItemPreview.imageUrls && localPreview?.imageUrls) {
     remoteItemPreview.imageUrls = [remoteItemPreview.src, ...localPreview.imageUrls.slice(1)];
   }
-  const tiktokEmbedPreview = previewMode === 'tiktok-embed'
-    ? getTikTokEmbedPreview(item)
-    : null;
-  const preview = previewMode === 'tiktok-embed'
+  const tiktokEmbedPreview = provider === 'tiktok' ? getTikTokEmbedPreview(item) : null;
+  const prefersRemotePreview = provider === 'rezka' || provider === 'vk' || provider === 'reddit'
+    || (provider === 'instagram' && openGraphPreview?.type === 'video');
+  const preview = provider === 'tiktok'
     ? tiktokEmbedPreview ?? localPreview
-    : instagramVideoPreview
-      ? instagramVideoPreview
-      : prefersRemotePreview
-        ? remoteItemPreview ?? localPreview
-        : localPreview ?? remoteItemPreview;
+    : prefersRemotePreview ? remoteItemPreview ?? localPreview : localPreview ?? remoteItemPreview;
 
   return { preview, remoteItemPreview, tiktokEmbedPreview };
 }
@@ -161,24 +107,10 @@ function selectVisiblePreview(
   preview: FeedItemPreview | null,
   tiktokEmbedPreview: FeedItemPreview | null,
   previewFailures: number,
-  hasLiquipediaMatch: boolean,
 ): FeedItemPreview | null {
-  if (hasLiquipediaMatch) return null;
-  if (previewFailures === 1 && preview?.type === 'video') {
-    return tiktokEmbedPreview ?? (preview.poster
-      ? { src: preview.poster, alt: preview.alt }
-      : null);
-  }
-  const fallbackPreview = getFallbackPreview(preview);
-  if (previewFailures === 1 && fallbackPreview) return fallbackPreview;
-  return previewFailures > 0 ? null : preview;
-}
-
-function getFallbackPreview(preview: FeedItemPreview | null): FeedItemPreview | null {
-  const fallbackSource = preview && 'fallbackSrc' in preview && typeof preview.fallbackSrc === 'string'
-    ? preview.fallbackSrc
-    : null;
-  return preview && fallbackSource
-    ? { src: fallbackSource, alt: preview.alt }
-    : null;
+  if (!preview || previewFailures === 0) return preview;
+  if (previewFailures > 1) return null;
+  if (preview.type === 'video' && tiktokEmbedPreview) return tiktokEmbedPreview;
+  const fallbackSource = preview.type === 'video' ? preview.poster : preview.fallbackSrc;
+  return fallbackSource ? { src: fallbackSource, alt: preview.alt } : null;
 }

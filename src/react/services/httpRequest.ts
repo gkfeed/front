@@ -87,15 +87,11 @@ async function runRequest<T>(
 
   const timeout = createTimeoutSignal(timeoutMs);
   const signal = combineAbortSignals(callerSignal, timeout.signal);
-  const normalizedTimeoutMs = Number.isFinite(timeoutMs)
-    ? Math.max(0, timeoutMs)
-    : DEFAULT_REQUEST_TIMEOUT_MS;
-
   try {
     return await operation(signal);
   } catch (error: unknown) {
     if (timeout.didTimeout && isAbortError(error)) {
-      throw createTimeoutError(normalizedTimeoutMs);
+      throw createTimeoutError(timeout.timeoutMs);
     }
     throw error;
   } finally {

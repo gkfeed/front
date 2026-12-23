@@ -14,23 +14,18 @@ export function localizeFeedItemPreview(
   };
 }
 
+const ALT_KEYS = {
+  item: ['preview.for', 'preview.item'],
+  video: ['preview.videoFor', 'preview.feedVideo'],
+  youtube: ['preview.for', 'preview.youtubeVideo'],
+  tiktok: ['preview.videoFor', 'preview.tiktokVideo'],
+  matreshka: ['preview.for', 'preview.matreshkaVideo'],
+  sasflix: ['preview.for', 'preview.sasflixVideo'],
+  vk: ['preview.videoFor', 'preview.vkVideo'],
+} as const;
+
 function getFeedItemPreviewAlt(alt: FeedItemPreviewAlt, t: TFunction): string {
-  switch (alt.kind) {
-    case 'item':
-      return alt.title ? t('preview.for', { title: alt.title }) : t('preview.item');
-    case 'video':
-      return alt.title ? t('preview.videoFor', { title: alt.title }) : t('preview.feedVideo');
-    case 'youtube':
-      return alt.title ? t('preview.for', { title: alt.title }) : t('preview.youtubeVideo');
-    case 'tiktok':
-      return alt.title ? t('preview.videoFor', { title: alt.title }) : t('preview.tiktokVideo');
-    case 'twitch':
-      return t('preview.twitchPreview', { channel: alt.channel });
-    case 'matreshka':
-      return alt.title ? t('preview.for', { title: alt.title }) : t('preview.matreshkaVideo');
-    case 'sasflix':
-      return alt.title ? t('preview.for', { title: alt.title }) : t('preview.sasflixVideo');
-    case 'vk':
-      return alt.title ? t('preview.videoFor', { title: alt.title }) : t('preview.vkVideo');
-  }
+  if (alt.kind === 'twitch') return t('preview.twitchPreview', { channel: alt.channel });
+  const [titledKey, untitledKey] = ALT_KEYS[alt.kind];
+  return alt.title ? t(titledKey, { title: alt.title }) : t(untitledKey);
 }

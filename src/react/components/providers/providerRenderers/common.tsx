@@ -27,6 +27,7 @@ export function FeedPluginCardSlots({ facts, previewPlaceholder, preview, supple
   const hideCopy = facts.provider !== 'vk'
     && facts.provider !== 'reddit'
     && facts.provider !== 'rezka'
+    && !facts.isRutubeVideo
     && (facts.imagePreview.type !== 'none' || facts.provider === 'instagram' || facts.provider === 'tiktok');
   return (
     <Fragment>
@@ -87,7 +88,9 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
     return <EpicGiveawayCopy url={item.link} title={title} description={description} />;
   }
 
-  const titleContent = facts.provider === 'generic' && facts.hostname === 'soundcloud.com'
+  const linkTitle = facts.provider === 'generic'
+    && (facts.hostname === 'soundcloud.com' || facts.hostname === 'boosty.to');
+  const titleContent = linkTitle
     ? <a href={item.link} target="_blank" rel="noreferrer">{title}</a>
     : title;
 

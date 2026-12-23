@@ -1,16 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { mockSession } from './mockSession';
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { mockNoItemChanges } from './mockReader';
+import { mockItemSnapshot, mockNoItemChanges } from './mockReader';
 
 async function mockReader(page: Page) {
   const items = [[1204, 1], [1203, 1], [1202, 2], [1201, 2]].map(([id, feed_id]) => ({
     id, feed_id, title: `inst: source-${feed_id}`, link: `https://tempfile.org/story-${id}/download`, text: '',
   }));
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({ json: {
-    items, next_cursor: '', has_more: false, sync_cursor: 'sync',
-  } }));
+  await mockItemSnapshot(page, items);
   await mockNoItemChanges(page);
   await mockSession(page, 'story-prefetch-test');
 }

@@ -1,4 +1,4 @@
-import { usePluginSettings } from './usePluginSettings';
+import { usePluginSettings } from './pluginSettingsContext';
 
 export function useTikTokPreferences() {
   const { values } = usePluginSettings('tiktok');

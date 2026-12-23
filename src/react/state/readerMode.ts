@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+import { writeStored } from '../platform/storage';
+
 export type ReaderMode = 'review' | 'scroll';
 
 export const READER_MODE_STORAGE_KEY = 'gkfeed.readerMode.v1';
@@ -14,25 +16,18 @@ export function getReaderMode(search: string, defaultMode = readDefaultReaderMod
 }
 
 export function readDefaultReaderMode(): ReaderMode {
-  if (typeof window === 'undefined') return 'review';
   if (hasUnpersistedMode) return inMemoryMode;
   try {
     inMemoryMode = window.localStorage.getItem(READER_MODE_STORAGE_KEY) === 'scroll' ? 'scroll' : 'review';
-    return inMemoryMode;
   } catch {
-    return inMemoryMode;
+    // Keep the last known mode when storage is unavailable.
   }
+  return inMemoryMode;
 }
 
 export function setDefaultReaderMode(mode: ReaderMode): void {
   inMemoryMode = mode;
-  hasUnpersistedMode = true;
-  try {
-    window.localStorage.setItem(READER_MODE_STORAGE_KEY, mode);
-    hasUnpersistedMode = false;
-  } catch {
-    // Keep the default usable in this tab when storage is unavailable.
-  }
+  hasUnpersistedMode = !writeStored(READER_MODE_STORAGE_KEY, mode);
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 

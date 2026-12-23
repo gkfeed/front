@@ -13,7 +13,7 @@ import { FeedItemCard } from './FeedItemCard';
 import { ReaderReviewActions } from './ReaderReviewActions';
 import { ReaderMobileRail } from './ReaderMobileRail';
 import { FeedPriorityControls } from './FeedPriorityControls';
-import { usePluginPreferences } from '../state/usePluginPreferences';
+import { usePluginPreferences } from '../state/pluginPreferencesContext';
 
 export function ReaderReview({
   item,

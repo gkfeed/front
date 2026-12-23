@@ -101,6 +101,17 @@ describe('CreateFeedPage', () => {
     expect(getControlValue(screen.getByLabelText('Title (optional)'))).toBe('');
   });
 
+  it('requires an author URL when Boosty is selected', () => {
+    renderByUrl();
+    fireEvent.click(screen.getByRole('button', { name: 'Type Automatic' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Boosty' }));
+    fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://boosty.to/2hidden/posts/447585f3-52b5-48ac-9f19-e3ed386375a3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
+
+    expect(screen.getByRole('alert').textContent).toBe('Enter a Boosty author page URL, such as https://boosty.to/2hidden.');
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['Instagram', { type: 'inst' }],
     ['Instagram stories', { type: 'stories' }],

@@ -1,7 +1,5 @@
 import { YoutubePreview } from '../../previews/YoutubePreview';
-import {
-  type ProviderRendererProps,
-} from './common';
+import type { ProviderRendererProps } from './common';
 
 export function YoutubeVideoPreview({ facts, localizedPreview }: ProviderRendererProps<'youtube'>) {
   const title = getYoutubeTitle(facts);

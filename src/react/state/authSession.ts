@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuthApplicationPort } from '../features/featurePorts';
 import type { Credentials, SessionUser } from '../types';
 import type { AuthContextValue, AuthStatus } from './authContext';
-import { removeStoredCredentials } from './authStorage';
+import { removeStored } from '../platform/storage';
+
+// Older versions stored credentials here. Sessions now use a browser cookie.
+export const AUTH_STORAGE_KEY = 'gkfeed.credentials';
 
 interface AuthSessionState {
   user: SessionUser | null;
@@ -40,7 +43,7 @@ export function useAuthSession(auth: AuthApplicationPort): AuthContextValue {
   }, [auth, run]);
 
   useEffect(() => {
-    removeStoredCredentials();
+    removeStored(AUTH_STORAGE_KEY);
     void restore();
     return () => {
       operation.current?.abort();

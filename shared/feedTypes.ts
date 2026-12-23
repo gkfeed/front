@@ -17,6 +17,13 @@ export const STEAM_WISHLIST_FEED = {
   title: 'Steam Wishlist',
 } as const;
 
+export const GOG_STORE_ORIGIN = 'https://www.gog.com';
+export const GOG_FREE_FEED = {
+  type: 'gog:free',
+  title: 'GOG giveaways',
+  url: `${GOG_STORE_ORIGIN}/en/`,
+} as const;
+
 export const FEED_TYPE_OPTIONS = [
   { value: 'web', label: 'Web', display: 'icon', description: 'A general website, RSS or Atom feed that does not match a more specific type.' },
   { value: 'telegram', label: 'Telegram', display: 'initials', description: 'A public Telegram channel at t.me.' },
@@ -28,10 +35,12 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'reddit', label: 'Reddit', display: 'initials', description: 'A Reddit community or user feed.' },
   { value: 'vk', label: 'VK', display: 'initials', description: 'A VK community, profile or video source.' },
   { value: 'yt', label: 'YouTube', display: 'icon', description: 'A YouTube channel or creator feed.' },
+  { value: 'rutube', label: 'RuTube', display: 'icon', description: 'A public channel at rutube.ru/channel/<id>/, /video/person/<id>/ or /u/<slug>/. Channel and slug URLs can end with /videos/.' },
   { value: 'ranobe.me', label: 'Ranobe.me', display: 'initials', description: 'A Ranobe.me light novel source.' },
   { value: 'author.today', label: 'Author.Today', display: 'initials', description: 'An Author.Today author or book source.' },
   { value: 'spoti', label: 'Spotify artist', display: 'initials', description: 'A Spotify artist feed.' },
   { value: 'soundcloud', label: 'SoundCloud', display: 'icon', description: 'Public uploads from a profile at soundcloud.com/<username> or soundcloud.com/<username>/tracks.' },
+  { value: 'boosty', label: 'Boosty', display: 'icon', description: 'Public video posts from an author page at boosty.to/<author>.' },
   { value: 'rezka', label: 'Rezka', display: 'initials', description: 'A Rezka movie or TV source.' },
   { value: 'inst', label: 'Instagram', display: 'icon', description: 'An Instagram profile or posts feed.' },
   { value: 'stories', label: 'Instagram stories', display: 'icon', description: 'An Instagram stories feed.' },
@@ -53,6 +62,7 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'sasflix', label: 'Sasflix', display: 'initials', description: 'A Sasflix movie or TV source.' },
   { value: STEAM_WISHLIST_FEED.type, label: STEAM_WISHLIST_FEED.title, display: 'initials', description: 'A Steam wishlist or a Steam community profile with a public wishlist.' },
   { value: EPIC_FREE_GAMES_FEED.type, label: EPIC_FREE_GAMES_FEED.title, display: 'icon', description: 'The US free games page at store.epicgames.com/en-US/free-games.' },
+  { value: GOG_FREE_FEED.type, label: GOG_FREE_FEED.title, display: 'icon', description: 'The shared feed for temporary GOG giveaways at the GOG storefront homepage.' },
 ] as const satisfies readonly FeedTypeOption[];
 
 export type FeedType = (typeof FEED_TYPE_OPTIONS)[number]['value'];

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { SessionUser, FeedItem } from '../types';
-import { useFeatureUseCases } from '../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../state/featureUseCasesContext';
 
 type FeedItemsState = {
   loadedItems: FeedItem[] | undefined;

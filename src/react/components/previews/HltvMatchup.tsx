@@ -1,7 +1,7 @@
 import type { HltvMatchSnapshot, HltvMatchTeamPreview } from '../../../../shared/previewContracts';
 import { useTranslation } from 'react-i18next';
 
-import { getHltvMatchupAccessibilityData } from './hltvMatchupAccessibility';
+import { isCompletedHltvMapScore } from './hltvPresentation';
 import { HltvCountdown } from './HltvCountdown';
 import { HltvPlayerStats } from './HltvPlayerStats';
 import { HltvMatchupScore } from './HltvMatchupScore';
@@ -20,38 +20,25 @@ export function HltvMatchup({
   const { score, status, currentMap, completedMaps, playerStats, teamSides } = snapshot;
   const isLive = status === 'live';
   const isCompleted = status === 'over';
-  const accessibility = getHltvMatchupAccessibilityData({
-    teams,
-    score,
-    isLive,
-    currentMap,
-    completedMaps,
-    teamSides,
-  });
-  const accessibleScore = accessibility.score
-    ? `, ${t('hltv.score', {
+  const otherMaps = (completedMaps ?? []).filter((map) => map.name !== currentMap?.name);
+  const showSides = isLive && teamSides && !(currentMap && isCompletedHltvMapScore(currentMap.score));
+  const label = [
+    `${teams[0].name} ${t('hltv.versus')} ${teams[1].name}`,
+    score && t('hltv.score', {
       status: isLive ? t('hltv.statusLive') : t('hltv.statusFinal'),
-      first: accessibility.score.first,
-      second: accessibility.score.second,
-    })}`
-    : '';
-  const accessibleMap = accessibility.currentMap
-    ? `, ${t('hltv.currentMap', {
-      name: accessibility.currentMap.name,
-      first: accessibility.currentMap.score[0],
-      second: accessibility.currentMap.score[1],
-    })}`
-    : '';
-  const accessibleCompletedMaps = accessibility.completedMaps.length
-    ? `, ${t('hltv.completedMaps', {
-      maps: accessibility.completedMaps
-        .map((map) => `${map.name} ${map.score[0]} ${t('hltv.to')} ${map.score[1]}`)
-        .join(', '),
-    })}`
-    : '';
-  const accessibleSides = accessibility.sides
-    ? `, ${accessibility.sides.join(', ')}`
-    : '';
+      first: score[0],
+      second: score[1],
+    }),
+    isLive && currentMap && t('hltv.currentMap', {
+      name: currentMap.name,
+      first: currentMap.score[0],
+      second: currentMap.score[1],
+    }),
+    otherMaps.length > 0 && t('hltv.completedMaps', {
+      maps: otherMaps.map((map) => `${map.name} ${map.score[0]} ${t('hltv.to')} ${map.score[1]}`).join(', '),
+    }),
+    ...(showSides ? teams.map((team, index) => `${team.name} ${teamSides[index]!.toUpperCase()}`) : []),
+  ].filter(Boolean).join(', ');
 
   return (
     <div className="reader-card__hltv-live-card">
@@ -61,14 +48,14 @@ export function HltvMatchup({
         href={href}
         target="_blank"
         rel="noreferrer"
-        aria-label={`${accessibility.firstTeam} ${t('hltv.versus')} ${accessibility.secondTeam}${accessibleScore}${accessibleMap}${accessibleCompletedMaps}${accessibleSides}`}
+        aria-label={label}
       >
         <HltvMatchupTeam team={teams[0]} />
         <HltvMatchupScore
           score={score}
           isLive={isLive}
           currentMap={currentMap}
-          completedMaps={accessibility.completedMaps}
+          completedMaps={otherMaps}
           teamSides={teamSides}
         />
         <HltvMatchupTeam team={teams[1]} />
@@ -88,11 +75,7 @@ export function HltvMatchup({
   );
 }
 
-function HltvMatchupTeam({
-  team,
-}: {
-  team: HltvMatchTeamPreview;
-}) {
+function HltvMatchupTeam({ team }: { team: HltvMatchTeamPreview }) {
   return (
     <span className="reader-card__hltv-team">
       {team.logo ? (

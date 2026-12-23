@@ -3,7 +3,7 @@ import { isCachedFeedItem } from './cachedFeedItem';
 import { readerDiagnostic } from './readerDiagnostics';
 import type { FeedItem } from '../types';
 import type { CachedFeedItems } from '../domain/itemSync';
-import { normalizeVkWallPostUrl } from '../../../shared/urlRules';
+import { normalizeShikimoriAnimeUrl, normalizeVkWallPostUrl } from '../../../shared/urlRules';
 
 const DATABASE_NAME = 'gkfeed-cache';
 const DATABASE_VERSION = 3;
@@ -42,7 +42,7 @@ export async function readFeedItemsCache(
     if (upserts.length) merged.sort((a, b) => b.id - a.id);
     const cursor = changes?.cursor ?? record.cursor;
     return {
-      items: merged.map((item) => ({ ...item, link: normalizeVkWallPostUrl(item.link) })),
+      items: merged.map((item) => ({ ...item, link: normalizeVkWallPostUrl(normalizeShikimoriAnimeUrl(item.link)) })),
       ...(cursor ? { cursor } : {}),
     };
   } catch {

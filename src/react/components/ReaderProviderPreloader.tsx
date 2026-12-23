@@ -3,8 +3,8 @@ import { useEffect, useRef } from 'react';
 import { getFeedItemProvider } from '../domain/feedItemProviderPresentation';
 import { isNsfwLink } from '../domain/nsfw';
 import { readerDiagnostic } from '../services/readerDiagnostics';
-import { useNsfwPreferences } from '../state/useNsfwPreferences';
-import { usePluginPreferences } from '../state/usePluginPreferences';
+import { useNsfwPreferences } from '../state/nsfwPreferencesContext';
+import { usePluginPreferences } from '../state/pluginPreferencesContext';
 import type { FeedItem } from '../types';
 import { feedPluginUiCatalog } from './providers/feedPluginUiCatalog';
 

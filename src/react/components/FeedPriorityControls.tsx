@@ -5,7 +5,7 @@ import {
   MAX_FEED_PRIORITY,
   MIN_FEED_PRIORITY,
 } from '../state/feedPriority';
-import { useFeedPriority } from '../state/useFeedPriority';
+import { useFeedPriority } from '../state/feedPriorityContext';
 
 export function FeedPriorityControls({ feedId }: { feedId: number }) {
   const { t } = useTranslation();

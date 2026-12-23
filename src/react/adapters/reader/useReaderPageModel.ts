@@ -10,7 +10,7 @@ import {
   isAutomaticFallbackFullscreen,
 } from '../../platform/readerFullscreen';
 import { getReaderMode, useDefaultReaderMode } from '../../state/readerMode';
-import { useReaderItemOrderPreferences } from '../../state/useReaderItemOrderPreferences';
+import { useReaderItemOrderPreferences } from '../../state/readerItemOrderPreferencesContext';
 
 export type { FeedItemDeletion } from '../../hooks/reviewSession';
 

@@ -7,6 +7,12 @@ import {
 } from './hltvScorebotParser.js';
 import { parseOpenGraph } from './openGraph.js';
 
+const mapHtml = (name: string) => `<div class="mapholder"><div class="mapname">${name}</div></div>`;
+
+function parseHltv(html: string) {
+  return parseOpenGraph(html, new URL('https://www.hltv.org/matches/2396277/ww-vs-tdk-event'));
+}
+
 describe('parseOpenGraph: HLTV provider', () => {
   it('extracts the scheduled start from an HLTV match page', () => {
     const html = `
@@ -27,10 +33,7 @@ describe('parseOpenGraph: HLTV provider', () => {
       </div>
     `;
 
-    expect(parseOpenGraph(
-      html,
-      new URL('https://www.hltv.org/matches/2396006/liquid-vs-spirit'),
-    )).toMatchObject({
+    expect(parseHltv(html)).toMatchObject({
       providerData: {
         provider: 'hltv',
         snapshot: {
@@ -73,10 +76,7 @@ describe('parseOpenGraph: HLTV provider', () => {
       </div>
     `;
 
-    expect(parseOpenGraph(
-      html,
-      new URL('https://www.hltv.org/matches/2396277/ww-vs-tdk-event'),
-    )).toMatchObject({
+    expect(parseHltv(html)).toMatchObject({
       providerData: {
         provider: 'hltv',
         snapshot: {
@@ -88,10 +88,7 @@ describe('parseOpenGraph: HLTV provider', () => {
       },
     });
 
-    expect(parseOpenGraph(
-      html.replace('LIVE</div>', 'Match over</div>'),
-      new URL('https://www.hltv.org/matches/2396277/ww-vs-tdk-event'),
-    )).toMatchObject({
+    expect(parseHltv(html.replace('LIVE</div>', 'Match over</div>'))).toMatchObject({
       providerData: {
         provider: 'hltv',
         snapshot: {
@@ -124,10 +121,7 @@ describe('parseOpenGraph: HLTV provider', () => {
       ${playerTable('Bravo map', 'map-bravo', 10, 20, 60, 0.8)}
     `;
 
-    expect(parseOpenGraph(
-      html,
-      new URL('https://www.hltv.org/matches/2396006/alpha-vs-bravo'),
-    ).providerData).toMatchObject({
+    expect(parseHltv(html).providerData).toMatchObject({
       provider: 'hltv',
       snapshot: {
         status: 'over',
@@ -142,15 +136,13 @@ describe('parseOpenGraph: HLTV provider', () => {
 
 describe('parseHltvScoreboard: external payloads', () => {
   it('maps a Scorebot update back to the HLTV team order and map name', () => {
-    const html = '<div class="mapholder"><div class="mapname">Dust2</div></div>';
-
     expect(parseHltvScoreboardUpdate({
       mapName: 'de_dust2',
       ctTeamId: 5973,
       tTeamId: 7020,
       ctTeamScore: 2,
       tTeamScore: 3,
-    }, html, '5973')).toEqual({ name: 'Dust2', score: ['2', '3'] });
+    }, mapHtml('Dust2'), '5973')).toEqual({ name: 'Dust2', score: ['2', '3'] });
 
     expect(parseHltvScoreboardUpdate({
       mapName: 'de_dust2',
@@ -158,11 +150,10 @@ describe('parseHltvScoreboard: external payloads', () => {
       tTeamId: 5973,
       ctTeamScore: 5,
       tTeamScore: 7,
-    }, html, '5973')).toEqual({ name: 'Dust2', score: ['7', '5'] });
+    }, mapHtml('Dust2'), '5973')).toEqual({ name: 'Dust2', score: ['7', '5'] });
   });
 
   it('extracts live player statistics from a Scorebot update', () => {
-    const html = '<div class="mapholder"><div class="mapname">Dust2</div></div>';
     const player = {
       nick: 'NAF',
       score: 7,
@@ -179,7 +170,7 @@ describe('parseHltvScoreboard: external payloads', () => {
       tTeamScore: 2,
       CT: [player],
       TERRORIST: [{ nick: 'donk', score: 5, deaths: 4, assists: 1, damagePrRound: 84 }],
-    }, html, '5973')).toMatchObject({
+    }, mapHtml('Dust2'), '5973')).toMatchObject({
       teamSides: ['ct', 't'],
       playerStats: [
         [{ nickname: 'NAF', kills: 7, deaths: 3, assists: 2, adr: 91.3 }],
@@ -189,8 +180,6 @@ describe('parseHltvScoreboard: external payloads', () => {
   });
 
   it('extracts the native Scorebot match-history rows', () => {
-    const html = '<div class="mapholder"><div class="mapname">Dust2</div></div>';
-
     expect(parseHltvScoreboardSnapshot({
       mapName: 'de_dust2',
       ctTeamId: 5973,
@@ -213,15 +202,13 @@ describe('parseHltvScoreboard: external payloads', () => {
       },
       CT: [],
       TERRORIST: [],
-    }, html, '5973')?.roundHistory).toEqual([
+    }, mapHtml('Dust2'), '5973')?.roundHistory).toEqual([
       { round: 1, teamIndex: 1, outcome: 'bomb_exploded', half: 1 },
       { round: 2, teamIndex: 0, outcome: 'bomb_defused', half: 1 },
     ]);
   });
 
   it('keeps round winners with their team after the half-side swap', () => {
-    const html = '<div class="mapholder"><div class="mapname">Ancient</div></div>';
-
     expect(parseHltvScoreboardSnapshot({
       mapName: 'de_ancient',
       // Team 7020 is CT now, but team 5973 started the map on CT.
@@ -241,7 +228,7 @@ describe('parseHltvScoreboard: external payloads', () => {
       },
       CT: [],
       TERRORIST: [],
-    }, html, '5973')?.roundHistory).toEqual([
+    }, mapHtml('Ancient'), '5973')?.roundHistory).toEqual([
       { round: 1, teamIndex: 0, outcome: 'ct_win', half: 1 },
       { round: 2, teamIndex: 1, outcome: 'bomb_exploded', half: 1 },
       { round: 3, teamIndex: 1, outcome: 'ct_win', half: 2 },
@@ -250,8 +237,6 @@ describe('parseHltvScoreboard: external payloads', () => {
   });
 
   it('maps Scorebot round history to the HLTV team order', () => {
-    const html = '<div class="mapholder"><div class="mapname">Dust2</div></div>';
-
     expect(parseHltvScoreboardSnapshot({
       mapName: 'de_dust2',
       ctTeamId: 5973,
@@ -264,15 +249,13 @@ describe('parseHltvScoreboard: external payloads', () => {
       ],
       CT: [],
       TERRORIST: [],
-    }, html, '5973')?.roundHistory).toEqual([
+    }, mapHtml('Dust2'), '5973')?.roundHistory).toEqual([
       { round: 1, teamIndex: 1, outcome: 'bomb_exploded' },
       { round: 2, teamIndex: 0, outcome: 'ct_win' },
     ]);
   });
 
   it('aligns a reversed one-round history with the live map score', () => {
-    const html = '<div class="mapholder"><div class="mapname">Nuke</div></div>';
-
     expect(parseHltvScoreboardSnapshot({
       mapName: 'de_nuke',
       ctTeamId: 5973,
@@ -284,14 +267,12 @@ describe('parseHltvScoreboard: external payloads', () => {
       ],
       CT: [],
       TERRORIST: [],
-    }, html, '5973')?.roundHistory).toEqual([
+    }, mapHtml('Nuke'), '5973')?.roundHistory).toEqual([
       { round: 1, teamIndex: 1, outcome: 'ct_win' },
     ]);
   });
 
   it('normalizes a mismatched winner distribution to the live map score', () => {
-    const html = '<div class="mapholder"><div class="mapname">Nuke</div></div>';
-
     expect(parseHltvScoreboardSnapshot({
       mapName: 'de_nuke',
       ctTeamId: 5973,
@@ -305,7 +286,7 @@ describe('parseHltvScoreboard: external payloads', () => {
       ],
       CT: [],
       TERRORIST: [],
-    }, html, '5973')?.roundHistory).toEqual([
+    }, mapHtml('Nuke'), '5973')?.roundHistory).toEqual([
       { round: 1, teamIndex: 0, outcome: 'ct_win' },
       { round: 2, teamIndex: 1, outcome: 'ct_win' },
       { round: 3, teamIndex: 1, outcome: 'ct_win' },
@@ -357,10 +338,7 @@ describe('parseHltvScoreboard: external payloads', () => {
       </div>
     `;
 
-    expect(parseOpenGraph(
-      html,
-      new URL('https://www.hltv.org/matches/2396277/ww-vs-tdk-event'),
-    ).providerData).toMatchObject({
+    expect(parseHltv(html).providerData).toMatchObject({
       provider: 'hltv',
       snapshot: {
         roundHistory: [
@@ -391,10 +369,7 @@ describe('parseHltvScoreboard: external payloads', () => {
       </div>
     `;
 
-    expect(parseOpenGraph(
-      html,
-      new URL('https://www.hltv.org/matches/2396277/ww-vs-tdk-event'),
-    ).providerData).toMatchObject({
+    expect(parseHltv(html).providerData).toMatchObject({
       provider: 'hltv',
       snapshot: {
         currentMap: { name: 'Nuke', score: ['0', '0'] },
@@ -404,7 +379,6 @@ describe('parseHltvScoreboard: external payloads', () => {
   });
 
   it('rejects malformed Scorebot payloads without unsafe object assumptions', () => {
-    const html = '<div class="mapholder"><div class="mapname">Dust2</div></div>';
     const invalidPayloads: unknown[] = [
       null,
       [],
@@ -413,7 +387,7 @@ describe('parseHltvScoreboard: external payloads', () => {
     ];
 
     invalidPayloads.forEach((payload) => {
-      expect(parseHltvScoreboardSnapshot(payload, html, '5973')).toBeNull();
+      expect(parseHltvScoreboardSnapshot(payload, mapHtml('Dust2'), '5973')).toBeNull();
     });
 
     expect(parseHltvScoreboardSnapshot({
@@ -423,6 +397,6 @@ describe('parseHltvScoreboard: external payloads', () => {
       ctTeamScore: 1,
       tTeamScore: 2,
       CT: [{ score: {} }],
-    }, html, '5973')?.playerStats).toEqual([[], []]);
+    }, mapHtml('Dust2'), '5973')?.playerStats).toEqual([[], []]);
   });
 });

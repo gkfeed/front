@@ -12,6 +12,20 @@ const expectAbortError = (promise: Promise<unknown>) => (
   expect(promise).rejects.toMatchObject({ name: 'AbortError' })
 );
 
+function deferredPreviews() {
+  const started: string[] = [];
+  const releases = new Map<string, () => void>();
+  const load = (id: string) => () => new Promise<string>((resolve) => {
+    started.push(id);
+    releases.set(id, () => resolve(id));
+  });
+  const startFour = () => Array.from({ length: 4 }, (_, index) => {
+    const id = `running-${index}`;
+    return loadQueuedPreview(id, load(id));
+  });
+  return { started, releases, load, startFour };
+}
+
 describe('loadQueuedPreview', () => {
   it('deduplicates preview requests by cache key', async () => {
     const load = vi.fn().mockResolvedValue('preview');
@@ -169,12 +183,7 @@ describe('loadQueuedPreview', () => {
   });
 
   it('reserves a slot for the current card when background requests stall', async () => {
-    const started: string[] = [];
-    const releases = new Map<string, () => void>();
-    const load = (id: string) => () => new Promise<string>((resolve) => {
-      started.push(id);
-      releases.set(id, () => resolve(id));
-    });
+    const { started, releases, load } = deferredPreviews();
     const background = Array.from({ length: 4 }, (_, index) => (
       loadQueuedPreview(`background-${index}`, load(`background-${index}`), undefined, index + 1)
     ));
@@ -192,12 +201,7 @@ describe('loadQueuedPreview', () => {
   });
 
   it('starts a queued prefetch immediately when it becomes visible', async () => {
-    const started: string[] = [];
-    const releases = new Map<string, () => void>();
-    const load = (id: string) => () => new Promise<string>((resolve) => {
-      started.push(id);
-      releases.set(id, () => resolve(id));
-    });
+    const { started, releases, load } = deferredPreviews();
     const background = Array.from({ length: 4 }, (_, index) => (
       loadQueuedPreview(`promote-${index}`, load(`promote-${index}`), undefined, index + 1)
     ));
@@ -214,13 +218,8 @@ describe('loadQueuedPreview', () => {
   });
 
   it('promotes a queued prefetch when it becomes the visible card', async () => {
-    const started: string[] = [];
-    const releases = new Map<string, () => void>();
-    const load = (id: string) => () => new Promise<string>((resolve) => {
-      started.push(id);
-      releases.set(id, () => resolve(id));
-    });
-    const running = Array.from({ length: 4 }, (_, index) => loadQueuedPreview(`running-${index}`, load(`running-${index}`)));
+    const { started, releases, load, startFour } = deferredPreviews();
+    const running = startFour();
     const distant = loadQueuedPreview('distant', load('distant'), undefined, 8);
     const near = loadQueuedPreview('near', load('near'), undefined, 2);
     const promoted = loadQueuedPreview('distant', load('duplicate'), undefined, 0);
@@ -236,13 +235,8 @@ describe('loadQueuedPreview', () => {
   });
 
   it('lowers a shared prefetch after its last visible subscriber aborts', async () => {
-    const started: string[] = [];
-    const releases = new Map<string, () => void>();
-    const load = (id: string) => () => new Promise<string>((resolve) => {
-      started.push(id);
-      releases.set(id, () => resolve(id));
-    });
-    const running = Array.from({ length: 4 }, (_, index) => loadQueuedPreview(`running-${index}`, load(`running-${index}`)));
+    const { started, releases, load, startFour } = deferredPreviews();
+    const running = startFour();
     const prefetch = loadQueuedPreview('old', load('old'), undefined, 9);
     const first = new AbortController();
     const second = new AbortController();
@@ -262,13 +256,8 @@ describe('loadQueuedPreview', () => {
   });
 
   it('starts a new visible request ahead of a prefetch after its visible subscriber leaves', async () => {
-    const started: string[] = [];
-    const releases = new Map<string, () => void>();
-    const load = (id: string) => () => new Promise<string>((resolve) => {
-      started.push(id);
-      releases.set(id, () => resolve(id));
-    });
-    const running = Array.from({ length: 4 }, (_, index) => loadQueuedPreview(`running-${index}`, load(`running-${index}`)));
+    const { started, releases, load, startFour } = deferredPreviews();
+    const running = startFour();
     const prefetch = loadQueuedPreview('old', load('old'), undefined, 9);
     const controller = new AbortController();
     const aborted = expectAbortError(loadQueuedPreview('old', load('duplicate'), controller.signal));
@@ -285,13 +274,8 @@ describe('loadQueuedPreview', () => {
   });
 
   it('keeps the prefetch priority when a request starts with a visible subscriber', async () => {
-    const started: string[] = [];
-    const releases = new Map<string, () => void>();
-    const load = (id: string) => () => new Promise<string>((resolve) => {
-      started.push(id);
-      releases.set(id, () => resolve(id));
-    });
-    const running = Array.from({ length: 4 }, (_, index) => loadQueuedPreview(`running-${index}`, load(`running-${index}`)));
+    const { started, releases, load, startFour } = deferredPreviews();
+    const running = startFour();
     const controller = new AbortController();
     const aborted = expectAbortError(loadQueuedPreview('distant', load('distant'), controller.signal));
     const distant = loadQueuedPreview('distant', load('duplicate'), undefined, 9);
@@ -307,13 +291,8 @@ describe('loadQueuedPreview', () => {
   });
 
   it('does not promote a shared prefetch for an already-aborted visible subscriber', async () => {
-    const started: string[] = [];
-    const releases = new Map<string, () => void>();
-    const load = (id: string) => () => new Promise<string>((resolve) => {
-      started.push(id);
-      releases.set(id, () => resolve(id));
-    });
-    const running = Array.from({ length: 4 }, (_, index) => loadQueuedPreview(`running-${index}`, load(`running-${index}`)));
+    const { started, releases, load, startFour } = deferredPreviews();
+    const running = startFour();
     const distant = loadQueuedPreview('distant', load('distant'), undefined, 9);
     const controller = new AbortController();
     controller.abort();
@@ -329,12 +308,7 @@ describe('loadQueuedPreview', () => {
   });
 
   it('uses the revised order before an aborted request releases a slot', async () => {
-    const started: string[] = [];
-    const releases = new Map<string, () => void>();
-    const load = (id: string) => () => new Promise<string>((resolve) => {
-      started.push(id);
-      releases.set(id, () => resolve(id));
-    });
+    const { started, releases, load } = deferredPreviews();
     const controller = new AbortController();
     const running = loadQueuedPreview('running-0', load('running-0'), controller.signal);
     const runningAbort = expectAbortError(running);

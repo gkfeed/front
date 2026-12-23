@@ -4,6 +4,11 @@ import type { FeedCreatorFieldConfig } from '../domain/feedCreator';
 import type { FeedInput } from '../types';
 import { FeedTypePicker } from './FeedTypePicker';
 
+const urlErrors = new Map([
+  ['boosty', 'creator.validBoostyUrl'],
+  ['rutube', 'creator.validRutubeChannelUrl'],
+]);
+
 export function FeedCreatorFields({
   fields,
   feed,
@@ -25,6 +30,7 @@ export function FeedCreatorFields({
         <FeedCreatorField
           {...field}
           key={field.id}
+          errorKey={field.id === 'url' ? urlErrors.get(feed.type) ?? field.errorKey : field.errorKey}
           value={feed[field.id]}
           invalid={submitted && !isFeedFieldValid(field.id)}
           disabled={isSaving}
@@ -42,6 +48,7 @@ function FeedCreatorField({
   value,
   placeholderKey,
   errorKey,
+  readOnly,
   invalid,
   disabled,
   onChange,
@@ -83,6 +90,7 @@ function FeedCreatorField({
               aria-describedby={invalid ? errorId : undefined}
               aria-invalid={invalid ? 'true' : undefined}
               disabled={disabled}
+              readOnly={readOnly}
               required={id === 'url'}
             />
           </div>

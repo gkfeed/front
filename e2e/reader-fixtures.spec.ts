@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { writeFile, unlink } from 'node:fs/promises';
 
-test('opens an actual reader item without using saved credentials or remote APIs', async ({ page }) => {
+test('opens an actual reader item without using saved credentials or remote APIs', async ({ page, baseURL }) => {
+  const origin = new URL('/', baseURL).origin;
   const remoteRequests: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.origin !== 'http://127.0.0.1:4300' || /^\/(api|bff)\//.test(url.pathname)) {
+    if (url.origin !== origin || /^\/(api|bff)\//.test(url.pathname)) {
       remoteRequests.push(url.href);
     }
   });
@@ -114,8 +115,9 @@ test('plays the prefetched Instagram story after Keep with one no-store media re
   const files = ['/files/fixture-story-current', '/files/fixture-story-next'];
   await page.route('**/__fixtures/story-prefetch.local.json', (route) => route.fulfill({
     json: {
+      // Keep applies to the whole feed, so the next story needs a different feed.
       items: files.map((file, index) => ({
-        id: 2 - index, feed_id: 42, link: `{{origin}}${file}`, title: 'inst: fixture story', text: '',
+        id: 2 - index, feed_id: 42 + index, link: `{{origin}}${file}`, title: 'inst: fixture story', text: '',
       })),
     },
   }));

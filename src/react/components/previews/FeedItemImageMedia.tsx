@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
-import { HltvImageScore } from './HltvMatch';
+import { HltvImageScore } from './HltvCountdown';
 import {
   createImagePresentationFacts,
   imageClippingStyle,

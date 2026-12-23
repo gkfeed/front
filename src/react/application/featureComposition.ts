@@ -13,8 +13,7 @@ import { loadRemotePreview as loadRemotePreviewRequest, reprioritizeRemotePrevie
 import { getOpenGraphPreview } from '../services/openGraph';
 import { getArticle, getArticleSummary } from '../services/article';
 import { fetchTikTokComments } from '../services/tiktokComments';
-import { fetchYoutubeComments } from '../services/youtubeComments';
-import { fetchYoutubeTimecodes } from '../services/youtubeTimecodes';
+import { fetchYoutubeComments, fetchYoutubeTimecodes } from '../services/youtubeResources';
 import {
   deleteFeedItemsCache,
   readFeedItemsCache,

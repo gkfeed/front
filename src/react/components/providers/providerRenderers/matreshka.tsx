@@ -1,8 +1,6 @@
 import { parseMatreshkaTitle } from '../../../domain/matreshkaTitle';
 import { MatreshkaPreview } from '../../previews/MatreshkaPreview';
-import {
-  type ProviderRendererProps,
-} from './common';
+import type { ProviderRendererProps } from './common';
 
 export function MatreshkaVideoPreview({ facts, localizedPreview }: ProviderRendererProps<'matreshka'>) {
   const title = parseMatreshkaTitle(facts.item.title, facts.item.text);

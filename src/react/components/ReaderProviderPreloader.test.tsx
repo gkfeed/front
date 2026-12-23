@@ -9,8 +9,8 @@ const mocks = vi.hoisted(() => ({
   tiktok: vi.fn().mockResolvedValue({}),
   disabled: new Set<string>(),
 }));
-vi.mock('../state/useNsfwPreferences', () => ({ useNsfwPreferences: () => ({ nsfwMode: 'show' }) }));
-vi.mock('../state/usePluginPreferences', () => ({ usePluginPreferences: () => ({ disabledPlugins: mocks.disabled }) }));
+vi.mock('../state/nsfwPreferencesContext', () => ({ useNsfwPreferences: () => ({ nsfwMode: 'show' }) }));
+vi.mock('../state/pluginPreferencesContext', () => ({ usePluginPreferences: () => ({ disabledPlugins: mocks.disabled }) }));
 vi.mock('./providers/feedPluginUiCatalog', () => ({
   feedPluginUiCatalog: {
     vk: { loadUi: mocks.vk }, youtube: { loadUi: mocks.youtube }, tiktok: { loadUi: mocks.tiktok },

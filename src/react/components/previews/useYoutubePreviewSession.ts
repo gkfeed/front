@@ -1,33 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { readYoutubeProgress } from '../../services/youtubeProgress';
+import { readMediaProgress } from '../../services/mediaProgress';
 import { useTheaterDialog } from './useTheaterDialog';
+import { useTheaterPlayerState } from './useTheaterPlayerState';
 import { sendPlayerCommand } from './youtubePlayerProtocol';
 
 export function useYoutubePreviewSession(videoId: string) {
-  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
-  const [isTheaterOpen, setIsTheaterOpen] = useState(false);
+  const player = useTheaterPlayerState(videoId);
+  const { playerRef, isTheaterOpen, setIsTheaterOpen, triggerRef } = player;
   const [isDoubleSpeed, setIsDoubleSpeed] = useState(true);
-  const [resumeProgress, setResumeProgress] = useState(() => readYoutubeProgress(videoId));
+  const [resumeProgress, setResumeProgress] = useState(() => readMediaProgress('youtube', videoId));
   const [isPlaying, setIsPlaying] = useState(true);
   const isPlayingRef = useRef(isPlaying);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const playerRef = useRef<HTMLDivElement>(null);
   isPlayingRef.current = isPlaying;
 
   useEffect(() => {
-    setIsPlayerOpen(false);
-    setIsTheaterOpen(false);
     setIsDoubleSpeed(true);
-    const nextResumeProgress = readYoutubeProgress(videoId);
+    const nextResumeProgress = readMediaProgress('youtube', videoId);
     setResumeProgress(nextResumeProgress);
     isPlayingRef.current = true;
     setIsPlaying(true);
   }, [videoId]);
 
-  const handleTheaterChange = useCallback((isOpen: boolean) => {
-    setIsTheaterOpen(isOpen);
-  }, []);
   const handlePlaybackChange = useCallback((nextIsPlaying: boolean) => {
     isPlayingRef.current = nextIsPlaying;
     setIsPlaying(nextIsPlaying);
@@ -44,32 +38,22 @@ export function useYoutubePreviewSession(videoId: string) {
     handlePlaybackChange(nextIsPlaying);
     sendPlayerCommand(iframe, nextIsPlaying ? 'playVideo' : 'pauseVideo');
     return true;
-  }, [handlePlaybackChange]);
+  }, [handlePlaybackChange, playerRef]);
 
   useTheaterDialog({
     isOpen: isTheaterOpen,
     onKeyDown: handleTheaterKeyDown,
-    onOpenChange: handleTheaterChange,
+    onOpenChange: setIsTheaterOpen,
     playerRef,
     triggerRef,
   });
 
   return {
-    isPlayerOpen,
-    isTheaterOpen,
+    ...player,
     isDoubleSpeed,
     resumeProgress,
     resumePosition: resumeProgress?.position ?? null,
-    triggerRef,
-    playerRef,
     handlePlaybackChange,
-    openPlayer: useCallback(() => {
-      setIsPlayerOpen(true);
-      setIsTheaterOpen(true);
-    }, []),
-    toggleTheater: useCallback(() => {
-      setIsTheaterOpen((isOpen) => !isOpen);
-    }, []),
     togglePlaybackSpeed: useCallback(() => {
       setIsDoubleSpeed((currentSpeed) => !currentSpeed);
     }, []),

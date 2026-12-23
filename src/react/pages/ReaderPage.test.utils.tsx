@@ -2,6 +2,9 @@ import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
+import { syncFeedItems } from '../services/feedItems';
+import { snapshot } from '../services/feedItems.test.utils';
+import type { FeedItem } from '../types';
 import { FeatureUseCasesProvider } from '../state/FeatureUseCasesProvider';
 import { NsfwPreferencesContext, type NsfwMode } from '../state/nsfwPreferencesContext';
 import type { ReaderItemOrder } from '../state/readerItemOrder';
@@ -39,6 +42,32 @@ export function renderReader(
     </MemoryRouter>,
     container ? { container } : undefined,
   );
+}
+
+/** Holds synchronization open so a test can publish pages and settle it. */
+export function deferSync() {
+  let onProgress: Parameters<typeof syncFeedItems>[2];
+  let finish!: (items: FeedItem[]) => void;
+  let fail!: (error: Error) => void;
+  vi.mocked(syncFeedItems).mockImplementation((_user, _signal, progress) => {
+    onProgress = progress;
+    return new Promise((resolve, reject) => {
+      finish = (items) => resolve(snapshot(items));
+      fail = reject;
+    });
+  });
+  return {
+    publish: (items: FeedItem[]) => onProgress?.(items),
+    finish: (items: FeedItem[]) => finish(items),
+    fail: (error: Error) => fail(error),
+  };
+}
+
+export function renderReaderInMain() {
+  const main = document.createElement('main');
+  document.body.append(main);
+  renderReader('/reader', 'blur', main);
+  return main;
 }
 
 export function resetReaderPageTest(): void {

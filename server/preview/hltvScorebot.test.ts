@@ -19,6 +19,19 @@ beforeEach(() => {
   createPinnedHttpsAgent.mockReset();
 });
 
+const SCOREBOT_URL = 'https://scorebot.hltv.org/socket.io';
+
+function fetchScorebot(url = SCOREBOT_URL) {
+  return fetchHltvScorebotSnapshot(scorebotHtml(url), undefined, 'session=abc');
+}
+
+function mockPublicEndpoint() {
+  const agent = { destroy: vi.fn() };
+  resolvePublicAddress.mockResolvedValue({ address: '203.0.113.10', family: 4 });
+  createPinnedHttpsAgent.mockReturnValue(agent);
+  return agent;
+}
+
 describe('fetchHltvScorebotSnapshot', () => {
   it.each([
     'http://scorebot.hltv.org/socket.io',
@@ -26,34 +39,28 @@ describe('fetchHltvScorebotSnapshot', () => {
     'https://hltv.org.evil.example/socket.io',
     'https://user:password@scorebot.hltv.org/socket.io',
   ])('does not connect to an invalid scorebot endpoint: %s', async (url) => {
-    await expect(fetchHltvScorebotSnapshot(scorebotHtml(url), undefined, 'session=abc'))
+    await expect(fetchScorebot(url))
       .resolves.toBeNull();
     expect(resolvePublicAddress).not.toHaveBeenCalled();
     expect(socketConnect).not.toHaveBeenCalled();
   });
 
   it('resolves and pins the validated endpoint before opening Scorebot', async () => {
-    const agent = { destroy: vi.fn() };
-    resolvePublicAddress.mockResolvedValue({ address: '203.0.113.10', family: 4 });
-    createPinnedHttpsAgent.mockReturnValue(agent);
+    const agent = mockPublicEndpoint();
     socketConnect.mockImplementation(() => createSocket());
 
-    const result = await fetchHltvScorebotSnapshot(
-      scorebotHtml('https://scorebot.hltv.org/socket.io'),
-      undefined,
-      'session=abc',
-    );
+    const result = await fetchScorebot();
 
     expect(result).not.toBeNull();
     expect(resolvePublicAddress).toHaveBeenCalledWith(
-      new URL('https://scorebot.hltv.org/socket.io'),
+      new URL(SCOREBOT_URL),
     );
     expect(createPinnedHttpsAgent).toHaveBeenCalledWith({
       address: '203.0.113.10',
       family: 4,
     });
     expect(socketConnect).toHaveBeenCalledWith(
-      'https://scorebot.hltv.org/socket.io',
+      SCOREBOT_URL,
       expect.objectContaining({
         transports: ['polling', 'websocket'],
         transportOptions: expect.objectContaining({
@@ -69,9 +76,7 @@ describe('fetchHltvScorebotSnapshot', () => {
   });
 
   it('waits for player rows when the first scoreboard update is empty', async () => {
-    const agent = { destroy: vi.fn() };
-    resolvePublicAddress.mockResolvedValue({ address: '203.0.113.10', family: 4 });
-    createPinnedHttpsAgent.mockReturnValue(agent);
+    mockPublicEndpoint();
     socketConnect.mockImplementation(() => createSocket([
       scoreboard({ CT: [], TERRORIST: [] }),
       scoreboard({
@@ -80,11 +85,7 @@ describe('fetchHltvScorebotSnapshot', () => {
       }),
     ]));
 
-    const result = await fetchHltvScorebotSnapshot(
-      scorebotHtml('https://scorebot.hltv.org/socket.io'),
-      undefined,
-      'session=abc',
-    );
+    const result = await fetchScorebot();
 
     expect(result?.playerStats).toEqual([
       [{ nickname: 'rain', kills: 7, deaths: 3, assists: 2, adr: 91.3 }],
@@ -93,9 +94,7 @@ describe('fetchHltvScorebotSnapshot', () => {
   });
 
   it('keeps round results from Scorebot log events', async () => {
-    const agent = { destroy: vi.fn() };
-    resolvePublicAddress.mockResolvedValue({ address: '203.0.113.10', family: 4 });
-    createPinnedHttpsAgent.mockReturnValue(agent);
+    mockPublicEndpoint();
     socketConnect.mockImplementation(() => createSocket([
       scoreboard({
         CT: [{ nick: 'rain', score: 7, deaths: 3, assists: 2, damagePrRound: 91.26 }],
@@ -124,11 +123,7 @@ describe('fetchHltvScorebotSnapshot', () => {
       })],
     ]));
 
-    const result = await fetchHltvScorebotSnapshot(
-      scorebotHtml('https://scorebot.hltv.org/socket.io'),
-      undefined,
-      'session=abc',
-    );
+    const result = await fetchScorebot();
 
     expect(result?.roundHistory).toEqual([
       { round: 1, teamIndex: 1, outcome: 'bomb_exploded' },
@@ -137,9 +132,7 @@ describe('fetchHltvScorebotSnapshot', () => {
   });
 
   it('does not apply an old log to a new map at 0:0', async () => {
-    const agent = { destroy: vi.fn() };
-    resolvePublicAddress.mockResolvedValue({ address: '203.0.113.10', family: 4 });
-    createPinnedHttpsAgent.mockReturnValue(agent);
+    mockPublicEndpoint();
     socketConnect.mockImplementation(() => createSocket([
       scoreboard({
         CT: [{ nick: 'rain', score: 1, deaths: 0, assists: 0, damagePrRound: 100 }],
@@ -160,11 +153,7 @@ describe('fetchHltvScorebotSnapshot', () => {
       })],
     ]));
 
-    const result = await fetchHltvScorebotSnapshot(
-      scorebotHtml('https://scorebot.hltv.org/socket.io'),
-      undefined,
-      'session=abc',
-    );
+    const result = await fetchScorebot();
 
     expect(result?.currentMap).toEqual({ name: 'Nuke', score: ['0', '0'] });
     expect(result?.roundHistory).toEqual([]);
@@ -173,11 +162,7 @@ describe('fetchHltvScorebotSnapshot', () => {
   it('does not connect when the endpoint resolves to a private address', async () => {
     resolvePublicAddress.mockRejectedValue(new Error('private'));
 
-    await expect(fetchHltvScorebotSnapshot(
-      scorebotHtml('https://scorebot.hltv.org/socket.io'),
-      undefined,
-      'session=abc',
-    )).resolves.toBeNull();
+    await expect(fetchScorebot()).resolves.toBeNull();
 
     expect(socketConnect).not.toHaveBeenCalled();
     expect(createPinnedHttpsAgent).not.toHaveBeenCalled();

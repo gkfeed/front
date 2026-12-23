@@ -1,10 +1,21 @@
 import type { SessionUser, FeedItem } from '../types';
-import type { ItemSnapshot } from '../domain/itemSync';
-import { itemsEndpoint, requestJson, requireSessionUser } from './apiClient';
+import { ItemCursorExpiredError, type ItemSnapshot } from '../domain/itemSync';
+import { getObjectProperty } from '../unknownObject';
+import { ApiError, itemsEndpoint, requestJson, requireSessionUser } from './apiClient';
 import { parseItemChangesPage, parseItemsSyncPage } from './feedSchemas';
 
 const ITEMS_PAGE_SIZE = 100;
 const ITEMS_REQUEST_TIMEOUT_MS = 100_000;
+
+async function cursorRequestError(status: number, response: Response): Promise<Error> {
+  if (status === 410) {
+    const body: unknown = await response.json().catch((error: unknown) => {
+      if (!(error instanceof SyntaxError)) throw error;
+    });
+    if (getObjectProperty(body, 'code') === 'cursor_expired') return new ItemCursorExpiredError();
+  }
+  return new ApiError(`Request failed with ${status}`, status);
+}
 
 /** Borrowed for the duration of the callback. Copy any items retained across pages. */
 export type FeedItemsProgress = (items: FeedItem[]) => boolean | void;
@@ -34,7 +45,10 @@ export async function syncFeedItems(
     if (pageCursor) query.set('cursor', pageCursor);
     const response = await requestJson(itemsEndpoint(`sync?${query}`), {
       ...(signal ? { signal } : {}),
-    }, { timeoutMs: ITEMS_REQUEST_TIMEOUT_MS });
+    }, {
+      timeoutMs: ITEMS_REQUEST_TIMEOUT_MS,
+      ...(pageCursor ? { createHttpError: cursorRequestError } : {}),
+    });
     signal?.throwIfAborted();
     const page = parseItemsSyncPage(response);
     syncCursor ??= page.syncCursor;
@@ -61,7 +75,7 @@ export async function getFeedItemChanges(
   const query = new URLSearchParams({ cursor, limit: String(ITEMS_PAGE_SIZE) });
   const response = await requestJson(itemsEndpoint(`changes?${query}`), {
     ...(signal ? { signal } : {}),
-  }, { timeoutMs: ITEMS_REQUEST_TIMEOUT_MS });
+  }, { timeoutMs: ITEMS_REQUEST_TIMEOUT_MS, createHttpError: cursorRequestError });
   return parseItemChangesPage(response);
 }
 
@@ -74,6 +88,12 @@ export async function getFeedItems(
   initialPageSize = ITEMS_PAGE_SIZE,
 ): Promise<FeedItem[]> {
   if (limit !== undefined && (!Number.isSafeInteger(limit) || limit <= 0)) return [];
-  const snapshot = await syncFeedItems(user, signal, onProgress, initialPageSize, limit);
-  return snapshot.items;
+  try {
+    return (await syncFeedItems(user, signal, onProgress, initialPageSize, limit)).items;
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (!(error instanceof ItemCursorExpiredError)) throw error;
+    // Live tracks offsets in the previous buffer. Return a complete replacement.
+    return (await syncFeedItems(user, signal, undefined, initialPageSize, limit)).items;
+  }
 }

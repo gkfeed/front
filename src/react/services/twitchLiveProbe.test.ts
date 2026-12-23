@@ -12,6 +12,19 @@ const TWITCH_ITEM = {
   text: '',
 };
 
+function stubPendingFetch() {
+  let requestSignal: AbortSignal | undefined;
+  vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+    requestSignal = init?.signal ?? undefined;
+    return new Promise((_resolve, reject) => {
+      requestSignal?.addEventListener('abort', () => {
+        reject(new DOMException('The operation was aborted', 'AbortError'));
+      }, { once: true });
+    });
+  }));
+  return () => requestSignal;
+}
+
 afterEach(() => {
   vi.resetAllMocks();
   vi.unstubAllGlobals();
@@ -53,15 +66,7 @@ describe('Twitch live probe', () => {
 
   it('releases a probe when the caller aborts a pending request', async () => {
     const controller = new AbortController();
-    let requestSignal: AbortSignal | undefined;
-    vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
-      requestSignal = init?.signal ?? undefined;
-      return new Promise((_resolve, reject) => {
-        requestSignal?.addEventListener('abort', () => {
-          reject(new DOMException('The operation was aborted', 'AbortError'));
-        }, { once: true });
-      });
-    }));
+    const getSignal = stubPendingFetch();
 
     const request = expect(probeTwitchStreamLive(TWITCH_ITEM, controller.signal))
       .rejects.toMatchObject({ name: 'AbortError' });
@@ -69,21 +74,13 @@ describe('Twitch live probe', () => {
     controller.abort();
 
     await request;
-    expect(requestSignal?.aborted).toBe(true);
+    expect(getSignal()?.aborted).toBe(true);
   });
 
   it('releases a probe when its timeout aborts a pending request', async () => {
     vi.useFakeTimers();
     try {
-      let requestSignal: AbortSignal | undefined;
-      vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
-        requestSignal = init?.signal ?? undefined;
-        return new Promise((_resolve, reject) => {
-          requestSignal?.addEventListener('abort', () => {
-            reject(new DOMException('The operation was aborted', 'AbortError'));
-          }, { once: true });
-        });
-      }));
+      const getSignal = stubPendingFetch();
 
       const request = expect(probeTwitchStreamLive(TWITCH_ITEM))
         .rejects.toMatchObject({ name: 'AbortError' });
@@ -91,7 +88,7 @@ describe('Twitch live probe', () => {
       await vi.advanceTimersByTimeAsync(10_000);
 
       await request;
-      expect(requestSignal?.aborted).toBe(true);
+      expect(getSignal()?.aborted).toBe(true);
     } finally {
       vi.useRealTimers();
     }

@@ -8,7 +8,7 @@ import {
   DISABLED_PLUGINS_STORAGE_KEY,
   PluginPreferencesProvider,
 } from './PluginPreferencesProvider';
-import { usePluginPreferences } from './usePluginPreferences';
+import { usePluginPreferences } from './pluginPreferencesContext';
 
 afterEach(() => {
   cleanup();

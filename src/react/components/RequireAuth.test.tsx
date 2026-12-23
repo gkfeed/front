@@ -28,16 +28,7 @@ afterEach(() => {
 describe('RequireAuth', () => {
   it('redirects anonymous users to login without mounting protected content', async () => {
     restoreLogin.mockResolvedValue(null);
-    render(
-      <MemoryRouter initialEntries={['/create?draft=1']}>
-        <AppProviders>
-          <Routes>
-            <Route path="/create" element={<RequireAuth><ProtectedContent /></RequireAuth>} />
-            <Route path="/login" element={<LoginLocation />} />
-          </Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderProtectedRoute('/create?draft=1');
 
     expect(screen.queryByText('Protected content')).toBeNull();
     expect(await screen.findByText('Login at /create?draft=1')).toBeTruthy();
@@ -46,16 +37,7 @@ describe('RequireAuth', () => {
   it('renders protected content only after the API confirms the session', async () => {
     restoreLogin.mockResolvedValue({ id: 1, name: 'alice' });
 
-    render(
-      <MemoryRouter initialEntries={['/create']}>
-        <AppProviders>
-          <Routes>
-            <Route path="/create" element={<RequireAuth><ProtectedContent /></RequireAuth>} />
-            <Route path="/login" element={<LoginLocation />} />
-          </Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderProtectedRoute('/create');
 
     expect(screen.queryByText('Protected content')).toBeNull();
     expect(screen.getByRole('status').textContent).toContain('Checking authentication');
@@ -65,16 +47,7 @@ describe('RequireAuth', () => {
   it('redirects when the API reports no session', async () => {
     restoreLogin.mockResolvedValue(null);
 
-    render(
-      <MemoryRouter initialEntries={['/create']}>
-        <AppProviders>
-          <Routes>
-            <Route path="/create" element={<RequireAuth><ProtectedContent /></RequireAuth>} />
-            <Route path="/login" element={<LoginLocation />} />
-          </Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderProtectedRoute('/create');
 
     expect(await screen.findByText('Login at /create')).toBeTruthy();
     expect(screen.queryByText('Protected content')).toBeNull();
@@ -83,22 +56,26 @@ describe('RequireAuth', () => {
   it('returns to the protected route after retrying a session check', async () => {
     restoreLogin.mockRejectedValueOnce(new Error('Network unavailable')).mockResolvedValueOnce({ id: 1, name: 'alice' });
 
-    render(
-      <MemoryRouter initialEntries={['/create?draft=1']}>
-        <AppProviders>
-          <Routes>
-            <Route path="/create" element={<RequireAuth><ProtectedContent /></RequireAuth>} />
-            <Route path="/login" element={<LoginPage />} />
-          </Routes>
-        </AppProviders>
-      </MemoryRouter>,
-    );
+    renderProtectedRoute('/create?draft=1', <LoginPage />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Check session again' }));
     expect(await screen.findByText('Protected content')).toBeTruthy();
     expect(restoreLogin).toHaveBeenCalledTimes(2);
   });
 });
+
+function renderProtectedRoute(path: string, login = <LoginLocation />) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppProviders>
+        <Routes>
+          <Route path="/create" element={<RequireAuth><ProtectedContent /></RequireAuth>} />
+          <Route path="/login" element={login} />
+        </Routes>
+      </AppProviders>
+    </MemoryRouter>,
+  );
+}
 
 function ProtectedContent() {
   return <div>Protected content</div>;

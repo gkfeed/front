@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,7 +15,8 @@ import { VIEWED_THRESHOLD_KEY } from '../state/viewedThreshold';
 import { FEED_PRIORITIES_STORAGE_KEY } from '../state/feedPriority';
 import { getFeedDecisionsStorageKey } from '../state/useFeedDecisions';
 import { deleteFeedItemById, getAllFeeds } from '../services/feeds';
-import { stubLocalStorage, restoreLocalStorage } from '../testUtils';
+import { stubLocalStorage } from '../testUtils';
+import { resetReaderPageTest } from './ReaderPage.test.utils';
 import { ReaderPage } from './ReaderPage';
 
 vi.mock('../services/feeds');
@@ -27,12 +28,15 @@ vi.mock('../state/useAuth', () => {
 
 beforeEach(stubLocalStorage);
 
-afterEach(() => {
-  cleanup();
-  restoreLocalStorage();
-  vi.restoreAllMocks();
-  vi.resetAllMocks();
-});
+afterEach(resetReaderPageTest);
+
+function renderSmartReader() {
+  render(
+    <MemoryRouter initialEntries={['/reader']}>
+      <FeedPriorityProvider><ReaderPage /></FeedPriorityProvider>
+    </MemoryRouter>,
+  );
+}
 
 describe('ReaderPage smart order', () => {
   it('waits for source types and reviews older stories and live events before regular posts', async () => {
@@ -43,11 +47,7 @@ describe('ReaderPage smart order', () => {
       { id: 20, feedId: 2, link: '', title: 'Expiring story', text: '' },
       { id: 10, feedId: 1, link: 'https://www.twitch.tv/channel', title: 'Live stream', text: '' },
     ]));
-    render(
-      <MemoryRouter initialEntries={['/reader']}>
-        <FeedPriorityProvider><ReaderPage /></FeedPriorityProvider>
-      </MemoryRouter>,
-    );
+    renderSmartReader();
     await waitFor(() => expect(syncFeedItems).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: /keep/i })).toBeNull();
     resolveFeeds([{ id: 2, type: 'stories', title: 'Stories', url: '' }]);
@@ -74,11 +74,7 @@ describe('ReaderPage smart order', () => {
       { id: 31, feedId: 2, link: '', title: 'Second user story two', text: '' },
     ]));
     vi.mocked(deleteFeedItemById).mockResolvedValue(undefined);
-    render(
-      <MemoryRouter initialEntries={['/reader']}>
-        <FeedPriorityProvider><ReaderPage /></FeedPriorityProvider>
-      </MemoryRouter>,
-    );
+    renderSmartReader();
 
     expect(await screen.findByText('First user story one')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
@@ -105,13 +101,7 @@ describe('ReaderPage smart order', () => {
       { itemId: 7, feedId: 6, kept: true },
     ]));
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot(items));
-    render(
-      <MemoryRouter initialEntries={['/reader']}>
-        <FeedPriorityProvider>
-          <ReaderPage />
-        </FeedPriorityProvider>
-      </MemoryRouter>,
-    );
+    renderSmartReader();
 
     expect(await screen.findByText('High keep rate')).toBeTruthy();
     expect(screen.queryByText('Low keep rate')).toBeNull();
@@ -138,11 +128,7 @@ describe('ReaderPage smart order', () => {
       { id: 31, feedId: 5, link: '', title: 'Other second', text: '' },
     ]));
     vi.mocked(deleteFeedItemById).mockResolvedValue(undefined);
-    render(
-      <MemoryRouter initialEntries={['/reader']}>
-        <FeedPriorityProvider><ReaderPage /></FeedPriorityProvider>
-      </MemoryRouter>,
-    );
+    renderSmartReader();
 
     expect(await screen.findByText('Preferred first')).toBeTruthy();
     clock.mockReturnValue(10_000);
@@ -169,13 +155,7 @@ describe('ReaderPage smart order', () => {
       { id: 22, feedId: 5, link: 'https://example.com/newer', title: 'Newer item', text: '' },
       { id: 21, feedId: 6, link: 'https://example.com/older', title: 'Older item', text: '' },
     ]));
-    render(
-      <MemoryRouter initialEntries={['/reader']}>
-        <FeedPriorityProvider>
-          <ReaderPage />
-        </FeedPriorityProvider>
-      </MemoryRouter>,
-    );
+    renderSmartReader();
 
     expect(await screen.findByText('Newer item')).toBeTruthy();
     expect(screen.queryByText('Older item')).toBeNull();
@@ -190,13 +170,7 @@ describe('ReaderPage smart order', () => {
       { id: 22, feedId: 5, link: 'https://example.com/newer', title: 'Newer item', text: '' },
       { id: 21, feedId: 6, link: 'https://example.com/older', title: 'Older item', text: '' },
     ]));
-    render(
-      <MemoryRouter initialEntries={['/reader']}>
-        <FeedPriorityProvider>
-          <ReaderPage />
-        </FeedPriorityProvider>
-      </MemoryRouter>,
-    );
+    renderSmartReader();
 
     expect(await screen.findByText('Newer item')).toBeTruthy();
     expect(screen.queryByText('Older item')).toBeNull();

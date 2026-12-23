@@ -10,7 +10,7 @@ import {
 
 import type { RemotePreview, RemotePreviewSource } from '../domain/feedItemCardContracts';
 import { EMPTY_REMOTE_PREVIEW } from '../domain/remotePreview';
-import { useFeatureUseCases } from '../state/useFeatureUseCases';
+import { useFeatureUseCases } from '../state/featureUseCasesContext';
 import { useHltvLiveRefresh } from './useHltvLiveRefresh';
 import { useAsyncResource } from './useAsyncResource';
 import { usePageVisibility } from './usePageVisibility';

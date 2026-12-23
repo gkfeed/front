@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { useAuthSession } from './authSession';
 import { AuthContext } from './authContext';
-import { useFeatureUseCases } from './useFeatureUseCases';
+import { useFeatureUseCases } from './featureUseCasesContext';
 
 export function AuthProvider({
   children,

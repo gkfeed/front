@@ -100,8 +100,8 @@ const restrictLayerImport = (layer, message) => ({
 
 // Player SDKs, media lifecycles and diagnostics belong to the rendering surface.
 const mediaServices = [
-  'readerDiagnostics', 'sasflixProgress', 'spotifyIframeApi', 'storyVideoPrefetch',
-  'tiktokMediaUrl', 'youtubeIframeApi', 'youtubeProgress',
+  'mediaProgress', 'readerDiagnostics', 'spotifyIframeApi', 'storyVideoPrefetch',
+  'tiktokMediaUrl', 'youtubeIframeApi',
 ];
 
 const layerBoundaryRestrictions = (sourceLayer) => frontendLayers

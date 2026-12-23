@@ -5,7 +5,7 @@ import { checkHltv, checkOneFootball, checkTwitch } from '../../adapters/live/li
 import { parseUrl } from '../../domain/feedItemUrls';
 import { isHltvMatchUrl, isOneFootballMatchUrl } from '../../../../shared/urlRules';
 import { OneFootballMatch } from '../previews/OneFootballMatch';
-import { HltvMatchup } from '../previews/HltvMatch';
+import { HltvMatchup } from '../previews/HltvMatchup';
 import { TwitchPreview } from '../previews/TwitchPreview';
 import { TwitchTitle } from '../TwitchTitle';
 import { getFeedItemPreview } from '../../domain/feedItemLocalPreview';
