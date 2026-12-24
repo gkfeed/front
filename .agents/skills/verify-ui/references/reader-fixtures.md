@@ -11,6 +11,7 @@ Fixture files live in `dev/reader-fixtures/`. Vite serves their JSON and `assets
 | `video` | 1003 | Actual local WebM playback, native controls, regular/fullscreen layout |
 | `vk-gallery` | 1004 | Three distinct square photos, slide buttons/counter, VK identity |
 | `instagram-portrait` | 1005 | Portrait sizing, Instagram identity, fullscreen controls |
+| `inbox` | 1008, 1007, 1006 | Shared items with and without a note, sender label, Send dialog, Inbox feed details |
 
 The frames, circles and numbered photos make crop, distortion and the selected slide visible. `sample.webm` is a three-second 480×270 local clip. These assets check the app's media UI; they do not reproduce YouTube/TikTok iframe APIs or live providers.
 
@@ -76,7 +77,7 @@ Feeds are generated from `feed_id` when omitted. Item ordering and provider sele
 
 ## Isolation and limitations
 
-The bootstrap installs tab-local localStorage/sessionStorage and fixture credentials before React mounts. Persisted real credentials and preferences are unchanged. Reader cache is isolated by the fixture username and reset before each mount. API reads, item deletion and feed deletion are mocked. Unknown fetch requests return 501, are logged and recorded in `window.__readerFixture.blockedRequests`; they never fall through to real services. Create-feed and other unsupported actions need explicit harness support before they can be verified.
+The bootstrap installs tab-local localStorage/sessionStorage and fixture credentials before React mounts. Persisted real credentials and preferences are unchanged. Reader cache is isolated by the fixture username and reset before each mount. API reads, item deletion, feed deletion, Inbox creation and item sharing are mocked. Sharing with user `404` returns the API's 404 for a recipient without an Inbox; any other recipient succeeds and nothing is delivered. Unknown fetch requests return 501, are logged and recorded in `window.__readerFixture.blockedRequests`; they never fall through to real services. Creating any other feed and other unsupported actions need explicit harness support before they can be verified.
 
 Missing or invalid fixture files show a startup alert rather than opening a normal reader. There is no special fixture-rendering component: the production routes, authentication restoration, parsers, models and card components handle the supplied data.
 

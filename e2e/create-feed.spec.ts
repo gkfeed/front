@@ -274,8 +274,9 @@ test('shows only supported ready-to-add feeds and marks an existing Shiki alias'
   await page.goto('/create');
 
   const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
-  await expect(shortcuts.getByRole('button')).toHaveCount(1);
+  await expect(shortcuts.getByRole('button')).toHaveCount(2);
   await expect(shortcuts.getByRole('button', { name: 'Shiki ongoing, already added', exact: true })).toBeDisabled();
+  await expect(shortcuts.getByRole('button', { name: 'Inbox', exact: true })).toBeEnabled();
   await expect(page.getByLabel('URL', { exact: true })).toHaveCount(0);
 });
 

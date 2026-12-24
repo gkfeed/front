@@ -1,4 +1,4 @@
-import type { Credentials, SessionUser, Feed, FeedCreationInput, FeedCreationResult, FeedItem } from '../types';
+import type { Credentials, SessionUser, Feed, FeedCreationInput, FeedCreationResult, FeedItem, ItemShareInput } from '../types';
 import type { ItemSnapshot, ItemChangesPage, CachedFeedItems } from '../domain/itemSync';
 
 export type FeedQueryPort = {
@@ -28,6 +28,8 @@ export type FeedCommandPort = {
   deleteFeedItemById: (id: number, user: SessionUser | null) => Promise<void>;
   deleteFeedById: (id: number, user: SessionUser | null) => Promise<void>;
   createFeed: (feed: FeedCreationInput, user: SessionUser | null) => Promise<FeedCreationResult[]>;
+  createInbox: (user: SessionUser | null) => Promise<FeedCreationResult>;
+  shareItem: (input: ItemShareInput, idempotencyKey: string, user: SessionUser | null) => Promise<void>;
 };
 
 export type FeedItemsCachePort = {

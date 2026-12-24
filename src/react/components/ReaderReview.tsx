@@ -10,6 +10,8 @@ import { isShortVideoFeedItem, isTikTokFeedItem } from '../domain/feedItemProvid
 import { useAutomaticReaderFullscreen } from '../hooks/useAutomaticReaderFullscreen';
 import type { FeedItem } from '../types';
 import { FeedItemCard } from './FeedItemCard';
+import { ItemDelivery } from './ItemDelivery';
+import { ShareItemButton } from './ShareItemButton';
 import { ReaderReviewActions } from './ReaderReviewActions';
 import { ReaderMobileRail } from './ReaderMobileRail';
 import { FeedPriorityControls } from './FeedPriorityControls';
@@ -77,6 +79,7 @@ export function ReaderReview({
         isFullscreen ? 'reader__item--fullscreen' : '',
         isShortVideo ? 'reader__item--short-video' : '',
         isTikTok ? 'reader__item--tiktok' : '',
+        item.delivery ? 'reader__item--delivered' : '',
       ].filter(Boolean).join(' ')}
       role="region"
       aria-label={t('reader.reviewView')}
@@ -91,10 +94,12 @@ export function ReaderReview({
         readerDiagnostic('decision-click', item.id, `dispatch-delay-ms=${Math.max(0, Math.round(performance.now() - event.timeStamp))}`);
       } : undefined}
     >
+      {item.delivery ? <ItemDelivery delivery={item.delivery} /> : null}
       <FeedItemCard eagerPreview key={item.id} item={item} sourceTitle={sourceTitle} />
       {isShortVideo ? (
         <ReaderMobileRail
           {...reviewActions}
+          item={item}
           copyLink={isTikTok ? item.link : undefined}
         />
       ) : null}
@@ -104,6 +109,7 @@ export function ReaderReview({
           <Link className="reader__feed-score" to="/scores" aria-label={t('feedScores.openScore', { title: feedTitle })}>
             <FeedScoreBar score={feedScore} title={feedTitle} />
           </Link>
+          <ShareItemButton item={item} />
           <FeedPriorityControls feedId={item.feedId} />
           <div className="reader__remaining">
             {hasKeptItems ? (

@@ -36,3 +36,23 @@
   }
 
 }
+
+/* Two rows: score and priority, then Send and the remaining count. */
+@media (max-width: 520px) {
+  .reader__count-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .reader__count-row .reader__share {
+    grid-column: 1;
+    order: 1;
+    justify-self: start;
+  }
+
+  .reader__count-row .reader__remaining {
+    grid-column: 2;
+    order: 2;
+    justify-self: end;
+  }
+}

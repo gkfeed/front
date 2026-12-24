@@ -56,7 +56,7 @@ main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer 
     --reader-fullscreen-footer-bottom: max(12px, env(safe-area-inset-bottom));
   }
 
-  main[data-reader-fullscreen="true"] .reader__mobile-decisions :is(.reader__mobile-keep, .reader__mobile-delete) {
+  main[data-reader-fullscreen="true"] .reader__mobile-decisions :is(.reader__mobile-keep, .reader__mobile-delete, .reader__mobile-share) {
     display: none;
   }
 }

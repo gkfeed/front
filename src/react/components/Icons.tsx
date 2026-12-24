@@ -54,6 +54,15 @@ export function LinkIcon() {
   );
 }
 
+export function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Zm0 0L9.7 13.3" />
+    </svg>
+  );
+}
+
 export function BrandMark() {
   return (
     <svg

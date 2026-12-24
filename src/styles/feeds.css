@@ -98,3 +98,18 @@
 .feeds-empty .ui-button--secondary {
   justify-self: center;
 }
+
+.inbox-details {
+  display: grid;
+  gap: 10px;
+  color: var(--color-ink-inverse);
+}
+
+.inbox-details p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.inbox-details__id {
+  font-size: 1.1rem;
+}

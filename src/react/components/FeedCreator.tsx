@@ -100,7 +100,7 @@ export function FeedCreator({ drafts, presets }: {
             </button>
           </div>
         )}
-        {showFields && (
+        {showFields && fields.length > 0 && (
           <FeedCreatorFields
             fields={fields}
             feed={feed}

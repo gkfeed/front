@@ -89,6 +89,29 @@
   transform: none;
 }
 
+.reader__share {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in oklch, var(--color-border) 75%, transparent);
+  border-radius: 999px;
+  background: var(--color-control-well);
+  color: var(--color-ink-inverse);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.reader__share:hover {
+  background: color-mix(in oklch, var(--color-field) 18%, var(--color-control-well));
+}
+
+.reader__share:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
 .reader__reset {
   min-height: 34px;
   padding: 7px 12px;

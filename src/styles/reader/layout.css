@@ -103,6 +103,13 @@
   gap: 8px;
 }
 
+.reader__scroll-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .reader__scroll-panel {
   display: block;
 }
