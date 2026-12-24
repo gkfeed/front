@@ -185,7 +185,8 @@ describe('FeedItemCard remote and feed previews', () => {
         details: [
           { label: 'Рейтинги', value: 'IMDb: 8.1 (217 644) Кинопоиск: 7.90 (103 999)' },
           { label: 'Страна', value: 'Россия' },
-          { label: 'Жанр', value: 'Комедия, Драма' },
+          { label: 'Жанр', value: 'Комедия, Драма, Русские' },
+          { label: 'Из серии', value: 'Сериалы Start, Сериалы NETFLIX, Сериалы ТНТ' },
           { label: 'Дата выхода', value: '26 октября 2026 года' },
         ],
       },
@@ -217,6 +218,10 @@ describe('FeedItemCard remote and feed previews', () => {
     expect(screen.getByText('26 октября 2026 года').previousElementSibling?.textContent).toBe('Story');
     expect(screen.getByText('Драма')).toBeTruthy();
     expect(screen.getByText('Комедия')).toBeTruthy();
+    expect(screen.getByText('Русские').classList.contains('reader-card__rezka-badge--russian')).toBe(true);
+    const series = within(screen.getByRole('list', { name: 'Из серии' })).getAllByRole('listitem');
+    expect(series.map((badge) => badge.textContent)).toEqual(['Сериалы START', 'Сериалы NETFLIX', 'Сериалы ТНТ']);
+    expect(series[0]?.classList.contains('reader-card__rezka-badge--start')).toBe(true);
     expect(getPreview).toHaveBeenCalledWith(
       'https://hdrezka.me/films/drama/123-story.html',
       expect.any(AbortSignal),

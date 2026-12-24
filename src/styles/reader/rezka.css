@@ -159,6 +159,27 @@
   letter-spacing: 0.04em;
 }
 
+.reader-card__rezka-badge--russian {
+  border-color: transparent;
+  background:
+    linear-gradient(105deg, #363b4c, #1d3669 50%, #56262f) padding-box,
+    linear-gradient(105deg, #fff 24%, #6795ff 43% 57%, #ff5360 76%) border-box;
+  color: #f7f8ff;
+  font-weight: 700;
+}
+
+.reader-card__rezka-badge--start {
+  border-color: #a24e55;
+  background: #121212;
+  color: #f5f5f5;
+}
+
+.reader-card__rezka-badge--start strong {
+  color: #ff3d4e;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
 .reader-card__rezka-badge--imdb {
   border-color: #f5c518;
   background: #f5c518;

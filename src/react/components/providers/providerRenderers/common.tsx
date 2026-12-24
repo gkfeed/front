@@ -174,11 +174,14 @@ function RezkaDetails({ facts }: { facts: FeedItemCardModel }) {
         <div className="reader-card__rezka-badges" role="list" aria-label={label} key={`${label}-${index}`}>
           {label === 'Рейтинги' ? <RezkaRatingBadges value={value} /> : value.split(',').map((badge, badgeIndex) => {
             const text = badge.trim();
-            const brand = label === 'Из серии' ? /^сериалы\s+(тнт|netflix)$/iu.exec(text)?.[1]?.toUpperCase() : undefined;
+            const brand = label === 'Из серии' ? /^сериалы\s+(тнт|netflix|start)$/iu.exec(text)?.[1]?.toUpperCase() : undefined;
             if (!brand) {
-              return <span className="reader-card__rezka-badge" role="listitem" key={badgeIndex}>{text}</span>;
+              const className = text.toLowerCase() === 'русские'
+                ? 'reader-card__rezka-badge reader-card__rezka-badge--russian'
+                : 'reader-card__rezka-badge';
+              return <span className={className} role="listitem" key={badgeIndex}>{text}</span>;
             }
-            const modifier = brand === 'ТНТ' ? 'tnt' : 'netflix';
+            const modifier = brand === 'ТНТ' ? 'tnt' : brand.toLowerCase();
             return (
               <span className={`reader-card__rezka-badge reader-card__rezka-badge--${modifier}`} role="listitem" key={badgeIndex}>
                 Сериалы <strong>{brand}</strong>
