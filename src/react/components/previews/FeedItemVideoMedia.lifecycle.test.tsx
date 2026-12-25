@@ -89,13 +89,13 @@ describe('prefetched story playback', () => {
     const onPreviewError = vi.fn();
     const { unmount } = render(
       <StoryVideoContext value={() => undefined}>
-        <FeedItemVideoMedia preview={{ type: 'video', src, alt: 'Story' }}
+        <FeedItemVideoMedia preview={{ type: 'video', src: `${src}.mp4`, alt: 'Story' }}
           isShortVideo isTikTok={false} onPreviewError={onPreviewError} />
       </StoryVideoContext>,
     );
 
     const video = screen.getByLabelText<HTMLVideoElement>('Story');
-    expect(video.src).toBe(src);
+    expect(video.src).toBe(`${src}.mp4`);
     expect(video.closest('.reader-card__preview')?.getAttribute('data-media-ready')).toBe('false');
     fireEvent.loadedData(video);
     expect(video.closest('.reader-card__preview')?.getAttribute('data-media-ready')).toBe('true');

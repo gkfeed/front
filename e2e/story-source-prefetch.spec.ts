@@ -63,3 +63,18 @@ test('does not cancel an in-flight story when it becomes visible', async ({ page
     release();
   }
 });
+
+test('shows an extensionless story as an image when it is a photo', async ({ page }) => {
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const link = 'https://upload.example.test/files/00000000-0000-4000-8000-000000000001';
+  await mockReader(page);
+  await mockItemSnapshot(page, [{ id: 1204, feed_id: 1, title: 'inst: source-1', link, text: '' }]);
+  await page.route('https://upload.example.test/**', (route) => (
+    route.fulfill({ status: 200, contentType: 'image/png', body: image })
+  ));
+
+  await page.goto('/reader?view=review');
+  const photo = page.locator('.reader-card__preview img');
+  await expect(photo).toHaveAttribute('src', link);
+  await expect.poll(() => photo.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(1);
+});
