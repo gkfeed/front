@@ -16,6 +16,7 @@ import {
   getMatreshkaVideoId,
   getSasflixPublicationId,
   getYoutubeVideoId,
+  isFeedErrorLink,
   isRedditUrl,
   isRezkaUrl,
   parseUrl,
@@ -196,6 +197,7 @@ export function getFeedItemProviderFromUrl(
   url: URL | null,
   disabledPlugins: ReadonlySet<FeedPluginId> = new Set(),
 ): FeedItemProvider {
+  if (isFeedErrorLink(item.link)) return 'generic';
   const matched = feedPluginCatalog.find((plugin) => plugin.matches(item, url))
     ?? feedPluginCatalog.find((plugin) => plugin.matchesLegacy?.(item, url));
   if (!matched || disabledPlugins.has(matched.id)) return 'generic';

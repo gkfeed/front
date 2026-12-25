@@ -6,6 +6,7 @@ import { EPIC_STORE_ORIGIN } from '../../../shared/feedTypes';
 import { getHltvSnapshot } from '../../../shared/providerData/hltv';
 import { getOneFootballSnapshot } from '../../../shared/providerData/oneFootball';
 import { getVkStatus } from '../../../shared/providerData/vk';
+import { isFeedErrorLink } from './feedItemUrls';
 import { filterRemotePreviewForProvider } from './remotePreview';
 
 export type { FeedItemCardPresentation } from './feedItemCardContracts';
@@ -21,10 +22,11 @@ export function buildFeedItemCardPresentation(input: FeedItemPreviewInput): Feed
   const hltvSnapshot = getHltvSnapshot(providerData);
   // Prefer parsed match data over HLTV's generated screenshot, which can capture a 404 page.
   const hltvMatchTeams = hltvSnapshot?.teams ?? null;
+  const isFeedError = isFeedErrorLink(item.link);
   const isEpicGiveaway = url?.origin === EPIC_STORE_ORIGIN && item.text.startsWith('Free from ');
   const isRutubeVideo = hostname === 'rutube.ru' && /^\/video\/[a-f0-9]{32}\/$/.test(url?.pathname ?? '');
   const feedDescription = () => getFeedItemDescription(item.text, item.title);
-  const description = provider === 'vk' || isEpicGiveaway || (provider === 'generic' && hostname === 'soundcloud.com')
+  const description = isFeedError || provider === 'vk' || isEpicGiveaway || (provider === 'generic' && hostname === 'soundcloud.com')
     ? feedDescription()
     : provider === 'rezka'
       ? openGraphPreview?.description || feedDescription()
@@ -38,7 +40,7 @@ export function buildFeedItemCardPresentation(input: FeedItemPreviewInput): Feed
     item,
     preview,
     visiblePreview,
-    canReadArticle: isArticle && provider !== 'vk' && !isEpicGiveaway,
+    canReadArticle: isArticle && !isFeedError && provider !== 'vk' && !isEpicGiveaway,
     imagePreview: resolveImagePreview(provider, visiblePreview, remoteItemPreview?.src),
     openGraphPreview,
     liquipediaMatch,
