@@ -11,6 +11,7 @@ import { TikTokNormalizeButton } from './TikTokNormalizeButton';
 import { tikTokDiagnostic, tikTokMediaDiagnostic } from '../../services/readerDiagnostics';
 import { useHlsVideo } from './useHlsVideo';
 import { MediaError, MediaWarningIcon } from './MediaError';
+import { useGkUploadStory } from '../../hooks/useGkUploadStory';
 import { releaseStoryVideo } from '../../services/storyVideoPrefetch';
 import { StoryVideoContext } from './storyVideoContext';
 
@@ -38,7 +39,11 @@ export function FeedItemVideoMedia({
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const [playbackRate, setPlaybackRate] = useState(1);
-  const [tempfileFallback, setTempfileFallback] = useState<TempfileFallback>('none');
+  const upload = useGkUploadStory(isShortVideo && !isTikTok ? preview.src : null);
+  const pendingUpload = upload?.type === 'pending';
+  const [fallback, setTempfileFallback] = useState<TempfileFallback>('none');
+  const tempfileFallback = fallback === 'error' || upload?.type === 'error' ? 'error'
+    : upload?.type === 'image' ? 'image' : fallback;
   const [hlsFallbackSrc, setHlsFallbackSrc] = useState<string | null>(null);
   const [readySource, setReadySource] = useState<string | null>(null);
   const [slowMedia, setSlowMedia] = useState(false);
@@ -52,7 +57,7 @@ export function FeedItemVideoMedia({
   const soundGesture = sharedSoundGesture ?? localSoundGesture;
   const isHls = /\.m3u8(?:$|[?#])/i.test(preview.src) || hlsFallbackSrc === preview.src;
   const managesStoryVideo = Boolean(takeStoryVideo) && isShortVideo && !isTikTok
-    && !isHls && tempfileFallback === 'none';
+    && !pendingUpload && !isHls && tempfileFallback === 'none';
   useHlsVideo({ enabled: isHls, src: preview.src, videoRef, onFatalError: onPreviewError });
 
   // Reset before cached media can dispatch metadata for the new source.
@@ -102,6 +107,10 @@ export function FeedItemVideoMedia({
     // VK's proxy can return either MP4 or HLS for the same embed URL.
     if (!isHls && preview.src.startsWith('/bff/vk-video?')) {
       setHlsFallbackSrc(preview.src);
+      return;
+    }
+    if (upload) {
+      setTempfileFallback('error');
       return;
     }
     // Stories without a file extension can be photos.
@@ -214,7 +223,7 @@ export function FeedItemVideoMedia({
         </MediaError>
       ) : tempfileFallback === 'image' ? (
         <img
-          src={preview.src}
+          src={upload?.type === 'image' ? upload.url : preview.src}
           alt={t('preview.tempfileImage')}
           referrerPolicy="no-referrer"
           onLoad={(event) => {
@@ -224,7 +233,7 @@ export function FeedItemVideoMedia({
           }}
           onError={() => setTempfileFallback('error')}
         />
-      ) : managesStoryVideo ? null : (
+      ) : pendingUpload || managesStoryVideo ? null : (
         <video
           key={preview.src}
           ref={videoRef}
@@ -272,7 +281,7 @@ export function FeedItemVideoMedia({
           2×
         </button>
       ) : null}
-      {tempfileFallback === 'none' && soundGesture.showPrompt ? (
+      {!pendingUpload && tempfileFallback === 'none' && soundGesture.showPrompt ? (
         <button
           type="button"
           className="reader-card__sound-toggle"
