@@ -1,3 +1,8 @@
+.reader-card--feed-error {
+  border-color: var(--color-danger-border);
+  background: color-mix(in oklch, var(--color-danger) 16%, var(--color-card));
+}
+
 .reader-card--nsfw-blurred {
   overflow: hidden;
   isolation: isolate;

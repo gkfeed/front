@@ -6,6 +6,7 @@ import { getGogOfferDescription } from './feedItemDescription';
 import { getRemoteFeedItemPreview } from './feedItemRemotePreview';
 import { getFeedItemProviderLoadingRules } from './feedItemProviderPresentation';
 import type { FeedItemPreview, FeedItemProvider, FeedItemProviderViewModel } from './feedItemPreviewTypes';
+import { isFeedErrorLink } from './feedItemUrls';
 import { isNsfwLink } from './nsfw';
 import { getTikTokEmbedPreview } from './tiktokPreview';
 import { filterRemotePreviewForProvider } from './remotePreview';
@@ -71,7 +72,7 @@ export function resolveFeedItemPreviewPolicy({
 }
 
 function needsRemotePreview(item: FeedItem, { provider, url, localPreview }: FeedItemProviderViewModel): boolean {
-  if (getGogOfferDescription(item.text, url)) return false;
+  if (isFeedErrorLink(item.link) || getGogOfferDescription(item.text, url)) return false;
   return REMOTE_DATA_PROVIDERS.has(provider)
     || (provider === 'instagram' && Boolean(url && isInstagramMediaUrl(url)))
     || !localPreview?.src;

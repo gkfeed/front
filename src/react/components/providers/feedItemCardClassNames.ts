@@ -1,4 +1,5 @@
 import type { FeedItemCardModel } from '../useFeedItemCardModel';
+import { isFeedErrorLink } from '../../domain/feedItemUrls';
 import { getSpotifyEmbed } from '../../domain/spotifyPreview';
 import { getRedditStatus } from '../../../../shared/providerData/reddit';
 
@@ -8,6 +9,7 @@ export function getFeedItemCardClassNames(facts: FeedItemCardModel): string[] {
   const { imagePreview } = facts;
   return [
     ...getProviderClassNames(facts),
+    isFeedErrorLink(facts.item.link) && 'reader-card--feed-error',
     imagePreview.type !== 'none' && 'reader-card--image-preview',
     imagePreview.type === 'generated' && imagePreview.source === 'reddit' && 'reader-card--reddit-preview',
     imagePreview.type === 'hltv' && 'reader-card--hltv-preview',
