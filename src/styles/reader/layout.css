@@ -110,6 +110,14 @@
   gap: 12px;
 }
 
+.reader__scroll-actions:empty {
+  display: none;
+}
+
+.reader__scroll-actions > .reader__feed-priority {
+  margin-left: auto;
+}
+
 .reader__scroll-panel {
   display: block;
 }

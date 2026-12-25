@@ -3,13 +3,17 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { getFullscreenElement } from '../platform/readerFullscreen';
+import { useInboxPreferences } from '../state/inboxPreferencesContext';
 import type { FeedItem } from '../types';
 import { ShareIcon } from './Icons';
 import { ShareItemDialog } from './ShareItemDialog';
 
 export function ShareItemButton({ item, compact = false }: { item: FeedItem; compact?: boolean }) {
   const { t } = useTranslation();
+  const { isInboxEnabled } = useInboxPreferences();
   const [isOpen, setIsOpen] = useState(false);
+
+  if (!isInboxEnabled) return null;
 
   return (
     <>

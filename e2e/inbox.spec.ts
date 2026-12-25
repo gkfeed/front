@@ -86,3 +86,34 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
     expect(deleted).toEqual(['DELETE /api/v1/items/20']);
   });
 }
+
+test('hides sending and the Inbox shortcut when Inbox is off, but keeps received items', async ({ page }) => {
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [INBOX] }));
+  await page.route('**/api/v2/items/sync?**', (route) => route.fulfill({
+    json: { items: [DELIVERED], next_cursor: '', has_more: false, sync_cursor: 'sync' },
+  }));
+  await mockNoItemChanges(page);
+  const send = page.getByRole('button', { name: 'Send item to a user' });
+  const delivery = page.getByRole('group', { name: 'Sender and note' });
+
+  await page.goto('/reader?view=review');
+  await expect(send).toBeVisible();
+  await page.goto('/settings');
+  const setting = page.getByRole('radiogroup', { name: 'Inbox and sending' });
+  await setting.getByRole('radio', { name: 'Disabled' }).click();
+
+  for (const view of ['review', 'scroll']) {
+    await page.goto(`/reader?view=${view}`);
+    await expect(delivery).toContainText('Read this first');
+    await expect(send).toHaveCount(0);
+  }
+  await page.goto('/create');
+  const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
+  await expect(shortcuts.getByRole('button', { name: 'Shiki ongoing', exact: true })).toBeVisible();
+  await expect(shortcuts.getByRole('button', { name: /Inbox/ })).toHaveCount(0);
+
+  await page.goto('/settings');
+  await setting.getByRole('radio', { name: 'Enabled' }).click();
+  await page.goto('/reader?view=review');
+  await expect(send).toBeVisible();
+});

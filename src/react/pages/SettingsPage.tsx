@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import '../../styles/settings-page.css';
 
 import { FeedPriorityPicker } from '../components/FeedPriorityPicker';
+import { InboxPicker } from '../components/InboxPicker';
 import { NsfwPicker } from '../components/NsfwPicker';
 import { SettingsChoices } from '../components/SettingsChoices';
 import { ThemeOptions } from '../components/ThemeOptions';
@@ -32,6 +33,7 @@ export function SettingsPage() {
 
       <SettingsSection title={t('settings.general')}>
         <FeedPriorityPicker />
+        <InboxPicker />
       </SettingsSection>
       <SettingsSection title={t('settings.reader')}>
         <SettingsChoices

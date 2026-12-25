@@ -39,7 +39,7 @@
 
 /* Two rows: score and priority, then Send and the remaining count. */
 @media (max-width: 520px) {
-  .reader__count-row {
+  .reader__count-row:has(.reader__share) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -50,7 +50,7 @@
     justify-self: start;
   }
 
-  .reader__count-row .reader__remaining {
+  .reader__count-row:has(.reader__share) .reader__remaining {
     grid-column: 2;
     order: 2;
     justify-self: end;
