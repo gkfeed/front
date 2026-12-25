@@ -33,6 +33,19 @@ describe('prefetchStoryVideo', () => {
     expect(load).toHaveBeenCalledOnce();
   });
 
+  it('warms the image when an extensionless story is a photo', () => {
+    const createElement = vi.spyOn(document, 'createElement');
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
+    const setImageSrc = vi.spyOn(HTMLImageElement.prototype, 'src', 'set');
+    const prefetch = prefetchStoryVideo(story, { loadRemotePreview: vi.fn() }, 'show')!;
+    const video = createElement.mock.results[0]!.value as HTMLVideoElement;
+
+    video.dispatchEvent(new Event('error'));
+
+    expect(setImageSrc).toHaveBeenCalledExactlyOnceWith(story.link);
+    prefetch.dispose();
+  });
+
   it('does not buffer unrelated feeds or hidden NSFW stories', () => {
     const createElement = vi.spyOn(document, 'createElement');
     const loadRemotePreview = vi.fn();

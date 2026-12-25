@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { isAppleMobileDevice } from '../../domain/device';
-import { isTempfileUrl, parseUrl } from '../../domain/feedItemUrls';
+import { isExtensionlessUrl, parseUrl } from '../../domain/feedItemUrls';
 import { type SoundGestureLifecycle, useSoundGesture } from '../../hooks/useSoundGesture';
 import { tikTokMediaProxy } from '../../services/tiktokMediaUrl';
 import { useTikTokNormalization } from './useTikTokNormalization';
@@ -104,7 +104,8 @@ export function FeedItemVideoMedia({
       setHlsFallbackSrc(preview.src);
       return;
     }
-    if (isTempfileUrl(parseUrl(preview.src))) {
+    // Stories without a file extension can be photos.
+    if (isShortVideo && !isTikTok && !preview.poster && isExtensionlessUrl(parseUrl(preview.src))) {
       setTempfileFallback('image');
       return;
     }

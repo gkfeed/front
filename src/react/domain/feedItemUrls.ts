@@ -37,10 +37,10 @@ export function isRezkaUrl(url: URL | null): boolean {
   return hostname === 'hdrezka.me' || hostname === 'rezka.ag';
 }
 
-export function isTempfileUrl(url: URL | null): boolean {
-  if (!url) return false;
-  const hostname = hostnameOf(url);
-  return hostname === 'tempfile.org' || hostname.endsWith('.tempfile.org');
+/** Hosted story files such as gkupload's /files/<uuid> do not reveal whether they are a photo or a video. */
+export function isExtensionlessUrl(url: URL | null): boolean {
+  return url !== null && (url.protocol === 'https:' || url.protocol === 'http:')
+    && !/\.[a-z0-9]+$/i.test(url.pathname);
 }
 
 export function isDirectImage(url: URL): boolean {

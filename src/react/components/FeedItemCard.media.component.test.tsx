@@ -209,22 +209,27 @@ describe('FeedItemCard media providers', () => {
     expect(screen.getByText('kozyrevaaaaaaa')).toBeTruthy();
   });
 
-  it('falls back to an image when an extensionless tempfile URL is not a video', () => {
+  const EXTENSIONLESS_STORIES = [
+    'https://tempfile.org/XGVf8L8Htm1/download',
+    'https://upload.example.test/files/00000000-0000-4000-8000-000000000001',
+  ];
+
+  it.each(EXTENSIONLESS_STORIES)('falls back to an image when %s is not a video', (link) => {
     renderFeedItem({
-      link: 'https://tempfile.org/XGVf8L8Htm1/download',
+      link,
       title: 'inst: kozyrevaaaaaaa',
     });
 
     fireEvent.error(screen.getByLabelText('Video preview for inst: kozyrevaaaaaaa'));
 
     const image = screen.getByAltText('Image from temporary link');
-    expect(image.getAttribute('src')).toBe('https://tempfile.org/XGVf8L8Htm1/download');
+    expect(image.getAttribute('src')).toBe(link);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('explains when a tempfile URL is neither a playable video nor an image', () => {
+  it.each(EXTENSIONLESS_STORIES)('explains when %s is neither a playable video nor an image', (link) => {
     renderFeedItem({
-      link: 'https://tempfile.org/XGVf8L8Htm1/download',
+      link,
       title: 'inst: kozyrevaaaaaaa',
     });
 
@@ -236,7 +241,7 @@ describe('FeedItemCard media providers', () => {
       'The temporary link has expired or the file is damaged.',
     );
     expect(screen.getByRole('link', { name: 'Open temporary link' }).getAttribute('href'))
-      .toBe('https://tempfile.org/XGVf8L8Htm1/download');
+      .toBe(link);
   });
 
   it('plays an Instagram Reel from the extracted media URL', async () => {

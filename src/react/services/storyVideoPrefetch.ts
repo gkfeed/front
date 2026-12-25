@@ -1,7 +1,7 @@
 import { analyzeFeedItem } from '../domain/feedItemAnalysis';
 import { resolveFeedItemPreviewPolicy } from '../domain/feedItemPreviewPolicy';
 import { isInstagramFeedItem } from '../domain/feedItemProviderPresentation';
-import { isTempfileUrl, parseUrl } from '../domain/feedItemUrls';
+import { isExtensionlessUrl, parseUrl } from '../domain/feedItemUrls';
 import type { NsfwMode, RemotePreview } from '../domain/feedItemCardContracts';
 import { EMPTY_REMOTE_PREVIEW } from '../domain/remotePreview';
 import type { FeedItem } from '../types';
@@ -56,7 +56,7 @@ export function prefetchStoryVideo(
       // Extensionless imports can be photos. Warm the same image fallback used
       // by the visible player if the browser cannot decode them as video.
       video.onerror = () => {
-        if (controller.signal.aborted || !isTempfileUrl(parseUrl(preview.src))) return;
+        if (controller.signal.aborted || !isExtensionlessUrl(parseUrl(preview.src))) return;
         fallbackImage = new Image();
         fallbackImage.referrerPolicy = 'no-referrer';
         fallbackImage.src = preview.src;
