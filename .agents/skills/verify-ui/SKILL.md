@@ -53,7 +53,7 @@ Fix defects introduced by the current changes and repeat the affected checks. Re
 
 Prefer T3's collaborative preview when available. Call `preview_status`, then `preview_open` if needed. Navigate, inspect a snapshot, use snapshot-provided locators, and resize to the three sizes. Save snapshots with `save: true`; copy the returned screenshot paths into a run directory under `.verification/` if the tool saved them elsewhere. Keep screenshots and diagnostics after cleanup.
 
-The capture helper also provides reproducible screenshots through the project's existing Playwright installation. It is useful for repeatable evidence, or when interactive preview is unavailable:
+If preview snapshots or resizes repeatedly time out, use the capture helper for fixture screenshots. It runs the three viewports concurrently in isolated Playwright contexts. Check the report for the measured dimensions and any errors before using the screenshots.
 
 ```sh
 npm run test:e2e:install
