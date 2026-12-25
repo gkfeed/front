@@ -1,7 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createBffRequestGate } from '../../../server/http/bffRequestGate';
 import { clearPreviewCache, loadQueuedPreview, peekQueuedPreview, reprioritizeQueuedPreview } from './previewQueue';
+
+beforeEach(() => { vi.useFakeTimers(); });
+
+// Speculative requests are batched with setTimeout(0). Also drain pending promise callbacks.
+const flushPreviewBatch = () => vi.advanceTimersByTimeAsync(0);
 
 afterEach(() => {
   clearPreviewCache();
@@ -50,9 +55,11 @@ describe('loadQueuedPreview', () => {
 
     expect(load).toHaveBeenCalledTimes(4);
     releases[0]!();
-    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(5));
+    await flushPreviewBatch();
+    expect(load).toHaveBeenCalledTimes(5);
     releases[1]!();
-    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(6));
+    await flushPreviewBatch();
+    expect(load).toHaveBeenCalledTimes(6);
     releases.slice(2).forEach((release) => release());
 
     await expect(Promise.all(requests)).resolves.toEqual(Array(6).fill('preview'));
@@ -67,9 +74,11 @@ describe('loadQueuedPreview', () => {
     });
     const far = loadQueuedPreview('batched-far', load('far'), undefined, 7);
     const near = loadQueuedPreview('batched-near', load('near'), undefined, 1);
-    await vi.waitFor(() => expect(started).toEqual(['near']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['near']);
     releases[0]!();
-    await vi.waitFor(() => expect(started).toEqual(['near', 'far']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['near', 'far']);
     releases[1]!();
     await Promise.all([near, far]);
   });
@@ -80,15 +89,18 @@ describe('loadQueuedPreview', () => {
     const far = loadQueuedPreview('preempt-far', (signal) => new Promise<string>((resolve) => {
       farCalls.push({ signal, resolve });
     }), undefined, 5);
-    await vi.waitFor(() => expect(farCalls).toHaveLength(1));
+    await flushPreviewBatch();
+    expect(farCalls).toHaveLength(1);
     const near = loadQueuedPreview('preempt-near', () => new Promise<string>((resolve) => {
       releaseNear = resolve;
     }), undefined, 1);
-    await vi.waitFor(() => expect(farCalls[0]!.signal.aborted).toBe(true));
+    await flushPreviewBatch();
+    expect(farCalls[0]!.signal.aborted).toBe(true);
     farCalls[0]!.resolve('stale result');
     releaseNear('near result');
     await expect(near).resolves.toBe('near result');
-    await vi.waitFor(() => expect(farCalls).toHaveLength(2));
+    await flushPreviewBatch();
+    expect(farCalls).toHaveLength(2);
     farCalls[1]!.resolve('fresh result');
     await expect(far).resolves.toBe('fresh result');
   });
@@ -105,13 +117,16 @@ describe('loadQueuedPreview', () => {
         farReleases.push(resolve);
         signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
       })), undefined, 5);
-    await vi.waitFor(() => expect(started).toEqual(['far']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['far']);
     const near = loadQueuedPreview('bff-preempt-near', (signal) => gate.run('same-client', context(signal),
       () => new Promise<string>((resolve) => { started.push('near'); releaseNear = resolve; })), undefined, 1);
-    await vi.waitFor(() => expect(started).toEqual(['far', 'near']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['far', 'near']);
     releaseNear('near');
     await expect(near).resolves.toBe('near');
-    await vi.waitFor(() => expect(started).toEqual(['far', 'near', 'far']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['far', 'near', 'far']);
     farReleases[1]!('far');
     await expect(far).resolves.toBe('far');
   });
@@ -124,15 +139,18 @@ describe('loadQueuedPreview', () => {
       farSignals.push(signal);
       farReleases.push(resolve);
     }), undefined, 1);
-    await vi.waitFor(() => expect(farSignals).toHaveLength(1));
+    await flushPreviewBatch();
+    expect(farSignals).toHaveLength(1);
     const near = loadQueuedPreview('reorder-near', () => new Promise<string>((resolve) => {
       releaseNear = resolve;
     }), undefined, 2);
     reprioritizeQueuedPreview('reorder-active', 3);
-    await vi.waitFor(() => expect(farSignals[0]!.aborted).toBe(true));
+    await flushPreviewBatch();
+    expect(farSignals[0]!.aborted).toBe(true);
     releaseNear('near');
     await expect(near).resolves.toBe('near');
-    await vi.waitFor(() => expect(farSignals).toHaveLength(2));
+    await flushPreviewBatch();
+    expect(farSignals).toHaveLength(2);
     farReleases[1]!('far');
     await expect(far).resolves.toBe('far');
   });
@@ -145,12 +163,14 @@ describe('loadQueuedPreview', () => {
       farSignal = signal;
       releaseFar = resolve;
     }), undefined, 5);
-    await vi.waitFor(() => expect(farSignal).toBeDefined());
+    await flushPreviewBatch();
+    expect(farSignal).toBeDefined();
     const visible = loadQueuedPreview('protected-far', () => Promise.resolve('duplicate'));
     const near = loadQueuedPreview('protected-near', () => new Promise<string>((resolve) => {
       releaseNear = resolve;
     }), undefined, 1);
-    await vi.waitFor(() => expect(releaseNear).toBeDefined());
+    await flushPreviewBatch();
+    expect(releaseNear).toBeDefined();
     expect(farSignal.aborted).toBe(false);
     releaseFar('far');
     releaseNear('near');
@@ -171,12 +191,15 @@ describe('loadQueuedPreview', () => {
     );
     const first = loadQueuedPreview('gate-1', load('same'), undefined, 1);
     const second = loadQueuedPreview('gate-2', load('other'), undefined, 2);
-    await vi.waitFor(() => expect(started).toEqual(['same', 'other']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['same', 'other']);
     const visible = loadQueuedPreview('gate-visible', load('visible'));
-    await vi.waitFor(() => expect(started).toEqual(['same', 'other', 'visible']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['same', 'other', 'visible']);
     releases.get('visible')!();
     await expect(visible).resolves.toBe('visible');
-    await vi.waitFor(() => expect(started).toEqual(['same', 'other', 'visible', 'other']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['same', 'other', 'visible', 'other']);
     releases.get('same')!();
     releases.get('other')!();
     await expect(Promise.all([first, second])).resolves.toEqual(['same', 'other']);
@@ -187,14 +210,16 @@ describe('loadQueuedPreview', () => {
     const background = Array.from({ length: 4 }, (_, index) => (
       loadQueuedPreview(`background-${index}`, load(`background-${index}`), undefined, index + 1)
     ));
-    await vi.waitFor(() => expect(started).toEqual(['background-0', 'background-1']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['background-0', 'background-1']);
     const visible = loadQueuedPreview('visible-now', load('visible-now'));
     expect(started).toContain('visible-now');
     expect(started).not.toContain('background-3');
     releases.get('visible-now')!();
     await expect(visible).resolves.toBe('visible-now');
     for (let index = 0; index < 4; index += 1) {
-      await vi.waitFor(() => expect(started).toContain(`background-${index}`));
+      await flushPreviewBatch();
+      expect(started).toContain(`background-${index}`);
       releases.get(`background-${index}`)!();
     }
     await Promise.all(background);
@@ -205,13 +230,15 @@ describe('loadQueuedPreview', () => {
     const background = Array.from({ length: 4 }, (_, index) => (
       loadQueuedPreview(`promote-${index}`, load(`promote-${index}`), undefined, index + 1)
     ));
-    await vi.waitFor(() => expect(started).toEqual(['promote-0', 'promote-1']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['promote-0', 'promote-1']);
     const visible = loadQueuedPreview('promote-3', load('duplicate'));
     expect(started).toContain('promote-3');
     expect(started).not.toContain('duplicate');
     releases.get('promote-3')!();
     for (let index = 0; index < 3; index += 1) {
-      await vi.waitFor(() => expect(started).toContain(`promote-${index}`));
+      await flushPreviewBatch();
+      expect(started).toContain(`promote-${index}`);
       releases.get(`promote-${index}`)!();
     }
     await Promise.all([...background, visible]);
@@ -225,10 +252,12 @@ describe('loadQueuedPreview', () => {
     const promoted = loadQueuedPreview('distant', load('duplicate'), undefined, 0);
     reprioritizeQueuedPreview('distant', 9);
     releases.get('running-0')!();
-    await vi.waitFor(() => expect(started).toContain('distant'));
+    await flushPreviewBatch();
+    expect(started).toContain('distant');
     expect(started).not.toContain('near');
     releases.get('running-1')!();
-    await vi.waitFor(() => expect(started).toContain('near'));
+    await flushPreviewBatch();
+    expect(started).toContain('near');
     releases.forEach((release) => release());
     await expect(Promise.all([...running, distant, near, promoted])).resolves.toHaveLength(7);
     expect(started).not.toContain('duplicate');
@@ -246,11 +275,13 @@ describe('loadQueuedPreview', () => {
     const visible = loadQueuedPreview('visible', load('visible'));
     // One visible subscriber still protects the original request.
     releases.get('running-0')!();
-    await vi.waitFor(() => expect(started).toContain('old'));
+    await flushPreviewBatch();
+    expect(started).toContain('old');
     expect(started).not.toContain('visible');
     second.abort();
     releases.get('running-1')!();
-    await vi.waitFor(() => expect(started).toContain('visible'));
+    await flushPreviewBatch();
+    expect(started).toContain('visible');
     releases.forEach((release) => release());
     await Promise.all([...running, prefetch, visible, firstAbort, secondAbort]);
   });
@@ -265,10 +296,12 @@ describe('loadQueuedPreview', () => {
     reprioritizeQueuedPreview('old', 2);
     const visible = loadQueuedPreview('visible', load('visible'));
     releases.get('running-0')!();
-    await vi.waitFor(() => expect(started).toContain('visible'));
+    await flushPreviewBatch();
+    expect(started).toContain('visible');
     expect(started).not.toContain('old');
     releases.get('running-1')!();
-    await vi.waitFor(() => expect(started).toContain('old'));
+    await flushPreviewBatch();
+    expect(started).toContain('old');
     releases.forEach((release) => release());
     await Promise.all([...running, prefetch, visible, aborted]);
   });
@@ -282,10 +315,12 @@ describe('loadQueuedPreview', () => {
     controller.abort();
     const near = loadQueuedPreview('near', load('near'), undefined, 1);
     releases.get('running-0')!();
-    await vi.waitFor(() => expect(started).toContain('near'));
+    await flushPreviewBatch();
+    expect(started).toContain('near');
     expect(started).not.toContain('distant');
     releases.get('near')!();
-    await vi.waitFor(() => expect(started).toContain('distant'));
+    await flushPreviewBatch();
+    expect(started).toContain('distant');
     releases.forEach((release) => release());
     await Promise.all([...running, distant, near, aborted]);
   });
@@ -299,10 +334,12 @@ describe('loadQueuedPreview', () => {
     await expectAbortError(loadQueuedPreview('distant', load('duplicate'), controller.signal));
     const near = loadQueuedPreview('near', load('near'), undefined, 1);
     releases.get('running-0')!();
-    await vi.waitFor(() => expect(started).toContain('near'));
+    await flushPreviewBatch();
+    expect(started).toContain('near');
     expect(started).not.toContain('distant');
     releases.get('near')!();
-    await vi.waitFor(() => expect(started).toContain('distant'));
+    await flushPreviewBatch();
+    expect(started).toContain('distant');
     releases.forEach((release) => release());
     await Promise.all([...running, distant, near]);
   });
@@ -321,7 +358,8 @@ describe('loadQueuedPreview', () => {
     expect(started).toContain('next');
     expect(started).not.toContain('first');
     releases.get('next')!();
-    await vi.waitFor(() => expect(started).toContain('first'));
+    await flushPreviewBatch();
+    expect(started).toContain('first');
     releases.forEach((release) => release());
     await runningAbort;
     await Promise.all([...rest, first, next]);
@@ -359,7 +397,7 @@ describe('loadQueuedPreview', () => {
     firstController.abort();
     const second = loadQueuedPreview('next-url', load);
 
-    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(load).toHaveBeenCalledTimes(2);
     expect(signals[0]?.aborted).toBe(true);
     releases[1]!();
     await expectAbortError(first);
@@ -377,7 +415,6 @@ describe('loadQueuedPreview', () => {
   });
 
   it('exposes only completed, unexpired data for the first render', async () => {
-    vi.useFakeTimers();
     let resolve!: (value: string) => void;
     const result = loadQueuedPreview('peek-url', () => new Promise<string>((done) => { resolve = done; }));
     expect(peekQueuedPreview('peek-url')).toBeUndefined();
@@ -389,7 +426,6 @@ describe('loadQueuedPreview', () => {
   });
 
   it('expires completed values after the cache TTL', async () => {
-    vi.useFakeTimers();
     const load = vi.fn().mockResolvedValue('preview');
 
     await expect(loadQueuedPreview('ttl-url', load)).resolves.toBe('preview');
@@ -430,7 +466,8 @@ describe('loadQueuedPreview', () => {
     };
     const active = loadQueuedPreview('clear-active', load('active'), undefined, 1).catch(() => undefined);
     const waiting = loadQueuedPreview('clear-waiting', load('waiting'), undefined, 3).catch(() => undefined);
-    await vi.waitFor(() => expect(started).toEqual(['active']));
+    await flushPreviewBatch();
+    expect(started).toEqual(['active']);
     clearPreviewCache();
     await Promise.all([active, waiting]);
     expect(started).toEqual(['active']);

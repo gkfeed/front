@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import type { ServerResponse } from 'node:http';
 import { Readable, Writable } from 'node:stream';
 
@@ -295,7 +296,8 @@ describe('BFF HTTP router', () => {
 
     const first = handleBffRequest(url, firstResponse, context(firstController), useCases, 'first', gate, cache);
     const second = handleBffRequest(url, secondResponse, context(secondController), useCases, 'second', gate, cache);
-    await vi.waitFor(() => expect(useCases.openGraph).toHaveBeenCalledOnce());
+    await setImmediate();
+    expect(useCases.openGraph).toHaveBeenCalledOnce();
     firstController.abort();
 
     await expect(first).rejects.toThrow('Request aborted');
@@ -352,7 +354,8 @@ describe('BFF HTTP router', () => {
 
     const first = handleBffRequest(url, createResponse(), undefined, useCases, 'first', gate, cache);
     const second = handleBffRequest(url, createResponse(), undefined, useCases, 'second', gate, cache);
-    await vi.waitFor(() => expect(useCases.tiktokPlayback).toHaveBeenCalledOnce());
+    await setImmediate();
+    expect(useCases.tiktokPlayback).toHaveBeenCalledOnce();
     release({ videoUrl: 'https://v.tiktokcdn.com/video.mp4' });
     await Promise.all([first, second]);
     await handleBffRequest(url, createResponse(), undefined, useCases, 'third', gate, cache);
