@@ -106,6 +106,8 @@ URLs are upgraded to HTTPS before being rendered.
 
 Run `npm test` to execute the automated tests.
 
+Run `npm run typecheck` to check the frontend and server without emitting JavaScript. TypeScript stores build information in `node_modules/.cache`. Use `npm run typecheck -- --force` for a full recheck after changing dependencies in place or restoring files with older timestamps.
+
 Run `npm run check` or `make check` to execute the test suite, lint, browser automation, and production build.
 
 ## Browser automation

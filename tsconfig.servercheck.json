@@ -1,8 +1,10 @@
 {
   "extends": "./tsconfig.server.json",
   "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/servercheck.tsbuildinfo",
     "noEmit": true
   },
   "include": ["server/**/*.ts", "shared/**/*.ts"],
-  "exclude": ["server/**/*TestFixtures.ts", "shared/**/*.test.ts"]
+  "exclude": ["shared/**/*.test.ts"]
 }
