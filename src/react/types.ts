@@ -27,6 +27,21 @@ export interface FeedItem {
   link: string;
   title: string;
   text: string;
+  delivery?: ItemDelivery;
+}
+
+/** Present on items another user shared into this user's Inbox. */
+export interface ItemDelivery {
+  id: string;
+  senderUserId: number;
+  note?: string;
+  createdAt: string;
+}
+
+export interface ItemShareInput {
+  itemId: number;
+  recipientUserId: number;
+  note?: string;
 }
 
 export interface Credentials {

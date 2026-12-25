@@ -397,6 +397,8 @@ function createPorts(): {
       deleteFeedItemById: vi.fn().mockResolvedValue(undefined),
       deleteFeedById: vi.fn().mockResolvedValue(undefined),
       createFeed: vi.fn().mockResolvedValue([]),
+      createInbox: vi.fn(),
+      shareItem: vi.fn().mockResolvedValue(undefined),
     },
     cachePort: {
       read: vi.fn().mockResolvedValue(undefined),

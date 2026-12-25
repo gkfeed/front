@@ -9,6 +9,7 @@ import {
   FeedPriorityProvider,
   MANUAL_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
 } from '../state/FeedPriorityProvider';
+import { INBOX_ENABLED_STORAGE_KEY, InboxPreferencesProvider } from '../state/InboxPreferencesProvider';
 import { NsfwPreferencesProvider } from '../state/NsfwPreferencesProvider';
 import {
   DISABLED_PLUGINS_STORAGE_KEY,
@@ -81,6 +82,20 @@ describe('SettingsPage', () => {
     expect(storage.get(AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY)).toBe('false');
   });
 
+  it('persists turning Inbox off and restores it', () => {
+    const storage = stubLocalStorage();
+    renderSettings();
+    const option = (name: string) => within(screen.getByRole('radiogroup', { name: 'Inbox and sending' }))
+      .getByRole('radio', { name });
+    expect(option('Enabled').getAttribute('aria-checked')).toBe('true');
+
+    fireEvent.click(option('Disabled'));
+    expect(storage.get(INBOX_ENABLED_STORAGE_KEY)).toBe('false');
+    cleanup();
+    renderSettings();
+    expect(option('Disabled').getAttribute('aria-checked')).toBe('true');
+  });
+
   it('uses the former shared prioritization preference as a fallback', () => {
     const storage = stubLocalStorage();
     storage.set(FEED_PRIORITIZATION_ENABLED_STORAGE_KEY, 'false');
@@ -101,7 +116,7 @@ function renderSettings() {
         <PluginPreferencesProvider>
           <PluginSettingsProvider>
             <ReaderItemOrderPreferencesProvider>
-              <SettingsPage />
+              <InboxPreferencesProvider><SettingsPage /></InboxPreferencesProvider>
             </ReaderItemOrderPreferencesProvider>
           </PluginSettingsProvider>
         </PluginPreferencesProvider>

@@ -97,6 +97,24 @@ export async function installReaderFixture(): Promise<string> {
       const body = await request.json() as { events: unknown[] };
       return json({ accepted: body.events.length });
     }
+    if (route === 'POST /api/v1/add') {
+      const { type } = await request.json() as { type?: unknown };
+      if (type === 'inbox') {
+        const existing = feeds.find((feed) => feed.type === 'inbox');
+        const inbox = existing ?? { id: Math.max(0, ...feeds.map((feed) => feed.id)) + 1, title: 'Inbox', type: 'inbox', url: '' };
+        if (!existing) feeds = [...feeds, inbox];
+        return json({ created: !existing, item: { ...inbox, userid: 1 } });
+      }
+    }
+    // Recipient 404 has no Inbox, so the refusal can be inspected too.
+    if (route === 'POST /api/v1/shares') {
+      const share = await request.json() as { item_id: number; recipient_user_id: number; note?: string };
+      if (share.recipient_user_id === 404) return new Response('Not Found', { status: 404 });
+      return Response.json({
+        delivery_id: '00000000-0000-4000-8000-000000000001', sender_user_id: 1,
+        ...share, item_id: 9001, feed_id: 9000, created_at: new Date().toISOString(),
+      }, { status: 201 });
+    }
     if (request.method === 'DELETE' && /^\/api\/v1\/items\/\d+$/.test(url.pathname)) {
       const id = Number(url.pathname.split('/').at(-1));
       items = items.filter((item) => isRecord(item) && item.id !== id);

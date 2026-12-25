@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { Feed, FeedItem } from '../types';
 import { FeedItemCard } from './FeedItemCard';
+import { ItemDelivery } from './ItemDelivery';
+import { ShareItemButton } from './ShareItemButton';
 import { FeedPriorityControls } from './FeedPriorityControls';
 
 const PAGE_SIZE = 20;
@@ -28,8 +30,12 @@ export function ReaderScroll({ items, sources = [] }: { items: FeedItem[]; sourc
       <div className="reader__stream">
         {items.slice(safePageStart, pageEnd).map((item) => (
           <div className="reader__scroll-item" key={item.id}>
+            {item.delivery ? <ItemDelivery delivery={item.delivery} /> : null}
             <FeedItemCard item={item} sourceTitle={sources.find((source) => source.id === item.feedId)?.title} />
-            <FeedPriorityControls feedId={item.feedId} />
+            <div className="reader__scroll-actions">
+              <ShareItemButton item={item} />
+              <FeedPriorityControls feedId={item.feedId} />
+            </div>
           </div>
         ))}
       </div>

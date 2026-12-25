@@ -60,7 +60,7 @@
     color: var(--color-on-danger);
   }
 
-  .reader__mobile-decisions :is(.reader__mobile-copy-link, .reader__mobile-comments) {
+  .reader__mobile-decisions :is(.reader__mobile-copy-link, .reader__mobile-comments, .reader__mobile-share) {
     border-color: var(--color-control-border);
     background: var(--color-control-well);
     color: var(--color-ink-inverse);

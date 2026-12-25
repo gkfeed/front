@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import '../../styles/feed-creator.css';
 import { FEED_SUBSCRIPTION_PRESETS, type FeedSubscriptionPresetType } from '../domain/feedSubscriptionPresets';
+import { INBOX_FEED } from '../domain/inbox';
+import { useInboxPreferences } from '../state/inboxPreferencesContext';
 import { FeedCreatorActions } from './FeedCreatorActions';
 import { FeedCreatorFields } from './FeedCreatorFields';
 import type { FeedCreatorModel } from './feedCreatorTypes';
@@ -20,6 +22,7 @@ export function FeedCreator({ drafts, presets }: {
   };
 }) {
   const { t } = useTranslation();
+  const { isInboxEnabled } = useInboxPreferences();
   const [mode, setMode] = useState<CreatorMode>('preset');
   const {
     feed,
@@ -36,6 +39,7 @@ export function FeedCreator({ drafts, presets }: {
     submitFeed,
   } = drafts[mode];
   const showFields = mode === 'url' || hasChosenPreset;
+  const visiblePresets = FEED_SUBSCRIPTION_PRESETS.filter(({ type }) => isInboxEnabled || type !== INBOX_FEED.type);
   const presetsUnavailable = presets.isLoading || Boolean(presets.errorMessage);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -64,7 +68,7 @@ export function FeedCreator({ drafts, presets }: {
       <form key={mode} className="creator__form" onSubmit={onSubmit} noValidate>
         {mode === 'preset' && (
           <div className="creator__presets" role="group" aria-label={t('creator.presets.heading')}>
-            {FEED_SUBSCRIPTION_PRESETS.map(({ type, url, copyKey, mark }) => {
+            {visiblePresets.map(({ type, url, copyKey, mark }) => {
               const title = t(`creator.presets.${copyKey}.title`);
               const isAdded = presets.added.has(type);
               const isSelected = feed.type === type && feed.url === url;
@@ -100,7 +104,7 @@ export function FeedCreator({ drafts, presets }: {
             </button>
           </div>
         )}
-        {showFields && (
+        {showFields && fields.length > 0 && (
           <FeedCreatorFields
             fields={fields}
             feed={feed}
