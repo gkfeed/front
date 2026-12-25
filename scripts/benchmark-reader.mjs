@@ -38,7 +38,8 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     let data;
-    if (req.method === 'DELETE' && /^\/api\/v1\/items\/\d+$/.test(url.pathname)) data = {};
+    if (req.method === 'GET' && url.pathname === '/api/v2/me') data = { id: 1, name: 'reader-benchmark' };
+    else if (req.method === 'DELETE' && /^\/api\/v1\/items\/\d+$/.test(url.pathname)) data = {};
     else if (url.pathname === '/api/v1/list') data = feeds;
     else if (url.pathname === '/api/v2/items/sync') {
       const offset = Number(url.searchParams.get('cursor') ?? 0);
@@ -96,7 +97,6 @@ try {
       await context.route('**/*', (route) => new URL(route.request().url()).origin === baseURL
         ? route.continue() : (errors.push(`External request: ${route.request().url()}`), route.abort()));
       await page.addInitScript(({ itemCount, nextCount, action }) => {
-        localStorage.setItem('gkfeed.credentials', JSON.stringify({ username: 'reader-benchmark', password: 'synthetic' }));
         const state = window.__readerBench = { start: location.pathname === '/reader' ? 0 : null, result: null, step: 0, stepStart: null, done: false, error: null };
         document.addEventListener('click', (event) => {
           if (event.target.closest?.('a[href="/reader"]')) state.start = performance.now();
@@ -185,9 +185,8 @@ try {
       }, { itemCount, nextCount, action });
       if (scenario.cached || scenario.spa) {
         await page.goto(`${baseURL}/settings`);
-        await page.getByRole('link', { name: 'Reader', exact: true }).waitFor();
-        // Finish session restoration before timing a click in an already open app.
-        await page.waitForFunction(() => performance.getEntriesByType('resource').some((r) => new URL(r.name).pathname === '/api/v1/list' && r.responseEnd > 0));
+        // The authenticated settings page mounts once session restoration has finished.
+        await page.locator('.settings-page').waitFor({ timeout: 15_000 });
         await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       }
       if (scenario.cached) {
