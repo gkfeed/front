@@ -67,9 +67,14 @@ export function getSasflixPublicationId(url: URL): string | null {
   return getSasflixPublicationIdFromUrl(url);
 }
 
+/** The parser marks an item that reports a failing feed with this fragment only. */
+export function isFeedErrorLink(link: string): boolean {
+  return link.endsWith('#feed-error');
+}
+
 export function isTelegramPost(link: string): boolean {
   const url = parseUrl(link);
-  return !!url && (url.protocol === 'https:' || url.protocol === 'http:')
+  return !!url && !isFeedErrorLink(link) && (url.protocol === 'https:' || url.protocol === 'http:')
     && url.hostname === 't.me' && !url.username && !url.password && !url.port
     && /^\/[a-z0-9_]+\/\d+\/?$/i.test(url.pathname);
 }

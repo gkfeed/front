@@ -2,12 +2,14 @@ import { createFeedUseCases } from '../features/feeds/feedUseCases';
 import type { AuthApplicationPort } from '../features/featurePorts';
 import {
   createFeed as createFeedRequest,
+  createInbox,
   deleteFeedById,
   deleteFeedItemById,
   getAllFeeds,
   getFeedById,
 } from '../services/feeds';
 import { getFeedItemChanges, syncFeedItems } from '../services/feedItems';
+import { shareItem } from '../services/shares';
 import * as auth from '../services/auth';
 import { loadRemotePreview as loadRemotePreviewRequest, reprioritizeRemotePreview, getCachedRemotePreview } from '../services/remotePreview';
 import { getOpenGraphPreview } from '../services/openGraph';
@@ -60,6 +62,8 @@ export function createFeatureComposition() {
       },
       commandPort: {
         createFeed: createFeedRequest,
+        createInbox,
+        shareItem,
         deleteFeedById,
         deleteFeedItemById,
       },

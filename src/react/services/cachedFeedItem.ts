@@ -1,4 +1,4 @@
-import type { FeedItem } from '../types';
+import type { FeedItem, ItemDelivery } from '../types';
 
 export function isCachedFeedItem(value: unknown): value is FeedItem {
   if (typeof value !== 'object' || value === null) return false;
@@ -9,5 +9,15 @@ export function isCachedFeedItem(value: unknown): value is FeedItem {
     && Number.isSafeInteger(item.feedId)
     && typeof item.link === 'string'
     && typeof item.title === 'string'
-    && typeof item.text === 'string';
+    && typeof item.text === 'string'
+    && (item.delivery === undefined || isCachedDelivery(item.delivery));
+}
+
+function isCachedDelivery(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const delivery = value as Partial<ItemDelivery>;
+  return typeof delivery.id === 'string'
+    && Number.isSafeInteger(delivery.senderUserId)
+    && typeof delivery.createdAt === 'string' && Number.isFinite(Date.parse(delivery.createdAt))
+    && (delivery.note === undefined || typeof delivery.note === 'string');
 }

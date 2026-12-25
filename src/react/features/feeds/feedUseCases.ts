@@ -1,4 +1,5 @@
 import { toFeedCreationInput } from '../../domain/feedCreator';
+import { isInboxFeed } from '../../domain/inbox';
 import type { FeedInput, SessionUser } from '../../types';
 import type {
   FeedItemsCachePort,
@@ -41,8 +42,12 @@ export function createFeedUseCases({
       return feed;
     },
     isFeedNotFoundError: (error: unknown) => error instanceof FeedNotFoundError,
-    saveFeed: (feed: FeedInput, user: SessionUser | null) =>
-      commandPort.createFeed(toFeedCreationInput(feed), user),
+    async saveFeed(feed: FeedInput, user: SessionUser | null) {
+      return isInboxFeed(feed)
+        ? [await commandPort.createInbox(user)]
+        : commandPort.createFeed(toFeedCreationInput(feed), user);
+    },
+    shareItem: commandPort.shareItem,
     deleteFeed: commandPort.deleteFeedById,
     async deleteFeedItem(id: number, user: SessionUser | null) {
       await commandPort.deleteFeedItemById(id, user);

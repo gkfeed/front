@@ -4,6 +4,7 @@ import type { FeatureUseCases } from '../application/featureComposition';
 import { AuthProvider } from './AuthProvider';
 import { FeedPriorityProvider } from './FeedPriorityProvider';
 import { FeatureUseCasesProvider } from './FeatureUseCasesProvider';
+import { InboxPreferencesProvider } from './InboxPreferencesProvider';
 import { NsfwPreferencesProvider } from './NsfwPreferencesProvider';
 import { ReaderItemOrderPreferencesProvider } from './ReaderItemOrderPreferencesProvider';
 import { PluginSettingsProvider } from './PluginSettingsProvider';
@@ -23,7 +24,9 @@ export function AppProviders({
           <NsfwPreferencesProvider>
             <PluginPreferencesProvider>
               <PluginSettingsProvider>
-                <ReaderItemOrderPreferencesProvider>{children}</ReaderItemOrderPreferencesProvider>
+                <ReaderItemOrderPreferencesProvider>
+                  <InboxPreferencesProvider>{children}</InboxPreferencesProvider>
+                </ReaderItemOrderPreferencesProvider>
               </PluginSettingsProvider>
             </PluginPreferencesProvider>
           </NsfwPreferencesProvider>

@@ -5,6 +5,8 @@ import { useNavigate, useParams } from 'react-router';
 
 import '../../styles/feeds.css';
 import { FeedCard } from '../components/FeedCard';
+import { InboxDetails } from '../components/InboxDetails';
+import { isInboxFeed } from '../domain/inbox';
 import {
   useFeedPageModel,
   type FeedDeleteStatus,
@@ -48,12 +50,14 @@ function FeedPageForId({ id }: { id: string | undefined }) {
     content = (
       <>
         <FeedCard feed={feed} asLink={false} />
+        {isInboxFeed(feed) ? <InboxDetails /> : (
           <DeleteActions
-          deleteStatus={deleteStatus}
-          onRequestDelete={requestDelete}
-          onCancelDelete={cancelDelete}
-          onDelete={deleteFeed}
-        />
+            deleteStatus={deleteStatus}
+            onRequestDelete={requestDelete}
+            onCancelDelete={cancelDelete}
+            onDelete={deleteFeed}
+          />
+        )}
       </>
     );
   }

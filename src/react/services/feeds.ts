@@ -9,7 +9,8 @@ import {
   requestJson,
   requireSessionUser,
 } from './apiClient';
-import { parseFeedCreationResults, parseFeeds } from './feedSchemas';
+import { INBOX_FEED } from '../domain/inbox';
+import { parseFeedCreationResult, parseFeedCreationResults, parseFeeds } from './feedSchemas';
 
 export { getFeedItems } from './feedItems';
 
@@ -41,6 +42,16 @@ export async function deleteFeedById(id: number, user: SessionUser | null): Prom
   await request(endpoint(`delete?id=${id}`), {
     method: 'DELETE',
   });
+}
+
+/** Creates the user's Inbox or returns the existing one. v2 creation needs a source URL. */
+export async function createInbox(user: SessionUser | null): Promise<FeedCreationResult> {
+  requireSessionUser(user);
+  return parseFeedCreationResult(await requestJson(endpoint('add'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(INBOX_FEED),
+  }));
 }
 
 export class FeedCreationError extends ApiError {

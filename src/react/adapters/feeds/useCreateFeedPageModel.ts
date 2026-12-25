@@ -13,6 +13,7 @@ import {
   getFeedSubscriptionPresetType,
   type FeedSubscriptionPresetType,
 } from '../../domain/feedSubscriptionPresets';
+import { isInboxFeed } from '../../domain/inbox';
 import { getFeedTypeSuggestion } from '../../services/feedTypeSuggestion';
 import { getOpenGraphPreview } from '../../services/openGraph';
 import { useAuth } from '../../state/useAuth';
@@ -42,7 +43,8 @@ export function useCreateFeedPageModel(
   const isSaving = saveStatus === 'saving';
   const fixedUrl = getFixedFeedUrl(feed.type);
   const formFeed = fixedUrl ? { ...feed, url: fixedUrl } : feed;
-  const fields = fixedUrl
+  // An Inbox has nothing to configure: the API sets its title and it has no source.
+  const fields = isInboxFeed(feed) ? [] : fixedUrl
     ? FEED_CREATOR_FIELDS.map((field) => field.id === 'url' ? { ...field, readOnly: true } : field)
     : FEED_CREATOR_FIELDS;
   const isValid = fields.every((field) => isFeedFieldValid(formFeed, field.id));
