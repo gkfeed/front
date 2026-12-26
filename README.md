@@ -110,6 +110,8 @@ Run `npm run typecheck` to check the frontend and server without emitting JavaSc
 
 Run `npm run check` or `make check` to execute the test suite, lint, browser automation, and production build.
 
+Run `npm run lint` to reuse ESLint results for unchanged file contents. Run `npx eslint .` for an uncached pass, for example after updating a lint plugin in place.
+
 ## Browser automation
 
 Run `npm run test:e2e:install` once to install the Chromium browser used by Playwright.

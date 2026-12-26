@@ -10,7 +10,7 @@
     "build:bff": "rm -rf dist-server && tsc -p tsconfig.server.json",
     "start": "node --env-file-if-exists=.env dist-server/server/index.js",
     "check": "npm test && npm run lint && npm run build && npm run test:e2e",
-    "lint": "eslint .",
+    "lint": "eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "budget": "node scripts/check-bundle-budget.mjs",
     "typecheck": "tsc -b tsconfig.json tsconfig.servercheck.json",
     "test": "vitest run",
