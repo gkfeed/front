@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createBffResultCache } from './bffResultCache.js';
@@ -60,7 +61,8 @@ describe('BFF result cache', () => {
     const first = cache.load('key', load);
     const second = cache.load('key', load);
 
-    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+    await setImmediate();
+    expect(load).toHaveBeenCalledOnce();
     release('shared');
     await expect(Promise.all([first, second])).resolves.toEqual(['shared', 'shared']);
   });
@@ -78,7 +80,8 @@ describe('BFF result cache', () => {
 
     const first = cache.load('key', load, { context: context(firstController) });
     const second = cache.load('key', load, { context: context(secondController) });
-    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+    await setImmediate();
+    expect(load).toHaveBeenCalledOnce();
     firstController.abort();
 
     await expect(first).rejects.toThrow('Request aborted');
@@ -95,7 +98,8 @@ describe('BFF result cache', () => {
       upstreamSignal = sharedContext.signal;
       return new Promise<string>(() => undefined);
     }, { context: context(controller) });
-    await vi.waitFor(() => expect(upstreamSignal).toBeDefined());
+    await setImmediate();
+    expect(upstreamSignal).toBeDefined();
     controller.abort();
 
     await expect(first).rejects.toThrow('Request aborted');
@@ -128,7 +132,8 @@ describe('BFF result cache', () => {
 
     const first = cache.load('live', load, { ttlMs: 0 });
     const concurrent = cache.load('live', load, { ttlMs: 0 });
-    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+    await setImmediate();
+    expect(load).toHaveBeenCalledOnce();
     release('initial');
     await expect(Promise.all([first, concurrent])).resolves.toEqual(['initial', 'initial']);
     await expect(cache.load('live', load, { ttlMs: 0 })).resolves.toBe('updated');

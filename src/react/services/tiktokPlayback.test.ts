@@ -43,6 +43,7 @@ describe('TikTok playback prefetch sharing', () => {
   });
 
   it('allows a visible TikTok to enter the BFF while generic prefetch is stalled', async () => {
+    vi.useFakeTimers();
     const gate = createBffRequestGate();
     const started: string[] = [];
     const releases: Array<() => void> = [];
@@ -57,11 +58,13 @@ describe('TikTok playback prefetch sharing', () => {
     const backgrounds = [1, 2].map((index) => loadQueuedPreview(
       `generic-${index}`, (signal) => run(`generic-${index}`, signal, 'ready'), undefined, index,
     ).catch(() => undefined));
-    await vi.waitFor(() => expect(started).toEqual(['generic-1', 'generic-2']));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toEqual(['generic-1', 'generic-2']);
     const videoUrl = 'https://v.tiktokcdn.com/video.mp4';
     vi.mocked(requestBffJson).mockImplementation(({ signal }) => run('tiktok', signal!, { videoUrl }) as never);
     const visible = fetchTikTokPlayback('https://www.tiktok.com/@test/video/1104', new AbortController().signal);
-    await vi.waitFor(() => expect(started).toEqual(['generic-1', 'generic-2', 'tiktok']));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toEqual(['generic-1', 'generic-2', 'tiktok']);
     releases[2]!();
     await expect(visible).resolves.toEqual({ videoUrl });
     clearPreviewCache();
@@ -70,6 +73,7 @@ describe('TikTok playback prefetch sharing', () => {
   });
 
   it('allows a visible generic preview to enter while a TikTok prefetch is stalled', async () => {
+    vi.useFakeTimers();
     const gate = createBffRequestGate();
     const started: string[] = [];
     const releases: Array<() => void> = [];
@@ -81,7 +85,8 @@ describe('TikTok playback prefetch sharing', () => {
       videoUrl: 'https://v.tiktokcdn.com/video.mp4',
     }) as never);
     const prefetch = fetchTikTokPlayback('https://www.tiktok.com/@test/video/1105', new AbortController().signal, 2);
-    await vi.waitFor(() => expect(started).toEqual(['tiktok-prefetch']));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toEqual(['tiktok-prefetch']);
     const visible = loadQueuedPreview('generic-visible', (signal) => run('generic-visible', signal, 'ready'));
     expect(started).toEqual(['tiktok-prefetch', 'generic-visible']);
     releases.forEach((release) => release());
