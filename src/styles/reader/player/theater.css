@@ -1,25 +1,27 @@
 /* Theater is a viewport-level overlay layered on top of the shared player. */
 .reader-card__player-shell--theater {
+  --theater-padding: clamp(10px, 3vw, 32px);
+  --toolbar-height: 44px;
+  --stage-border: 1px;
   position: fixed;
   z-index: 100;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: clamp(10px, 3vw, 32px);
+  padding: var(--theater-padding);
   background: rgb(5 5 8 / 94%);
 }
 
 .reader-card__player-shell--theater .reader-card__player-stage {
-  width: min(100%, 1600px);
-  max-width: 1600px;
-  border: 1px solid rgb(255 255 255 / 16%);
+  width: 100%;
+  border: var(--stage-border) solid rgb(255 255 255 / 16%);
   border-radius: 12px;
   background: #000;
   box-shadow: 0 28px 80px rgb(0 0 0 / 55%);
 }
 
 .reader-card__player-shell--theater .reader-card__player-toolbar {
-  min-height: 44px;
+  min-height: var(--toolbar-height);
   border-bottom-color: rgb(255 255 255 / 14%);
   background: #18181b;
 }
@@ -60,8 +62,45 @@ html.reader-theater-open main .reader__fullscreen-toolbar {
   display: none;
 }
 
-@media (min-aspect-ratio: 8 / 5) {
+@media (max-width: 760px) and (min-aspect-ratio: 8 / 5) {
   .reader-card__player-shell--theater .reader-card__player-stage {
-    width: min(100%, 145dvh, 1600px);
+    width: min(100%, 145dvh);
+  }
+}
+
+@media (width > 760px) {
+  .reader-card__player-shell--theater {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reader-card__player-shell--theater .reader-card__player-stage {
+    --aside-width: 0px;
+    --available-height: calc(100dvh - 2 * (var(--theater-padding) + var(--stage-border)) - var(--toolbar-height));
+    --video-width: min(82vw, var(--available-height) * 16 / 9);
+    width: min(100%, var(--video-width) + var(--aside-width) + 2 * var(--stage-border));
+  }
+
+  .reader-card__player-shell--theater .reader-card__player-stage:has(.reader-card__player-content--with-aside) {
+    --aside-width: clamp(280px, 16vw, 360px);
+  }
+
+  .reader-card__player-shell--theater .reader-card__player-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--aside-width);
+    align-items: start;
+  }
+
+  .reader-card__player-shell--theater .twitch-chat {
+    min-height: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .reader-card__player-shell--theater .reader-card__player-stage {
+      transition: width 350ms ease;
+    }
+
+    .reader-card__player-shell--theater .reader-card__player-content {
+      transition: grid-template-columns 350ms ease;
+    }
   }
 }
