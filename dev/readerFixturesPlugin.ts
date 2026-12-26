@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -16,6 +18,8 @@ export function readerFixturesPlugin(): Plugin {
     name: 'reader-verification-fixtures',
     apply: 'serve',
     configureServer(server) {
+      // Identify the serving checkout without sending its filesystem path.
+      const checkout = createHash('sha256').update(realpathSync(server.config.root)).digest('hex');
       server.middlewares.use('/__fixtures', (request, response) => {
         const path = new URL(request.url ?? '/', 'http://localhost').pathname;
         const match = /^\/([a-zA-Z0-9_-]+(?:\.local)?\.json|assets\/[a-zA-Z0-9_-]+\.(?:svg|webm|mp4))$/.exec(path);
@@ -26,6 +30,7 @@ export function readerFixturesPlugin(): Plugin {
         }
         void readFile(fileURLToPath(new URL(match[1]!, fixtureRoot))).then((body) => {
           response.setHeader('Content-Type', contentTypes[match[1]!.split('.').at(-1)!]!);
+          response.setHeader('X-Reader-Checkout', checkout);
           response.setHeader('Cache-Control', 'no-store');
           response.end(request.method === 'HEAD' ? undefined : body);
         }).catch(() => {
