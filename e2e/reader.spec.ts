@@ -167,13 +167,43 @@ test.describe('Reader fullscreen with theater mode', () => {
       title: 'Theater video',
       text: '',
     }]);
-    await page.route('https://www.youtube.com/embed/**', (route) => route.fulfill({
+    await page.route('https://www.youtube.com/iframe_api', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.YT = { Player: class { getCurrentTime() { return 0 } getDuration() { return 0 } destroy() {} } }; window.onYouTubeIframeAPIReady();',
+    }));
+    await page.route('https://www.youtube-nocookie.com/embed/**', (route) => route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><title>YouTube player</title>',
     }));
     await mockSolidImage(page, 'https://i.ytimg.com/vi/**', 1280, 720, '#cba6f7');
     await mockSession(page);
   });
+
+  for (const [width, height, panelWidth] of [[2560, 1440, 360], [1366, 768, 280]]) {
+    test(`fits theater video and comments at ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.route('**/bff/youtube-timecodes**', route => route.fulfill({ json: { timecodes: [] } }));
+      await page.route('**/bff/youtube-comments**', route => route.fulfill({ json: { comments: [] } }));
+      await page.goto('/reader');
+      await page.getByRole('button', { name: 'Play video Theater video' }).click();
+
+      const video = page.locator('.reader-card__preview--player');
+      const videoWidth = async () => Math.round((await measureBox(video)).width);
+      const target = Math.round(width * 0.82);
+      await expect.poll(videoWidth).toBe(target);
+      await page.getByRole('button', { name: 'Show YouTube comments' }).click();
+      await expect(page.locator('.youtube-comments')).toHaveCSS('width', `${panelWidth}px`);
+      // Reserve the outer padding and border on both sides.
+      await expect.poll(videoWidth).toBe(Math.min(target, width - 2 * 33 - panelWidth));
+      await expectYoutubePlayerToBeSixteenByNine(page);
+      const stage = await measureBox(page.locator('.reader-card__player-stage'));
+      expect(stage.x * 2 + stage.width).toBeCloseTo(width, 0);
+      expect(stage.y + stage.height).toBeLessThanOrEqual(height);
+
+      await page.getByRole('button', { name: 'Hide YouTube comments' }).click();
+      await expect.poll(videoWidth).toBe(target);
+    });
+  }
 
   test('hides the Reader fullscreen control while theater mode is open', async ({ page }) => {
     await page.goto('/reader');
