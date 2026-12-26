@@ -51,10 +51,9 @@ export const FeedItemCard = memo(function FeedItemCard({
       ref={cardRef}
       className={[
         'reader-card',
-        isTelegram ? 'reader-card--telegram' : '',
         isPreviewPending && !isLiveballMatch ? 'reader-card--preview-pending' : '',
         isLiveballMatch ? 'reader-card--liveball' : '',
-        ...getFeedItemCardClassNames(model),
+        ...(isTelegram ? ['reader-card--telegram'] : getFeedItemCardClassNames(model)),
         shouldBlurNsfw ? 'reader-card--nsfw-blurred' : '',
       ].filter(Boolean).join(' ')}
       data-comments-expanded={model.provider === 'tiktok'
