@@ -28,16 +28,19 @@ export function ReaderScroll({ items, sources = [] }: { items: FeedItem[]; sourc
       aria-label={t('reader.scrollView')}
     >
       <div className="reader__stream">
-        {items.slice(safePageStart, pageEnd).map((item) => (
-          <div className="reader__scroll-item" key={item.id}>
-            {item.delivery ? <ItemDelivery delivery={item.delivery} /> : null}
-            <FeedItemCard item={item} sourceTitle={sources.find((source) => source.id === item.feedId)?.title} />
-            <div className="reader__scroll-actions">
-              <ShareItemButton item={item} />
-              <FeedPriorityControls feedId={item.feedId} />
+        {items.slice(safePageStart, pageEnd).map((item) => {
+          const source = sources.find(({ id }) => id === item.feedId);
+          return (
+            <div className="reader__scroll-item" key={item.id}>
+              {item.delivery ? <ItemDelivery delivery={item.delivery} /> : null}
+              <FeedItemCard item={item} sourceTitle={source?.title} sourceType={source?.type} />
+              <div className="reader__scroll-actions">
+                <ShareItemButton item={item} />
+                <FeedPriorityControls feedId={item.feedId} />
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       {items.length > PAGE_SIZE ? (
         <nav className="reader__page-controls" aria-label={t('reader.pageControls')}>

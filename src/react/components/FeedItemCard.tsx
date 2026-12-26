@@ -13,11 +13,13 @@ import { getFeedItemCardClassNames } from './providers/feedItemCardClassNames';
 export const FeedItemCard = memo(function FeedItemCard({
   item,
   sourceTitle,
+  sourceType,
   eagerPreview = false,
 }: {
   eagerPreview?: boolean;
   item: Parameters<typeof useFeedItemCardModel>[0];
   sourceTitle?: string;
+  sourceType?: string;
 }) {
   const { t } = useTranslation();
   const model = useFeedItemCardModel(item, eagerPreview);
@@ -85,7 +87,7 @@ export const FeedItemCard = memo(function FeedItemCard({
           <span>{t('preview.hidden')}</span>
         </div>
       ) : null}
-      <FeedItemCardContent facts={model} sourceTitle={sourceTitle} onOpenArticle={articleReader.open} />
+      <FeedItemCardContent facts={model} sourceTitle={sourceTitle} sourceType={sourceType} onOpenArticle={articleReader.open} />
       <ArticleReaderOverlay reader={articleReader} originalUrl={item.link} />
     </article>
   );

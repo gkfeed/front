@@ -38,6 +38,8 @@ export function ReaderPage() {
     loadErrorMessage,
   } = useReaderPageModel(t);
 
+  const currentSource = sources.find((source) => source.id === currentItem?.feedId);
+
   // React development performance tracks serialize changed props. Never pass
   // the full feed (including base64 bodies) across this preloading boundary.
   const upcomingProviders = useMemo(
@@ -83,7 +85,8 @@ export function ReaderPage() {
               key={currentItem.id}
               item={currentItem}
               feedScore={currentFeedScore}
-              sourceTitle={sources.find((source) => source.id === currentItem.feedId)?.title}
+              sourceTitle={currentSource?.title}
+              sourceType={currentSource?.type}
               remainingCount={remainingCount}
               hasKeptItems={hasKeptItems}
               isDeleting={isDeleting}

@@ -9,6 +9,7 @@ export function FeedItemCardProviderContent(props: {
   facts: FeedItemCardModel;
   localizedPreview: LocalizedFeedItemPreview | null;
   displayHostname: string;
+  sourceType?: string;
   previewPlaceholder: ReactNode;
   onOpenArticle?: () => void;
 }) {
