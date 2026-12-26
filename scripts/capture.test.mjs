@@ -10,12 +10,13 @@ import { promisify } from 'node:util';
 import { createServer as createVite } from 'vite';
 
 test('capture rejects a different fixture or checkout even when the name matches', async t => {
-  const vite = await createVite({ server: { middlewareMode: true, hmr: false, watch: null } });
+  const server = createServer();
+  const vite = await createVite({ server: { middlewareMode: true, ws: { server }, hmr: false, watch: null } });
   t.after(() => vite.close());
   const fixture = JSON.parse(await readFile('dev/reader-fixtures/vk-gallery.json'));
   const checkout = createHash('sha256').update(await realpath('.')).digest('hex');
   let fault;
-  const server = createServer((req, res) => {
+  server.on('request', (req, res) => {
     if (fault && req.url === '/__fixtures/vk-gallery.json') {
       const body = structuredClone(fixture);
       if (fault === 'id') body.items[0].id = 9999;
