@@ -1,0 +1,22 @@
+name: Branch policy
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+permissions: {}
+jobs:
+  branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR target and branch name
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          if [[ "$BASE_BRANCH" != dev ]]; then
+            echo "::error::Target dev for frontend pull requests."
+            exit 1
+          fi
+          if [[ ! "$HEAD_BRANCH" =~ ^(feat|fix|perf|refactor|chore|docs|experiment)/[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "::error::Use a branch name like feat/feed-search. See Branch workflow in README.md."
+            exit 1
+          fi

@@ -2,6 +2,30 @@
 
 React + Vite frontend for managing GKFEED feed sources.
 
+## Branch workflow
+
+Start from the default branch and open pull requests against `dev`.
+
+```sh
+git fetch --prune origin
+git switch --no-track -c feat/feed-search origin/dev
+git push -u origin HEAD
+```
+
+Choose a lowercase kebab-case name with one prefix. Use `feat/` for features,
+`fix/` for bugs, `perf/` for performance, `refactor/` for restructuring,
+`chore/` for maintenance, `docs/` for documentation and `experiment/` for prototypes.
+Use `git branch -m fix/feed-timeout` to rename a generated branch before its first push.
+
+GitHub removes merged task branches automatically. After merging, fetch with
+`git fetch --prune origin` and check `git worktree list`. From another checkout,
+inspect the task directory with `git -C <path> status --short --ignored`.
+Preserve local files and confirm the last commit was merged before running
+`git worktree remove <path>` and `git branch -d <branch>`. Review squash merges separately.
+
+Only run `make merge-to-prod` for an approved release. It fast-forwards `prod`
+to the latest published `dev` and triggers deployment. Both branches reject deletion and force pushes.
+
 ## Checkout diagnostics
 
 Run `npm run doctor` from the repository root, even before installing dependencies. For JSON, use `npm run --silent doctor -- --json`.

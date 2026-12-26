@@ -1,4 +1,4 @@
-.PHONY: update dev check test build merge-to-master
+.PHONY: update dev check test build merge-to-prod
 
 BFF_PORT ?= 3100
 BFF_TARGET ?= http://127.0.0.1:$(BFF_PORT)
@@ -21,9 +21,7 @@ test:
 build:
 	npm run build
 
-merge-to-master:
-	git push
-	git checkout master
-	git merge dev
-	git push
-	git checkout dev
+merge-to-prod:
+	git fetch origin dev prod
+	git merge-base --is-ancestor origin/prod origin/dev
+	git push origin refs/remotes/origin/dev:refs/heads/prod
