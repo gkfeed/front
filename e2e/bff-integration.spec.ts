@@ -18,7 +18,8 @@ test('channel resolver rejects missing and non-channel input through the real BF
 });
 
 test('frontend proxy reaches the real BFF HTTP boundary', async ({ page }) => {
-  await page.goto('/login');
+  // Use the Vite origin without starting React or sending a session request.
+  await page.goto('/__fixtures/assets/portrait.svg');
 
   const result = await page.evaluate(async () => {
     const response = await fetch('/bff/open-graph');
