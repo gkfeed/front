@@ -112,6 +112,29 @@ Run `npm run check` or `make check` to execute the test suite, lint, browser aut
 
 Run `npm run lint` to reuse ESLint results for unchanged file contents. Run `npx eslint .` for an uncached pass, for example after updating a lint plugin in place.
 
+## Live tooling checks
+
+From the repository root with Node 22.22+ and dependencies installed via `npm ci`, run
+
+```sh
+npm run eval:tooling
+```
+
+The runner copies source and configuration to a temporary directory, links the installed dependencies and removes the copy at the end. It checks the following behavior.
+
+- Vitest, TypeScript and ESLint must accept a clean input and reject a deliberately broken assertion, server type or layer import with the expected diagnostic.
+- Playwright must discover the intended specs in the correct projects. An empty selection must fail. These probes use `--list` so they need no browsers.
+- Strict Vite startup must refuse an occupied port. The original loopback server must still return the requested fixture and reject a missing one.
+
+To check the browser fallback, run
+
+```sh
+npm run test:e2e:install  # once per browser version
+npm run eval:browser
+```
+
+This runs the existing capture helper against `/__verify/vk-gallery/reader?view=review` on a private loopback port. It checks item 1004, mocked requests, overflow, the three measured CSS viewports and six screenshots. Open the PNGs in the reported `.verification/` directory to judge the layout. Automated capture alone leaves visual review pending. This uses a local fixture and Chromium, so live providers and native mobile browsers remain outside its scope.
+
 ## Browser automation
 
 Run `npm run test:e2e:install` once to install the Chromium browser used by Playwright.
