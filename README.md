@@ -120,6 +120,11 @@ Run `npm run test:e2e` to execute browser automation tests. Playwright starts th
 
 Run `npm run test:e2e:ui` for Playwright's interactive runner.
 
+## Tooling replay
+
+The [replay guide](docs/tooling-eval.md) explains how to score a tool or agent against 40 reconstructed failure scenarios and controls.
+Run `npm run --silent eval:replay -- --export` to print the candidate inputs without the answer key.
+
 ## Preview
 
 Run `npm run preview` to serve the production build locally.
