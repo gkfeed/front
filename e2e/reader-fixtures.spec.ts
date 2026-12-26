@@ -207,3 +207,26 @@ test('scrolls the entire Telegram card while keeping fullscreen actions fixed', 
     await unlink(path);
   }
 });
+
+test('mobile review aligns Send and feed priority with Keep and Delete', async ({ page }) => {
+  await page.goto('/__verify/text/reader?view=review');
+  await expect(page.locator('.reader__count-row .reader__share')).toBeVisible();
+
+  for (const width of [320, 360, 361, 390, 560]) {
+    await page.setViewportSize({ width, height: 844 });
+    const send = (await page.locator('.reader__count-row .reader__share').boundingBox())!;
+    const priority = page.locator('.reader__count-row .reader__feed-priority');
+    const picker = (await priority.boundingBox())!;
+    const keep = (await page.getByRole('button', { name: 'Keep', exact: true }).boundingBox())!;
+    const remove = (await page.getByRole('button', { name: 'Delete', exact: true }).boundingBox())!;
+
+    expect(picker.x - send.x - send.width).toBe(8);
+    expect(send.width).toBe(picker.width);
+    for (const [secondary, primary] of [[send, keep], [picker, remove]]) {
+      expect(secondary.x).toBe(primary.x);
+      expect(secondary.width).toBe(primary.width);
+      expect(secondary.height).toBeLessThan(primary.height);
+    }
+    expect(await priority.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
+});
