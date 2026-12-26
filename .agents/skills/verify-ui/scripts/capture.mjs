@@ -35,7 +35,9 @@ const report = {
 };
 const browser = await chromium.launch();
 try {
-  for (const [name, width, height] of [['desktop-2k', 2560, 1440], ['laptop', 1366, 768], ['mobile', 390, 844]]) {
+  const viewports = [['desktop-2k', 2560, 1440], ['laptop', 1366, 768], ['mobile', 390, 844]];
+  // Each viewport owns a context and separate output files. Finish all captures before closing Chromium.
+  const captures = await Promise.allSettled(viewports.map(async ([name, width, height]) => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: 'light', locale: 'en-US' });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -106,10 +108,15 @@ try {
       const failurePath = path.join(output, `${name}-failure.png`);
       await page.screenshot({ path: failurePath }).then(() => evidence.screenshots.push(failurePath)).catch(() => {});
     } finally {
-      report.viewports.push(evidence);
       await context.close();
     }
+    return evidence;
+  }));
+  for (const capture of captures) {
+    if (capture.status === 'fulfilled') report.viewports.push(capture.value);
   }
+  const failure = captures.find((capture) => capture.status === 'rejected');
+  if (failure) throw failure.reason;
 } finally {
   await browser.close();
   if (report.viewports.length !== 3 || report.viewports.some((evidence) => evidence.errors.length)) report.status = 'failed';
