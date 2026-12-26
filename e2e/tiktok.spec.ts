@@ -25,6 +25,7 @@ test('TikTok player preference selects preview, controls speed, and reports medi
   await page.goto('/reader');
   await expect(page.locator('iframe[src*="tiktok.com/player"]')).toHaveCount(1);
   expect(playbackRequests).toBe(0);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: 'Preview', exact: true }).click();
   await page.getByRole('link', { name: 'Reader' }).click();

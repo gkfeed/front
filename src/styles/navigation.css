@@ -1,35 +1,19 @@
 .nav {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 8px 18px;
-  padding: 12px 15px;
+  gap: 12px;
+  padding: 8px 15px;
   background: var(--color-page);
   box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--color-border) 86%, transparent);
 }
 
-.nav__tools {
-  display: flex;
-  align-items: center;
-  justify-self: end;
-  gap: 8px;
-}
-
-.nav__brand,
-.nav__link {
+.nav__brand {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
+  min-width: 44px;
   min-height: 44px;
-  color: var(--color-ink-inverse);
-}
-
-.nav__brand {
-  gap: 9px;
-  font-size: 1.34rem;
-  font-weight: 800;
-  letter-spacing: 0.035em;
-  line-height: 1;
-  white-space: nowrap;
 }
 
 .nav__brand-mark {
@@ -49,31 +33,130 @@
 
 .nav__links {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  justify-self: start;
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--color-page) 93%, var(--color-ink-inverse));
 }
 
 .nav__link {
-  min-width: 44px;
-  padding: 0 2px;
-  border-bottom: 1px solid transparent;
-  font-size: 1.19rem;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 9px;
+  color: color-mix(in oklch, var(--color-ink-inverse) 80%, var(--color-page));
+  font-size: 1.06rem;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease);
 }
 
-.nav__link:hover {
-  border-bottom-color: color-mix(in oklch, var(--color-ink-inverse) 64%, var(--color-surface));
+.nav__link:hover,
+.nav__link.active {
+  color: var(--color-ink-inverse);
 }
 
-.nav__link--active {
-  border-bottom-color: var(--color-ink-inverse);
-  font-weight: 800;
+.nav__link.active {
+  background: color-mix(in oklch, var(--color-page) 78%, var(--color-ink-inverse));
 }
 
-.nav__link:focus-visible {
+.nav__tools {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 4px;
+}
+
+.nav-menu {
+  position: relative;
+}
+
+.nav-menu__trigger,
+.nav .reader-fullscreen {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--color-ink-inverse);
+  transition: background-color var(--ease);
+}
+
+.nav-menu__trigger:hover,
+.nav-menu__trigger--active,
+.nav-menu__trigger[aria-expanded="true"],
+.nav .reader-fullscreen:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--color-page) 86%, var(--color-ink-inverse));
+}
+
+.nav-menu__icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.nav-menu__list {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto auto;
+  z-index: 120;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(280px, calc(100vw - 24px));
+  margin: 0;
+  padding: 6px;
+  border: 1px solid color-mix(in oklch, var(--color-page) 70%, var(--color-ink-inverse));
+  border-radius: 13px;
+  background: color-mix(in oklch, var(--color-page) 92%, var(--color-ink-inverse));
+  box-shadow: var(--shadow-card-hover);
+  list-style: none;
+}
+
+.nav-menu__group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in oklch, var(--color-page) 76%, var(--color-ink-inverse));
+}
+
+.nav-menu__link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 8px;
+  color: var(--color-ink-inverse);
+}
+
+.nav-menu__link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-menu__link:hover,
+.nav-menu__link.active {
+  background: color-mix(in oklch, var(--color-page) 80%, var(--color-ink-inverse));
+}
+
+.nav-menu__link.active {
+  font-weight: 700;
+}
+
+.nav__brand:focus-visible,
+.nav__link:focus-visible,
+.nav-menu__trigger:focus-visible,
+.nav-menu__link:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline-offset: 1px;
 }
 
 html[data-reader-fullscreen="true"] .nav {
@@ -82,47 +165,34 @@ html[data-reader-fullscreen="true"] .nav {
 
 @media (max-width: 760px) {
   .nav {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-    padding: 8px 12px 7px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+    padding: 6px 12px;
   }
 
-  .nav__tools {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .nav__links {
-    grid-column: 1 / -1;
-    width: 100%;
-    gap: clamp(12px, 4.5vw, 20px);
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
-  }
-
-  .nav__links::-webkit-scrollbar {
+  /* The List section already links home. */
+  .nav__brand {
     display: none;
   }
 
-  .nav__brand,
   .nav__link {
-    min-height: 40px;
-  }
-
-  .nav__brand {
-    gap: 7px;
-    font-size: 1.16rem;
-  }
-
-  .nav__brand-mark {
-    width: 28px;
-    height: 28px;
-  }
-
-  .nav__link {
-    min-width: auto;
-    flex: 0 0 auto;
+    padding: 0 clamp(6px, 2.4vw, 16px);
     font-size: 1rem;
+  }
+
+  .nav__tools {
+    gap: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .nav__link {
+    padding: 0 6px;
+    font-size: 0.9rem;
+  }
+
+  .nav-menu__trigger,
+  .nav .reader-fullscreen {
+    width: 38px;
   }
 }
