@@ -8,6 +8,7 @@
     "dev:front": "vite --host 0.0.0.0 --port 4200",
     "dev:bff": "tsx watch --env-file-if-exists=.env server/index.ts",
     "build": "npm run typecheck && npm run build:bff && vite build && npm run budget",
+    "verify": "node scripts/verify.mjs",
     "build:bff": "rm -rf dist-server && tsc -p tsconfig.server.json",
     "start": "node --env-file-if-exists=.env dist-server/server/index.js",
     "check": "npm test && npm run lint && npm run build && npm run test:e2e",

@@ -48,6 +48,12 @@ at build time (`.env` works for Vite and Docker Compose). Register
 `http://127.0.0.1:4200/spotify-callback.html` for local development. Without
 a client ID, the player only links to the current track.
 
+## Isolated Reader verification
+
+After `npm ci` and `npm run test:e2e:install`, run `npm run verify -- --fixture vk-gallery` to capture review and fullscreen at three viewport sizes. Use `--view scroll` for scroll mode. The default fixture is `text`. Supply the filename without `.json` from `dev/reader-fixtures/`, including the `.local` suffix for custom fixtures.
+
+Each run starts its own loopback server with the live API proxies disabled. It leaves screenshots and a diagnostic report in a unique directory under `.verification/` and shuts down the server. A zero exit means smoke checks passed. Inspect the images before reporting visual correctness.
+
 ## Build
 
 Run `npm run build` to create a production build in `dist/`.

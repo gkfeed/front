@@ -9,6 +9,10 @@ Use this skill at the agent's discretion after edits. Establish whether the chan
 
 Read [references/reader-fixtures.md](references/reader-fixtures.md) when preparing a reader item, provider preview or custom response. Read [references/scenarios.md](references/scenarios.md) for entrypoints, controls and nearby regression checks.
 
+## Isolated capture
+
+For repeatable fixture screenshots, run `npm run verify -- --fixture vk-gallery` after installing dependencies and Chromium. Add `--view scroll` for scroll mode. This starts an isolated loopback server, runs the capture helper and closes the server. Inspect the reported PNGs and diagnostics. Use the interactive launch below for additional actions.
+
 ## Launch
 
 Run from the repository root. Install dependencies with `npm ci` when `node_modules` is absent. Start a frontend on a free port and keep its process/session ID:
