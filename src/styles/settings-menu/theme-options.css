@@ -1,7 +1,4 @@
 .theme-swatch {
-  --swatch-bg: #d6d3d1;
-  --swatch-surface: #78716c;
-  --swatch-accent: #16a34a;
   position: relative;
   display: inline-flex;
   width: 28px;
@@ -34,24 +31,6 @@
   background: var(--swatch-accent);
   box-shadow: 0 0 0 2px rgb(127 127 127 / 0.28);
   transform: translate(-50%, -50%);
-}
-
-.theme-swatch[data-theme-swatch="dark"] {
-  --swatch-bg: #211c1b;
-  --swatch-surface: #d7c8b6;
-  --swatch-accent: #398c54;
-}
-
-.theme-swatch[data-theme-swatch="system"] {
-  --swatch-bg: #d6d3d1;
-  --swatch-surface: #211c1b;
-  --swatch-accent: #7c8cff;
-}
-
-.theme-swatch[data-theme-swatch="system-catppuccin"] {
-  --swatch-bg: #ccd0da;
-  --swatch-surface: #1e1e2e;
-  --swatch-accent: #cba6f7;
 }
 
 .theme-swatch[data-theme-swatch="latte"] {

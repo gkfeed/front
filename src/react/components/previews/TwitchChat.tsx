@@ -40,5 +40,5 @@ function readDocumentColorScheme(): 'light' | 'dark' {
     return root.style.colorScheme;
   }
   const theme = root.dataset.theme;
-  return theme === 'dark' || theme === 'mocha' ? 'dark' : 'light';
+  return theme === 'mocha' ? 'dark' : 'light';
 }

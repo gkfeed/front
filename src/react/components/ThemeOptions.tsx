@@ -1,33 +1,18 @@
 import { useTranslation } from 'react-i18next';
 
-import {
-  themePreferences,
-  type ThemePreference,
-} from '../theme';
+import { themes, type Theme } from '../theme';
 
-const themeLabelKeys: Record<ThemePreference, string> = {
-  system: 'settings.themeSystem',
-  'system-catppuccin': 'settings.themeSystemCatppuccin',
-  light: 'settings.themeLight',
-  dark: 'settings.themeDark',
+const themeLabelKeys: Record<Theme, string> = {
   latte: 'settings.themeLatte',
   mocha: 'settings.themeMocha',
 };
 
-const themeDescriptionKeys: Record<ThemePreference, string> = {
-  system: 'settings.descriptionSystem',
-  'system-catppuccin': 'settings.descriptionSystemCatppuccin',
-  light: 'settings.descriptionLight',
-  dark: 'settings.descriptionDark',
+const themeDescriptionKeys: Record<Theme, string> = {
   latte: 'settings.descriptionLatte',
   mocha: 'settings.descriptionMocha',
 };
 
-const themeAriaLabelKeys: Record<ThemePreference, string> = {
-  system: 'settings.themeSystemAria',
-  'system-catppuccin': 'settings.themeSystemCatppuccinAria',
-  light: 'settings.themeLightAria',
-  dark: 'settings.themeDarkAria',
+const themeAriaLabelKeys: Record<Theme, string> = {
   latte: 'settings.themeLatteAria',
   mocha: 'settings.themeMochaAria',
 };
@@ -36,8 +21,8 @@ export function ThemeOptions({
   theme,
   onThemeChange,
 }: {
-  theme: ThemePreference;
-  onThemeChange: (theme: ThemePreference) => void;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
 }) {
   const { t } = useTranslation();
 
@@ -45,7 +30,7 @@ export function ThemeOptions({
     <div className="settings-menu__section">
       <span className="settings-menu__section-title">{t('settings.appearance')}</span>
       <div className="settings-menu__options" role="radiogroup" aria-label={t('settings.appearance')}>
-        {themePreferences.map((option) => {
+        {themes.map((option) => {
           const selected = option.value === theme;
           return (
             <button
@@ -73,6 +58,6 @@ export function ThemeOptions({
   );
 }
 
-function ThemeSwatch({ theme }: { theme: ThemePreference }) {
+function ThemeSwatch({ theme }: { theme: Theme }) {
   return <span className="theme-swatch" data-theme-swatch={theme} aria-hidden="true"><span /></span>;
 }
