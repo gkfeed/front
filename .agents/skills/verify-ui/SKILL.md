@@ -60,6 +60,8 @@ npm run test:e2e:install
 node .agents/skills/verify-ui/scripts/capture.mjs --fixture vk-gallery --base-url http://127.0.0.1:4400
 ```
 
+The helper compares the served fixture with the local JSON, checks the serving checkout and validates the loaded and rendered item IDs. Restart an older Vite process from this worktree if its checkout header is missing.
+
 It captures normal and fullscreen reader states at the three sizes, checks loaded media and records diagnostics in a timestamped `.verification/` directory. Open the generated PNGs and inspect them. The helper performs smoke checks; perform the changed interaction and nearby actions separately. Use `--view scroll` for scroll mode, which has no reader fullscreen control.
 
 Report the fixture and item IDs, route, measured viewports, actions and observed results. Link the useful screenshots. Say what was not checked. Use `verified`, `failed` or `inconclusive` for each scenario and state why. Record the revision and working-tree changes with evidence so screenshots can be traced to the code checked. Do not add golden screenshot comparisons unless requested.

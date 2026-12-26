@@ -49,6 +49,7 @@ export const FeedItemCard = memo(function FeedItemCard({
   return (
     <article
       ref={cardRef}
+      data-reader-item-id={import.meta.env.DEV ? item.id : undefined}
       className={[
         'reader-card',
         isPreviewPending && !isLiveballMatch ? 'reader-card--preview-pending' : '',
