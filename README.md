@@ -104,7 +104,26 @@ with the site's generated Open Graph image as a fallback. Like gkbot, the BFF
 uses `aria2c` with the crawler request headers for HLTV pages. URL2PNG image
 URLs are upgraded to HTTPS before being rendered.
 
+## Automated tests
+
 Run `npm test` to execute the automated tests.
+
+Use `npm run test:changed` for a focused local run. The default compares the working tree with the merge base of HEAD and `origin/dev`, including branch commits, staged, unstaged and untracked files. Fetch the base first if needed.
+
+```sh
+npm run test:changed -- --list
+npm run test:changed -- --base HEAD
+npm run test:changed -- dev/apiProxy.test.ts e2e/responsive.spec.ts
+```
+
+Explicit file paths replace Git discovery. Use `--list` for discovery only. An empty selection or a failed runner produces a nonzero exit.
+
+- Vitest follows the module graph for TypeScript changes. Removed modules trigger the full unit suite.
+- A changed script selects its sibling `.test.mjs` when available.
+- Playwright applies its project rules to changed specs. Shared E2E helpers and Playwright config changes select all browser tests. UI, fixture, proxy and server paths also select representative specs. Changed-test runs require ports 4300 and 4301 to be free so another checkout cannot supply the servers.
+- Package, lockfile, TypeScript config and Vite config changes select both full Vitest and Playwright suites.
+
+The browser mappings are heuristic. Use the full check for cross-cutting changes and final verification.
 
 Run `npm run typecheck` to check the frontend and server without emitting JavaScript. TypeScript stores build information in `node_modules/.cache`. Use `npm run typecheck -- --force` for a full recheck after changing dependencies in place or restoring files with older timestamps.
 
