@@ -138,7 +138,7 @@ describe('FeedItemCard Twitch player', () => {
   });
 
   it('updates the Twitch chat theme when the app theme changes', async () => {
-    applyTheme('dark');
+    applyTheme('mocha');
     render(<TwitchPreview channel="some_channel" preview={null} onPreviewError={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Play some_channel on Twitch' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show Twitch chat' }));
@@ -146,7 +146,7 @@ describe('FeedItemCard Twitch player', () => {
     expect(screen.getByTitle('some_channel Twitch chat').getAttribute('src'))
       .toBe('https://www.twitch.tv/embed/some_channel/chat?parent=localhost&darkpopout=true');
 
-    act(() => applyTheme('light'));
+    act(() => applyTheme('latte'));
 
     await waitFor(() => expect(screen.getByTitle('some_channel Twitch chat').getAttribute('src'))
       .toBe('https://www.twitch.tv/embed/some_channel/chat?parent=localhost'));

@@ -29,6 +29,25 @@ test('keeps standalone Settings readable in the dark theme on a narrow screen', 
   await expect(page.getByRole('radio', { name: 'Preview', exact: true })).toBeDisabled();
 });
 
+test('maps legacy light mode to Latte and remembers Mocha', async ({ page }) => {
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
+  await mockSession(page);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('gkfeed.theme')) localStorage.setItem('gkfeed.theme', 'light');
+  });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/settings');
+  const appearance = page.getByRole('radiogroup', { name: 'Appearance' });
+  await expect(appearance.getByRole('radio')).toHaveCount(2);
+  await expect(appearance.getByRole('radio', { name: 'Catppuccin Latte theme' })).toBeChecked();
+  const mocha = appearance.getByRole('radio', { name: 'Catppuccin Mocha theme' });
+  await mocha.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'mocha');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await expect(mocha).toBeChecked();
+});
+
 test('syncs plugin and Reader preferences across tabs without retaining TikTok capabilities', async ({ page, context }) => {
   await context.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   const link = 'https://www.tiktok.com/@creator/video/123';
