@@ -18,19 +18,23 @@ export type ImagePresentationFacts = {
   usesImageSurface: boolean;
 };
 
+const radius = 'var(--reader-image-radius, 22px)';
+const opposite = `calc(100% - ${radius})`;
+const center = `calc(100% - 2 * ${radius})`;
+const edge = `#000 calc(${radius} - 0.5px), transparent ${radius}`;
 const roundedImageMask = [
-  'linear-gradient(#000 0 0) center / 100% calc(100% - 44px) no-repeat',
-  'linear-gradient(#000 0 0) center / calc(100% - 44px) 100% no-repeat',
-  'radial-gradient(circle at 22px 22px, #000 21.5px, transparent 22px) top left / 50% 50% no-repeat',
-  'radial-gradient(circle at calc(100% - 22px) 22px, #000 21.5px, transparent 22px) top right / 50% 50% no-repeat',
-  'radial-gradient(circle at 22px calc(100% - 22px), #000 21.5px, transparent 22px) bottom left / 50% 50% no-repeat',
-  'radial-gradient(circle at calc(100% - 22px) calc(100% - 22px), #000 21.5px, transparent 22px) bottom right / 50% 50% no-repeat',
+  `linear-gradient(#000 0 0) center / 100% ${center} no-repeat`,
+  `linear-gradient(#000 0 0) center / ${center} 100% no-repeat`,
+  `radial-gradient(circle at ${radius} ${radius}, ${edge}) top left / 50% 50% no-repeat`,
+  `radial-gradient(circle at ${opposite} ${radius}, ${edge}) top right / 50% 50% no-repeat`,
+  `radial-gradient(circle at ${radius} ${opposite}, ${edge}) bottom left / 50% 50% no-repeat`,
+  `radial-gradient(circle at ${opposite} ${opposite}, ${edge}) bottom right / 50% 50% no-repeat`,
 ].join(', ');
 
 export const imageClippingStyle: CSSProperties = {
   overflow: 'hidden',
-  borderRadius: 22,
-  clipPath: 'inset(0 round 22px)',
+  borderRadius: radius,
+  clipPath: `inset(0 round ${radius})`,
   WebkitMask: roundedImageMask,
   mask: roundedImageMask,
   contain: 'paint',

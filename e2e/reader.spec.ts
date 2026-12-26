@@ -892,11 +892,11 @@ test.describe('TikTok player on iPad-sized readers', () => {
     const image = imageSurface.locator('img');
     await expect(preview).toBeVisible();
     await expect(preview).toHaveCSS('overflow', 'hidden');
-    await expect(preview).toHaveCSS('border-radius', '22px');
-    await expect(preview).toHaveCSS('clip-path', 'inset(0px round 22px)');
+    await expect(preview).toHaveCSS('border-radius', '12px');
+    await expect(preview).toHaveCSS('clip-path', 'inset(0px round 12px)');
     await expect(imageSurface).toBeVisible();
     await expect(imageSurface).toHaveCSS('overflow', 'hidden');
-    await expect(imageSurface).toHaveCSS('border-radius', '22px');
+    await expect(imageSurface).toHaveCSS('border-radius', '12px');
     const surfaceBox = await measureBox(imageSurface);
     const imageBox = await measureBox(image);
     expect(Math.abs(surfaceBox.width - imageBox.width)).toBeLessThan(2);
@@ -942,13 +942,13 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(fullscreenBox.width).toBeGreaterThan(regularBox.width);
     expect(fullscreenBox.width).toBeGreaterThan(900);
     expect(fullscreenBox.height).toBeGreaterThan(400);
-    await expect(preview).toHaveCSS('border-radius', '22px');
+    await expect(preview).toHaveCSS('border-radius', '12px');
     await expect(image).toHaveCSS('object-fit', 'contain');
     const fullscreenPreviewBox = await measureBox(preview);
     const fullscreenCopyBox = await measureBox(page.locator('.reader-card--vk .reader-card__copy'));
     expect(fullscreenPreviewBox.height).toBeGreaterThanOrEqual(fullscreenBox.height);
-    await expect(image).toHaveCSS('border-radius', '22px');
-    await expect(image).toHaveCSS('clip-path', 'inset(0px round 22px)');
+    await expect(image).toHaveCSS('border-radius', '12px');
+    await expect(image).toHaveCSS('clip-path', 'inset(0px round 12px)');
     expect(fullscreenCopyBox.y).toBeGreaterThanOrEqual(
       fullscreenPreviewBox.y + fullscreenPreviewBox.height,
     );

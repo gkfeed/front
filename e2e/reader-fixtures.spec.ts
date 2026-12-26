@@ -64,6 +64,7 @@ test('keeps a Telegram caption aligned with its photo in review and fullscreen',
     await page.goto(`/__verify/${name}/reader?view=review`);
     const photo = page.getByRole('img', { name: 'Telegram photo (1/1)' });
     await expect(photo).toBeVisible();
+    await expect(photo).toHaveCSS('border-radius', '22px');
     await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     const caption = page.getByText('A short caption.', { exact: true });
 
@@ -96,6 +97,9 @@ test('serves deterministic gallery and video assets', async ({ page }) => {
   await page.goto('/__verify/vk-gallery/reader');
   const gallery = page.locator('.reader-card__vk-carousel');
   const image = gallery.locator('img');
+  await expect(gallery).toHaveCSS('border-radius', '12px');
+  await expect(image).toHaveCSS('clip-path', 'inset(0px round 12px)');
+  await expect(page.locator('.reader-card--vk .reader-card__copy')).toHaveCSS('border-radius', '12px');
   await expect(image).toHaveAttribute('src', /square-1\.svg$/);
   await gallery.getByRole('button', { name: 'Next slide' }).click();
   await expect(image).toHaveAttribute('src', /square-2\.svg$/);
