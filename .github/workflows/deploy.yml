@@ -2,7 +2,7 @@ name: Deploy
 on:
   push:
     branches:
-      - master
+      - prod
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,6 +39,7 @@ jobs:
           docker logs "$container_id"
           exit 1
   deploy:
+    if: github.ref == 'refs/heads/prod'
     needs: verify
     runs-on: ubuntu-latest
     steps:
@@ -46,8 +47,14 @@ jobs:
         uses: fifsky/ssh-action@5a841de87115730aff750ac127773e3b2b3f56dd
         with:
           command: |
+            set -e
             cd github/gkfeed/front
-            make update
+            git fetch origin refs/heads/prod:refs/remotes/origin/prod
+            test "$(git rev-parse origin/prod)" = "${{ github.sha }}"
+            git switch prod || git switch --track -c prod origin/prod
+            git merge --ff-only origin/prod
+            test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+            docker compose up -d --build
           host: ${{ secrets.HOST }}
           user: ${{ secrets.USER_NAME }}
           key: ${{ secrets.PRIVATE_KEY }}
