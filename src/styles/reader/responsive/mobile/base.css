@@ -37,22 +37,20 @@
 
 }
 
-/* Two rows: score and priority, then Send and the remaining count. */
-@media (max-width: 520px) {
-  .reader__count-row:has(.reader__share) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+@media (max-width: 560px) {
+  .reader__remaining {
+    flex-basis: 100%;
+    gap: 8px;
   }
 
   .reader__count-row .reader__share {
-    grid-column: 1;
-    order: 1;
-    justify-self: start;
+    margin-right: auto;
   }
+}
 
-  .reader__count-row:has(.reader__share) .reader__remaining {
-    grid-column: 2;
-    order: 2;
-    justify-self: end;
+@media (max-width: 360px) {
+  .reader__count-row .reader__feed-priority-label,
+  .reader__remaining .reader__reset svg {
+    display: none;
   }
 }

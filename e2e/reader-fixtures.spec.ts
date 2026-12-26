@@ -173,8 +173,8 @@ test('scrolls the entire Telegram card while keeping fullscreen actions fixed', 
     const originalActions = await actions.boundingBox();
     const originalStatus = await status.boundingBox();
     const originalPhoto = await photo.boundingBox();
-    expect(originalActions).toEqual({ x: 339, y: 636, width: 688, height: 52 });
-    expect(originalStatus).toEqual({ x: 339, y: 702, width: 688, height: 38 });
+    expect(originalActions).toEqual({ x: 339, y: 688, width: 688, height: 52 });
+    expect(originalStatus).toEqual({ x: 339, y: 636, width: 688, height: 38 });
     const keepBox = await keep.boundingBox();
     const deleteBox = await remove.boundingBox();
     expect(keepBox?.width).toBe(deleteBox?.width);
