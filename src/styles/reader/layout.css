@@ -63,16 +63,19 @@
 
 .reader__remaining {
   display: flex;
+  flex: 1 1 240px;
+  min-width: 0;
   align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 11px;
-  border: 1px solid color-mix(in oklch, var(--color-border) 75%, transparent);
-  border-radius: 999px;
+  gap: 12px;
 }
 
 .reader__remaining .reader__reset {
-  margin: -1px -1px -1px -11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 4px;
+  border-color: transparent;
+  border-radius: 6px;
 }
 
 .reader__count {
@@ -150,9 +153,9 @@
 .reader__feed-score {
   display: flex;
   align-items: center;
-  width: 100px;
+  flex: 1;
+  min-width: 32px;
   min-height: 34px;
-  margin-right: auto;
 }
 
 .reader__feed-score:focus-visible {

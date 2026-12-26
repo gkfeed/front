@@ -106,22 +106,25 @@ export function ReaderReview({
         />
       ) : null}
       <div className="reader__footer">
-        <ReaderReviewActions {...reviewActions} />
         <div className="reader__count-row">
-          <Link className="reader__feed-score" to="/scores" aria-label={t('feedScores.openScore', { title: feedTitle })}>
-            <FeedScoreBar score={feedScore} title={feedTitle} />
-          </Link>
-          <ShareItemButton item={item} />
-          <FeedPriorityControls feedId={item.feedId} />
           <div className="reader__remaining">
+            <span className="reader__count">{t('reader.remaining', { count: remainingCount })}</span>
+            <Link className="reader__feed-score" to="/scores" aria-label={t('feedScores.openScore', { title: feedTitle })}>
+              <FeedScoreBar score={feedScore} title={feedTitle} />
+            </Link>
             {hasKeptItems ? (
               <button type="button" className="reader__reset" aria-label={t('reader.resetKeptItems')} onClick={onReset}>
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" />
+                </svg>
                 {t('reader.reset')}
               </button>
             ) : null}
-            <span className="reader__count">{t('reader.remaining', { count: remainingCount })}</span>
           </div>
+          <ShareItemButton item={item} />
+          <FeedPriorityControls feedId={item.feedId} />
         </div>
+        <ReaderReviewActions {...reviewActions} />
       </div>
     </div>
   );
