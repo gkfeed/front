@@ -15,14 +15,14 @@ export default defineConfig({
     {
       command: 'vite --host 127.0.0.1 --port 4300',
       url: 'http://127.0.0.1:4300',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !process.env.CI && !process.env.FRONT_CHANGED_TESTS,
       timeout: 120_000,
       env: { BFF_TARGET: 'http://127.0.0.1:4301' },
     },
     {
       command: 'npm run dev:bff',
       url: 'http://127.0.0.1:4301/bff/open-graph',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !process.env.CI && !process.env.FRONT_CHANGED_TESTS,
       timeout: 120_000,
       env: { PORT: '4301' },
     },
