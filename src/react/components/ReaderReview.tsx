@@ -20,6 +20,7 @@ import { usePluginPreferences } from '../state/pluginPreferencesContext';
 export function ReaderReview({
   item,
   sourceTitle,
+  sourceType,
   feedScore,
   remainingCount,
   hasKeptItems,
@@ -30,6 +31,7 @@ export function ReaderReview({
 }: {
   item: FeedItem;
   sourceTitle?: string;
+  sourceType?: string;
   feedScore?: FeedRecommendationScore;
   remainingCount: number;
   hasKeptItems: boolean;
@@ -95,7 +97,7 @@ export function ReaderReview({
       } : undefined}
     >
       {item.delivery ? <ItemDelivery delivery={item.delivery} /> : null}
-      <FeedItemCard eagerPreview key={item.id} item={item} sourceTitle={sourceTitle} />
+      <FeedItemCard eagerPreview key={item.id} item={item} sourceTitle={sourceTitle} sourceType={sourceType} />
       {isShortVideo ? (
         <ReaderMobileRail
           {...reviewActions}

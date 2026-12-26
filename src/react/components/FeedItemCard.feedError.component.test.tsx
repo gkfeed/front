@@ -6,6 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { catalogCandidates } from '../features/live/liveCatalog';
 import { getArticlePreview, getLiquipediaPreview, getPreview, item, renderFeedItem } from './FeedItemCard.component.testUtils';
 import { liveProviderRegistry } from './live/liveProviderRegistry';
+import { FeedItemCard } from './FeedItemCard';
 import { ShareItemButton } from './ShareItemButton';
 
 const FEED_URLS = [
@@ -56,4 +57,19 @@ it('does not offer to send a feed error or check it for live streams', () => {
 
   expect(catalogCandidates([{ ...item, link }], liveProviderRegistry)).toHaveLength(1);
   expect(catalogCandidates([error], liveProviderRegistry)).toEqual([]);
+});
+
+it.each([
+  ['inst', 'instagram.com · Instagram'],
+  ['stories', 'instagram.com · Instagram stories'],
+  ['new:type', 'instagram.com · new:type'],
+])('names the failing %s feed', (type, label) => {
+  const link = 'https://www.instagram.com/name#feed-error';
+  render(<FeedItemCard item={{ ...item, link }} sourceType={type} />);
+  expect(screen.getByText(label)).toBeTruthy();
+});
+
+it('does not name the feed type on ordinary items', () => {
+  render(<FeedItemCard item={item} sourceType="web" />);
+  expect(screen.queryByText(/· Web/)).toBeNull();
 });

@@ -1,4 +1,6 @@
 import { isRezkaProviderData, REZKA_DETAIL_LABELS } from '../../../../../shared/providerData/rezka';
+import { getFeedTypeLabel } from '../../../../../shared/feedTypes';
+import { isFeedErrorLink } from '../../../domain/feedItemUrls';
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,6 +19,7 @@ export type FeedItemCardProviderRendererProps = {
   facts: FeedItemCardModel;
   localizedPreview: LocalizedFeedItemPreview | null;
   displayHostname: string;
+  sourceType?: string;
   onOpenArticle?: () => void;
   previewPlaceholder?: ReactNode;
 };
@@ -80,10 +83,12 @@ export function FeedItemMediaPreview({
   );
 }
 
-export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItemCardProviderRendererProps) {
+export function StandardCopy({ facts, displayHostname, sourceType, onOpenArticle }: FeedItemCardProviderRendererProps) {
   const { t } = useTranslation();
   const { item, description } = facts;
   const title = getCardTitle(facts, displayHostname);
+  // One profile can have several feeds, so an error has to name the failing one.
+  const errorFeedType = sourceType && isFeedErrorLink(item.link) ? getFeedTypeLabel(sourceType) : null;
   if (facts.isEpicGiveaway) {
     return <EpicGiveawayCopy url={item.link} title={title} description={description} />;
   }
@@ -123,7 +128,7 @@ export function StandardCopy({ facts, displayHostname, onOpenArticle }: FeedItem
   return (
     <div className="reader-card__copy">
       <div className="reader-card__meta">
-        <span>{displayHostname}</span>
+        <span>{errorFeedType ? `${displayHostname} · ${errorFeedType}` : displayHostname}</span>
         <span>{t('feed.item')} #{item.feedId}</span>
       </div>
       <h2 className="reader-card__title">{titleContent}</h2>

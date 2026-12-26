@@ -14,10 +14,12 @@ import { PluginRenderBoundary } from './PluginRenderBoundary';
 export function FeedItemCardContent({
   facts,
   sourceTitle,
+  sourceType,
   onOpenArticle,
 }: {
   facts: FeedItemCardModel;
   sourceTitle?: string;
+  sourceType?: string;
   onOpenArticle?: () => void;
 }) {
   const { t } = useTranslation();
@@ -37,7 +39,7 @@ export function FeedItemCardContent({
     description: null,
     canReadArticle: false,
   };
-  const sharedProps = { facts: genericFacts, localizedPreview: null, displayHostname };
+  const sharedProps = { facts: genericFacts, localizedPreview: null, displayHostname, sourceType };
 
   return (
     <PluginRenderBoundary
@@ -53,6 +55,7 @@ export function FeedItemCardContent({
         facts={facts}
         localizedPreview={localizedPreview}
         displayHostname={displayHostname}
+        sourceType={sourceType}
         previewPlaceholder={(
           <div
             className="reader-card__preview-placeholder"

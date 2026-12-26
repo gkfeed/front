@@ -67,6 +67,12 @@ export const FEED_TYPE_OPTIONS = [
 
 export type FeedType = (typeof FEED_TYPE_OPTIONS)[number]['value'];
 
+const FEED_TYPE_LABELS = new Map<string, string>(FEED_TYPE_OPTIONS.map(({ value, label }) => [value, label]));
+
+export function getFeedTypeLabel(type: string): string {
+  return FEED_TYPE_LABELS.get(type) ?? type;
+}
+
 const FEED_TYPES = new Set<string>(FEED_TYPE_OPTIONS.map(({ value }) => value));
 
 export function isFeedType(value: unknown): value is FeedType {
