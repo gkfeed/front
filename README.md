@@ -2,6 +2,13 @@
 
 React + Vite frontend for managing GKFEED feed sources.
 
+## Checkout diagnostics
+
+Run `npm run doctor` from the repository root, even before installing dependencies. For JSON, use `npm run --silent doctor -- --json`.
+The command lists config paths, local test commands, the current Git branch and the available comparison base for PRs targeting `dev`.
+It checks direct npm dependencies and tool binaries, launches and closes headless Chromium and probes the default IPv4 loopback ports plus exported `FRONT_PORT`, `BFF_PORT` and `PORT` overrides.
+A listener is informational and may belong to another checkout. Missing prerequisites or invalid port settings produce a nonzero exit. No dependencies are installed and no existing servers are stopped.
+
 ## Development server
 
 Run `npm run dev` (or `make dev`) and open `http://localhost:4200/`. This starts both the Vite
