@@ -73,23 +73,14 @@ export function BrandMark() {
       aria-hidden="true"
       focusable="false"
     >
-      <g
+      <rect className="nav__brand-mark-tile" width="32" height="32" rx="8.5" />
+      <path
+        className="nav__brand-mark-letters"
+        d="M12.3 8H11.5A6 6 0 0 0 5.5 14V18A6 6 0 0 0 11.5 24H18.5V8M12 16H18.5A8 8 0 0 0 26.5 8M18.5 16A8 8 0 0 1 26.5 24"
         fill="none"
-        stroke="currentColor"
-        strokeWidth="3.4"
+        strokeWidth="3.2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        transform="translate(1 2) scale(.9)"
-      >
-        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-      </g>
-      <path
-        className="nav__brand-mark-accent"
-        d="M25 20.5v9M20.5 25h9"
-        fill="none"
-        strokeWidth="3.4"
-        strokeLinecap="round"
       />
     </svg>
   );

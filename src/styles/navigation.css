@@ -37,11 +37,14 @@
   width: 32px;
   height: 32px;
   flex: 0 0 auto;
-  color: var(--color-ink-inverse);
 }
 
-.nav__brand-mark-accent {
-  stroke: var(--color-accent);
+.nav__brand-mark-tile {
+  fill: var(--color-accent);
+}
+
+.nav__brand-mark-letters {
+  stroke: var(--color-on-accent);
 }
 
 .nav__links {

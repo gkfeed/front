@@ -16,7 +16,7 @@ export function Navbar() {
     <nav className="nav" aria-label={t('nav.primary')}>
       <NavLink className="nav__brand" to="/" aria-label={t('nav.home')}>
         <BrandMark />
-        <span>GKFEED</span>
+        <span>FEED</span>
       </NavLink>
       <span className="nav__links" aria-label={t('nav.sections')}>
         <NavLink className={({ isActive }) => `nav__link${isActive ? ' nav__link--active' : ''}`} to="/" end>{t('nav.list')}</NavLink>
