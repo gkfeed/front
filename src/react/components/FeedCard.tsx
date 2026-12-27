@@ -49,10 +49,6 @@ export const FeedCard = memo(function FeedCard({ feed, asLink = true }: { feed: 
   ) : (
     <article className="feed">
       <FeedContent feed={feed} asLink={false} />
-      <span className="feed__action">
-        <span className="feed__action-copy">{t('feed.details')}</span>
-        <span className="feed__action-hint">{t('feed.sourceRecord')}</span>
-      </span>
     </article>
   );
 });
