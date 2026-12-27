@@ -74,8 +74,6 @@ const en = {
     found_other: '{{count}} feeds found for search term {{query}}.',
     unableConnection: 'Unable to load feeds. Check your connection and try again.',
     open: 'Open feed {{title}}',
-    details: 'Feed details',
-    sourceRecord: 'source record',
     typeIcon: '{{type}} feed type',
     item: 'Feed item',
     priorityControls: 'Priority for feed #{{feedId}}',
