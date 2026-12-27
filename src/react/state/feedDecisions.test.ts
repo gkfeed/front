@@ -46,6 +46,14 @@ describe('recordFeedDecision', () => {
     const changed = { ...first, kept: false, decidedAt: 2000 };
     expect(recordFeedDecision(decisions, changed)).toEqual([changed]);
   });
+
+  it('upgrades a retried quick delete to viewed but never downgrades a viewed one', () => {
+    const quick = { ...deleted, activeMs: 100, viewedThresholdMs: 5000 };
+    const viewed = { ...quick, activeMs: 5000 };
+    expect(recordFeedDecision([quick], viewed)).toEqual([viewed]);
+    const decisions = [viewed];
+    expect(recordFeedDecision(decisions, quick)).toBe(decisions);
+  });
 });
 
 describe('parseFeedDecisions', () => {
@@ -85,6 +93,13 @@ describe('parseFeedDecisions', () => {
     expect(parseFeedDecisions([{ ...kept, activeMs: 0 }])).toEqual([{ ...kept, activeMs: 0 }]);
     for (const activeMs of [null, '10000', -1, 1.5, NaN, Infinity]) {
       expect(parseFeedDecisions([{ ...kept, activeMs }])).toEqual([kept]);
+    }
+  });
+
+  it('preserves a valid viewing threshold and drops malformed ones', () => {
+    expect(parseFeedDecisions([{ ...kept, viewedThresholdMs: 5000 }])).toEqual([{ ...kept, viewedThresholdMs: 5000 }]);
+    for (const viewedThresholdMs of [null, '5000', 0, -1, 1.5]) {
+      expect(parseFeedDecisions([{ ...kept, viewedThresholdMs }])).toEqual([kept]);
     }
   });
 

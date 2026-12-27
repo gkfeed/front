@@ -14,7 +14,6 @@ import { ItemDelivery } from './ItemDelivery';
 import { ShareItemButton } from './ShareItemButton';
 import { ReaderReviewActions } from './ReaderReviewActions';
 import { ReaderMobileRail } from './ReaderMobileRail';
-import { FeedPriorityControls } from './FeedPriorityControls';
 import { usePluginPreferences } from '../state/pluginPreferencesContext';
 
 export function ReaderReview({
@@ -117,12 +116,11 @@ export function ReaderReview({
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" />
                 </svg>
-                {t('reader.reset')}
+                <span aria-hidden="true">{t('reader.reset')}</span>
               </button>
             ) : null}
           </div>
           <ShareItemButton item={item} />
-          <FeedPriorityControls feedId={item.feedId} />
         </div>
         <ReaderReviewActions {...reviewActions} />
       </div>

@@ -84,7 +84,7 @@ describe('ReaderPage decisions', () => {
 
     const decisionsKey = getFeedDecisionsStorageKey('reader');
     await waitFor(() => expect(JSON.parse(storage.get(decisionsKey) ?? '[]')).toEqual([
-      { itemId: 11, feedId: 2, kept, activeMs, decidedAt: expect.any(Number) },
+      { itemId: 11, feedId: 2, kept, activeMs, viewedThresholdMs: 20_000, decidedAt: expect.any(Number) },
     ]));
     expect(vi.mocked(deleteFeedItemById)).toHaveBeenCalledTimes(deleteCalls);
     const recorded = vi.mocked(enqueueRecommendationEvent).mock.calls.at(-1)![0];

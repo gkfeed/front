@@ -91,10 +91,6 @@ const ru = {
     open: 'Открыть ленту {{title}}',
     typeIcon: 'Тип ленты: {{type}}',
     item: 'Элемент ленты',
-    priorityControls: 'Приоритет фида #{{feedId}}',
-    priorityLabel: 'Приоритет',
-    increasePriority: 'Повысить приоритет фида #{{feedId}}',
-    decreasePriority: 'Понизить приоритет фида #{{feedId}}',
   },
   creator: {
     mode: {
@@ -294,10 +290,8 @@ const ru = {
     itemOrder: 'Порядок элементов',
     newestFirst: 'Сначала новые',
     oldestFirst: 'Сначала старые',
-    manualFeedPrioritization: 'Ручная приоритизация',
-    manualFeedPrioritizationDescription: 'Учитывать приоритет, заданный кнопками − и +',
     automaticFeedPrioritization: 'Автоматическая приоритизация',
-    automaticFeedPrioritizationDescription: 'Чередовать фиды, показывая предпочитаемые первыми и учитывая недавние решения',
+    automaticFeedPrioritizationDescription: 'Чередовать фиды. Удаление после просмотра поднимает фид, «Оставить» опускает, быстрое удаление опускает сильнее',
     enabled: 'Включена',
     disabled: 'Выключена',
     inbox: 'Inbox и отправка',

@@ -5,7 +5,6 @@ import type { Feed, FeedItem } from '../types';
 import { FeedItemCard } from './FeedItemCard';
 import { ItemDelivery } from './ItemDelivery';
 import { ShareItemButton } from './ShareItemButton';
-import { FeedPriorityControls } from './FeedPriorityControls';
 
 const PAGE_SIZE = 20;
 
@@ -36,7 +35,6 @@ export function ReaderScroll({ items, sources = [] }: { items: FeedItem[]; sourc
               <FeedItemCard item={item} sourceTitle={source?.title} sourceType={source?.type} />
               <div className="reader__scroll-actions">
                 <ShareItemButton item={item} />
-                <FeedPriorityControls feedId={item.feedId} />
               </div>
             </div>
           );

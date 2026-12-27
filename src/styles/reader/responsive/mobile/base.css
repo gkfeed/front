@@ -38,72 +38,26 @@
 }
 
 @media (max-width: 560px) {
-  .reader__remaining {
-    flex-basis: 100%;
+  .reader__count-row {
+    flex-wrap: nowrap;
     gap: 8px;
   }
 
-  .reader__item:not(.reader__item--fullscreen, .reader__item--short-video)
-  .reader__count-row:has(> .reader__share + .reader__feed-priority) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 8px;
-    align-items: stretch;
-
-    .reader__remaining {
-      grid-column: 1 / -1;
-    }
-
-    .reader__share {
-      margin-right: 0;
-      justify-content: center;
-    }
-
-    .reader__feed-priority {
-      justify-self: stretch;
-    }
-
-    .reader__feed-priority-label {
-      flex: 1;
-      padding-inline: 5px;
-      text-align: center;
-      white-space: normal;
-    }
-
-    @media (max-width: 360px) {
-      .reader__feed-priority-buttons {
-        flex: 1;
-        border-left: 0;
-      }
-
-      .reader__feed-priority-buttons button {
-        flex: 1;
-      }
-    }
-  }
-
-  .reader__count-row .reader__share {
-    margin-right: auto;
+  .reader__remaining {
+    flex-basis: 0;
+    gap: 8px;
   }
 }
 
-@media (max-width: 375px) {
-  /* Leave room for Приоритет alongside both buttons in a half-width column. */
-  .reader__count-row .reader__feed-priority-label {
-    font-size: 0.74rem;
-  }
-}
-
-@media (max-width: 360px) {
-  .reader__count-row .reader__feed-priority-label,
-  .reader__remaining .reader__reset svg {
+/* Russian labels do not fit beside the count and score bar on phones. */
+@media (max-width: 480px) {
+  .reader__remaining .reader__reset span {
     display: none;
   }
 }
 
-@media (min-width: 361px) and (max-width: 375px) {
-  .reader__count-row .reader__share,
-  .reader__count-row .reader__feed-priority-label {
-    font-size: 0.75rem;
+@media (max-width: 375px) {
+  .reader__count-row .reader__share span {
+    display: none;
   }
 }

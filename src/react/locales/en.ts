@@ -83,10 +83,6 @@ const en = {
     open: 'Open feed {{title}}',
     typeIcon: '{{type}} feed type',
     item: 'Feed item',
-    priorityControls: 'Priority for feed #{{feedId}}',
-    priorityLabel: 'Priority',
-    increasePriority: 'Increase priority for feed #{{feedId}}',
-    decreasePriority: 'Decrease priority for feed #{{feedId}}',
   },
   creator: {
     mode: {
@@ -284,10 +280,8 @@ const en = {
     itemOrder: 'Item order',
     newestFirst: 'Newest first',
     oldestFirst: 'Oldest first',
-    manualFeedPrioritization: 'Manual prioritization',
-    manualFeedPrioritizationDescription: 'Use the feed priority set with the − and + buttons',
     automaticFeedPrioritization: 'Automatic prioritization',
-    automaticFeedPrioritizationDescription: 'Alternate feeds, showing preferred sources first based on recent decisions',
+    automaticFeedPrioritizationDescription: 'Alternate feeds. Deleting after viewing moves a feed up, Keep moves it down, and a quick Delete moves it down further',
     enabled: 'Enabled',
     disabled: 'Disabled',
     inbox: 'Inbox and sending',

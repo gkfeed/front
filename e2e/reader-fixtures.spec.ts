@@ -36,27 +36,24 @@ test('opens an actual reader item without using saved credentials or remote APIs
   expect(remoteRequests).toEqual([]);
 });
 
-test.describe('Russian Reader priority', () => {
-  test.use({ locale: 'ru-RU', viewport: { width: 360, height: 844 } });
+test.describe('Russian mobile Reader', () => {
+  test.use({ locale: 'ru-RU' });
 
-  test('fits the label and buttons above the narrow-screen cutoff', async ({ page }) => {
-    await page.goto('/__verify/text/reader?view=review');
-    const priority = page.locator('.reader__feed-priority');
-    const label = priority.getByText('Приоритет', { exact: true });
-    const checkPriority = async () => {
-      await expect(label).toBeVisible();
-      await expect(priority.getByRole('button', { name: 'Понизить приоритет фида #1' })).toBeVisible();
-      await expect(priority.getByRole('button', { name: 'Повысить приоритет фида #1' })).toBeVisible();
-      expect(await priority.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    };
-
-    await expect(priority.getByRole('button')).toHaveCount(2);
-    await expect(label).toBeHidden();
-    await page.setViewportSize({ width: 361, height: 844 });
-    await checkPriority();
-    await page.getByRole('button', { name: 'Открыть чтение во весь экран' }).click();
-    await expect(page.locator('main[data-reader-fullscreen="true"]')).toBeVisible();
-    await checkPriority();
+  test('fits the count, Reset and Send in one row', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto('/__verify/inbox/reader?view=review');
+    await page.getByRole('button', { name: 'Оставить', exact: true }).click();
+    const row = page.locator('.reader__count-row');
+    await expect(row.locator('.reader__reset')).toBeVisible();
+    for (const width of [320, 375, 376, 390, 480, 481, 560]) {
+      await page.setViewportSize({ width, height: 844 });
+      const reset = await measureBox(row.locator('.reader__reset'));
+      const send = await measureBox(row.locator('.reader__share'));
+      expect(reset.x + reset.width).toBeLessThanOrEqual(send.x);
+      expect(Math.abs(reset.y + reset.height / 2 - send.y - send.height / 2)).toBeLessThan(2);
+      expect(send.x + send.width).toBeLessThanOrEqual(width - 12);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
   });
 });
 
@@ -172,7 +169,7 @@ test('plays the prefetched Instagram story after Keep with one no-store media re
   expect(nextStoryRequests).toEqual(['GET']);
 });
 
-test('mobile fullscreen aligns secondary controls above the fixed decision buttons', async ({ page }) => {
+test('mobile fullscreen keeps Send above the fixed decision buttons', async ({ page }) => {
   const footer = page.locator('.reader__item--fullscreen > .reader__footer');
   for (const width of [320, 360, 361, 390, 560]) {
     await page.setViewportSize({ width, height: 844 });
@@ -182,21 +179,16 @@ test('mobile fullscreen aligns secondary controls above the fixed decision butto
     await expect(footer.locator('.reader__share')).toBeVisible();
 
     const send = await measureBox(footer.locator('.reader__share'));
-    const priority = footer.locator('.reader__feed-priority');
-    const picker = await measureBox(priority);
+    const count = await measureBox(footer.locator('.reader__count'));
     const keep = await measureBox(footer.getByRole('button', { name: 'Keep', exact: true }));
     const remove = await measureBox(footer.getByRole('button', { name: 'Delete', exact: true }));
 
-    expect(picker.x - send.x - send.width).toBe(8);
-    expect(send.width).toBe(picker.width);
-    for (const [secondary, primary] of [[send, keep], [picker, remove]]) {
-      expect(secondary.x).toBe(primary.x);
-      expect(secondary.width).toBe(primary.width);
-      expect(secondary.height).toBeLessThan(primary.height);
-      expect(secondary.y + secondary.height).toBeLessThan(primary.y);
+    expect(count.x + count.width).toBeLessThan(send.x);
+    expect(send.x + send.width).toBe(remove.x + remove.width);
+    for (const primary of [keep, remove]) {
+      expect(send.y + send.height).toBeLessThan(primary.y);
       expect(primary.y + primary.height).toBe(844 - 12);
     }
-    expect(await priority.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 
     await page.locator('main').getByRole('button', { name: 'Exit Reader fullscreen' }).click();
     await expect(page.locator('main')).not.toHaveAttribute('data-reader-fullscreen', 'true');
@@ -268,25 +260,18 @@ test('scrolls the entire Telegram card while keeping fullscreen actions fixed', 
   }
 });
 
-test('mobile review aligns Send and feed priority with Keep and Delete', async ({ page }) => {
+test('mobile review keeps Send beside the count and above Delete', async ({ page }) => {
   await page.goto('/__verify/text/reader?view=review');
   await expect(page.locator('.reader__count-row .reader__share')).toBeVisible();
 
   for (const width of [320, 360, 361, 390, 560]) {
     await page.setViewportSize({ width, height: 844 });
-    const send = (await page.locator('.reader__count-row .reader__share').boundingBox())!;
-    const priority = page.locator('.reader__count-row .reader__feed-priority');
-    const picker = (await priority.boundingBox())!;
-    const keep = (await page.getByRole('button', { name: 'Keep', exact: true }).boundingBox())!;
-    const remove = (await page.getByRole('button', { name: 'Delete', exact: true }).boundingBox())!;
+    const send = await measureBox(page.locator('.reader__count-row .reader__share'));
+    const count = await measureBox(page.locator('.reader__count'));
+    const remove = await measureBox(page.getByRole('button', { name: 'Delete', exact: true }));
 
-    expect(picker.x - send.x - send.width).toBe(8);
-    expect(send.width).toBe(picker.width);
-    for (const [secondary, primary] of [[send, keep], [picker, remove]]) {
-      expect(secondary.x).toBe(primary.x);
-      expect(secondary.width).toBe(primary.width);
-      expect(secondary.height).toBeLessThan(primary.height);
-    }
-    expect(await priority.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(count.x + count.width).toBeLessThan(send.x);
+    expect(send.x + send.width).toBe(remove.x + remove.width);
+    expect(send.y + send.height).toBeLessThan(remove.y);
   }
 });
