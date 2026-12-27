@@ -69,7 +69,7 @@ test('authenticated feed shell fits the target viewport', async ({ page }) => {
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'Feed sources' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My feeds' })).toBeVisible();
   expect(await page.evaluate(() => (
     document.documentElement.scrollWidth <= document.documentElement.clientWidth
   ))).toBe(true);
