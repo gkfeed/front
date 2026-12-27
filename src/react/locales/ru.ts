@@ -82,8 +82,6 @@ const ru = {
     found_other: 'По запросу «{{query}}» найдено лент: {{count}}.',
     unableConnection: 'Не удалось загрузить ленты. Проверьте соединение и повторите попытку.',
     open: 'Открыть ленту {{title}}',
-    details: 'Данные ленты',
-    sourceRecord: 'запись источника',
     typeIcon: 'Тип ленты: {{type}}',
     item: 'Элемент ленты',
     priorityControls: 'Приоритет фида #{{feedId}}',
