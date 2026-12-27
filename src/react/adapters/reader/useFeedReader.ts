@@ -15,7 +15,7 @@ import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { useFeedPriority } from '../../state/feedPriorityContext';
 import { useReviewObservation } from '../../telemetry/useReviewObservation';
 import { useFeedDecisions } from '../../state/useFeedDecisions';
-import { getEffectiveFeedPriorities } from '../../state/feedPriority';
+import { getFeedPriorities } from '../../state/feedPriority';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 import { getPriorityReaderItemIds } from '../../features/reader/readerItemPriority';
 import type { Feed } from '../../types';
@@ -30,7 +30,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
   const { nsfwMode } = useNsfwPreferences();
   const { hideTikTokItems } = useTikTokPreferences();
   const { disabledPlugins } = usePluginPreferences();
-  const { isManualEnabled, isAutomaticEnabled, priorities } = useFeedPriority();
+  const { isAutomaticEnabled } = useFeedPriority();
   const username = user?.name ?? null;
   const { decisions, recordDecision } = useFeedDecisions(username);
   const loadSources = useCallback(
@@ -54,11 +54,8 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     retry,
   } = useFeedItems(user);
   const feedPriorities = useMemo(
-    () => getEffectiveFeedPriorities(
-      isManualEnabled ? priorities : {},
-      isAutomaticEnabled ? decisions : [],
-    ),
-    [decisions, isAutomaticEnabled, isManualEnabled, priorities],
+    () => getFeedPriorities(isAutomaticEnabled ? decisions : []),
+    [decisions, isAutomaticEnabled],
   );
   const priorityItemIds = useMemo(
     () => getPriorityReaderItemIds(loadedItems ?? [], sources, disabledPlugins),

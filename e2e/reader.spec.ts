@@ -764,13 +764,11 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await expect(page.locator('.reader__reset')).toHaveCount(0);
     const remaining = page.locator('.reader__remaining');
     await expect(remaining.locator('.reader__count')).toBeVisible();
-    const priority = await measureBox(page.locator('.reader__feed-priority'));
     const remainingBox = await measureBox(remaining);
     const share = await measureBox(page.locator('.reader__count-row .reader__share'));
-    for (const gap of [share.x - remainingBox.x - remainingBox.width, priority.x - share.x - share.width]) {
-      expect(gap).toBeGreaterThanOrEqual(8);
-      expect(gap).toBeLessThanOrEqual(16);
-    }
+    const gap = share.x - remainingBox.x - remainingBox.width;
+    expect(gap).toBeGreaterThanOrEqual(8);
+    expect(gap).toBeLessThanOrEqual(16);
   });
 
   test('switches VK post photos in regular and fullscreen cards', async ({ page }) => {

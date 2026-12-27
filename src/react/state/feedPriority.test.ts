@@ -3,12 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { FeedItem } from '../types';
 import type { FeedDecision } from './feedDecisions';
 import {
-  changeFeedPriority,
   DECISION_HALF_LIFE_MS,
   DECISION_HALF_LIFE_REVIEWS,
-  getEffectiveFeedPriorities,
+  getFeedPriorities,
   orderFeedItems,
-  parseFeedPriorities,
 } from './feedPriority';
 
 describe('feed priority', () => {
@@ -16,12 +14,12 @@ describe('feed priority', () => {
     const decidedAt = Date.UTC(2026, 0, 1);
     const decisions = [{ itemId: 1, feedId: 1, kept: false, activeMs: 20_000, decidedAt }];
 
-    expect(getEffectiveFeedPriorities({}, decisions, decidedAt)[1]).toBeCloseTo(0.1);
-    expect(getEffectiveFeedPriorities({}, decisions, decidedAt + DECISION_HALF_LIFE_MS)[1])
+    expect(getFeedPriorities(decisions, decidedAt)[1]).toBeCloseTo(0.1);
+    expect(getFeedPriorities(decisions, decidedAt + DECISION_HALF_LIFE_MS)[1])
       .toBeCloseTo(0.25 / 4.5);
-    expect(getEffectiveFeedPriorities({}, decisions, decidedAt + 20 * DECISION_HALF_LIFE_MS)[1])
+    expect(getFeedPriorities(decisions, decidedAt + 20 * DECISION_HALF_LIFE_MS)[1])
       .toBeCloseTo(0, 6);
-    expect(getEffectiveFeedPriorities({}, decisions, decidedAt - DECISION_HALF_LIFE_MS)[1])
+    expect(getFeedPriorities(decisions, decidedAt - DECISION_HALF_LIFE_MS)[1])
       .toBeCloseTo(0.1);
   });
 
@@ -30,20 +28,20 @@ describe('feed priority', () => {
       itemId: index + 1, feedId: 1, kept: false, activeMs: index < 60 ? 20_000 : 0,
     }));
 
-    expect(getEffectiveFeedPriorities({}, decisions)[1]).toBeLessThan(0);
+    expect(getFeedPriorities(decisions)[1]).toBeLessThan(0);
   });
 
   it('does not decay a source through decisions for other sources', () => {
     const otherFeed = Array.from({ length: DECISION_HALF_LIFE_REVIEWS }, (_, index) => ({
       itemId: index + 2, feedId: 2, kept: false, activeMs: 0,
     }));
-    expect(getEffectiveFeedPriorities({}, [
+    expect(getFeedPriorities([
       { itemId: 1, feedId: 1, kept: false, activeMs: 20_000 }, ...otherFeed,
     ])[1]).toBeCloseTo(0.1);
   });
 
   it('promotes viewed sources and demotes quick deletes more than keeps', () => {
-    const priorities = getEffectiveFeedPriorities({}, [
+    const priorities = getFeedPriorities([
       { itemId: 1, feedId: 1, kept: false, activeMs: 5000, viewedThresholdMs: 5000 },
       { itemId: 2, feedId: 2, kept: true, activeMs: 60_000 },
       { itemId: 3, feedId: 3, kept: false, activeMs: 20_000, viewedThresholdMs: 30_000 },
@@ -60,9 +58,9 @@ describe('feed priority', () => {
     const decisions: FeedDecision[] = Array.from({ length: 20 }, (_, index) => ({
       itemId: index + 1, feedId: 1, kept: false, activeMs: 0,
     }));
-    const before = getEffectiveFeedPriorities({}, decisions)[1];
-    const afterKeep = getEffectiveFeedPriorities({}, [...decisions, { itemId: 21, feedId: 1, kept: true }])[1];
-    const afterDelete = getEffectiveFeedPriorities({}, [...decisions, { itemId: 21, feedId: 1, kept: false, activeMs: 0 }])[1];
+    const before = getFeedPriorities(decisions)[1];
+    const afterKeep = getFeedPriorities([...decisions, { itemId: 21, feedId: 1, kept: true }])[1];
+    const afterDelete = getFeedPriorities([...decisions, { itemId: 21, feedId: 1, kept: false, activeMs: 0 }])[1];
 
     expect(afterKeep).toBeLessThan(before);
     expect(afterDelete).toBeLessThan(afterKeep);
@@ -81,10 +79,8 @@ describe('feed priority', () => {
     decisions.push({ itemId: 11, feedId: 2, kept: false, activeMs: 20_000 });
     decisions.push({ itemId: 12, feedId: 2, kept: false, activeMs: 20_000 });
 
-    const priorities = getEffectiveFeedPriorities({}, decisions);
+    const priorities = getFeedPriorities(decisions);
     expect(orderFeedItems(items, 'desc', priorities).map(({ feedId }) => feedId)).toEqual([2, 3, 1]);
-    expect(getEffectiveFeedPriorities({ 1: 1 }, decisions)[1]).toBeGreaterThan(priorities[2]);
-    expect(getEffectiveFeedPriorities({ 1: -1 }, [])).toEqual({ 1: -1 });
   });
 
   it('orders feeds and their items by feed id priority', () => {
@@ -107,12 +103,6 @@ describe('feed priority', () => {
 
     expect(orderFeedItems(items, 'asc', {}).map(({ id }) => id)).toEqual([1, 2, 3]);
     expect(orderFeedItems(items, 'desc', {}).map(({ id }) => id)).toEqual([3, 2, 1]);
-  });
-
-  it('changes and validates the persisted feed-id map', () => {
-    expect(changeFeedPriority({}, 42, 1)).toEqual({ 42: 1 });
-    expect(changeFeedPriority({ 42: 1 }, 42, -1)).toEqual({});
-    expect(parseFeedPriorities({ 42: -2, nope: 3, 7: 100, 8: 0 })).toEqual({ 42: -2 });
   });
 
   it.each(['asc', 'desc'] as const)('groups time-sensitive items by source within %s order', (order) => {
@@ -156,14 +146,6 @@ describe('feed priority', () => {
       .toEqual(order === 'asc' ? [4, 5] : [5, 4]);
     expect(new Set(ordered.map(({ id }) => id)).size).toBe(items.length);
     expect(items.map(({ id }) => id)).toEqual([8, 7, 6, 5, 4, 3]);
-  });
-
-  it('keeps all higher manual tiers before lower tiers while interleaving within a tier', () => {
-    const items = [item(8, 1), item(7, 1), item(6, 2), item(5, 3), item(4, 3), item(3, 4), item(2, 5)];
-    const priorities = { 1: 0.6, 2: 1.4, 3: -0.4, 4: 0.4, 5: -0.6 };
-
-    expect(orderFeedItems(items, 'desc', priorities, true).map(({ id }) => id))
-      .toEqual([6, 8, 7, 3, 5, 4, 2]);
   });
 
   it('uses chronological ties and handles empty or single-source lists', () => {

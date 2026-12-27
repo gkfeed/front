@@ -9,10 +9,8 @@ import { snapshot } from '../services/feedItems.test.utils';
 import {
   AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
   FeedPriorityProvider,
-  MANUAL_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
 } from '../state/FeedPriorityProvider';
 import { VIEWED_THRESHOLD_KEY } from '../state/viewedThreshold';
-import { FEED_PRIORITIES_STORAGE_KEY } from '../state/feedPriority';
 import { getFeedDecisionsStorageKey } from '../state/useFeedDecisions';
 import { deleteFeedItemById, getAllFeeds } from '../services/feeds';
 import { stubLocalStorage } from '../testUtils';
@@ -114,7 +112,11 @@ describe('ReaderPage smart order', () => {
     const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
     const storage = stubLocalStorage();
     storage.set(VIEWED_THRESHOLD_KEY, '10');
-    storage.set(FEED_PRIORITIES_STORAGE_KEY, JSON.stringify({ 6: 2, 5: 1 }));
+    storage.set(getFeedDecisionsStorageKey('reader'), JSON.stringify([
+      { itemId: 1, feedId: 6, kept: false, activeMs: 20_000 },
+      { itemId: 2, feedId: 6, kept: false, activeMs: 20_000 },
+      { itemId: 3, feedId: 5, kept: false, activeMs: 20_000 },
+    ]));
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       { id: 36, feedId: 4, link: '', title: 'Newest but lowest priority', text: '' },
       { id: 35, feedId: 6, link: '', title: 'Preferred first', text: '' },
@@ -134,7 +136,8 @@ describe('ReaderPage smart order', () => {
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
     expect(await screen.findByText('Other second')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
-    expect(await screen.findByText('Preferred second')).toBeTruthy();
+    // Sources alternate, so the unseen source goes before another preferred item.
+    expect(await screen.findByText('Newest but lowest priority')).toBeTruthy();
 
     await waitFor(() => expect(JSON.parse(storage.get(getFeedDecisionsStorageKey('reader')) ?? '[]'))
       .toContainEqual({ itemId: 32, feedId: 5, kept: false, activeMs: 9999, viewedThresholdMs: 10_000, decidedAt: expect.any(Number) }));
@@ -157,11 +160,9 @@ describe('ReaderPage smart order', () => {
     expect(screen.queryByText('Older item')).toBeNull();
   });
 
-  it('does not use saved feed weights when manual prioritization is disabled', async () => {
+  it('ignores feed weights saved by the former manual prioritization', async () => {
     const storage = stubLocalStorage();
-    storage.set(MANUAL_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY, 'false');
-    storage.set(AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY, 'false');
-    storage.set(FEED_PRIORITIES_STORAGE_KEY, JSON.stringify({ 6: 99 }));
+    storage.set('gkfeed.feedPriorities.v1', JSON.stringify({ 6: 99 }));
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       { id: 22, feedId: 5, link: 'https://example.com/newer', title: 'Newer item', text: '' },
       { id: 21, feedId: 6, link: 'https://example.com/older', title: 'Older item', text: '' },

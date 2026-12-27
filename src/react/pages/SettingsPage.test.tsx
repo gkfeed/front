@@ -7,7 +7,6 @@ import {
   AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
   FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
   FeedPriorityProvider,
-  MANUAL_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
 } from '../state/FeedPriorityProvider';
 import { INBOX_ENABLED_STORAGE_KEY, InboxPreferencesProvider } from '../state/InboxPreferencesProvider';
 import { NsfwPreferencesProvider } from '../state/NsfwPreferencesProvider';
@@ -74,12 +73,11 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('button', { name: 'Enable all' })).toBeTruthy();
   });
 
-  it('persists manual and automatic feed prioritization separately', () => {
+  it('persists automatic prioritization and offers no manual one', () => {
     const storage = stubLocalStorage();
     renderSettings();
     const automatic = screen.getByRole<HTMLInputElement>('switch', { name: 'Automatic prioritization' });
-    fireEvent.click(screen.getByRole('switch', { name: 'Manual prioritization' }));
-    expect(storage.get(MANUAL_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY)).toBe('false');
+    expect(screen.queryByRole('switch', { name: 'Manual prioritization' })).toBeNull();
     expect(automatic.checked).toBe(true);
 
     fireEvent.click(automatic);
@@ -103,9 +101,7 @@ describe('SettingsPage', () => {
     storage.set(FEED_PRIORITIZATION_ENABLED_STORAGE_KEY, 'false');
     renderSettings();
 
-    for (const name of ['Manual prioritization', 'Automatic prioritization']) {
-      expect(screen.getByRole<HTMLInputElement>('switch', { name }).checked).toBe(false);
-    }
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Automatic prioritization' }).checked).toBe(false);
   });
 });
 
