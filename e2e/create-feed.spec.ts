@@ -371,9 +371,10 @@ test('adds a Boosty author and opens a synced video post with empty text', async
   await page.getByRole('link', { name: 'List', exact: true }).click();
   const source = page.getByRole('link', { name: `Open feed ${feed.title}` });
   await expect(source.getByRole('img', { name: 'Boosty feed type' })).toBeVisible();
-  await expect(source.getByText(url)).toBeVisible();
+  await expect(source.getByText('boosty.to/2hidden/?ref=share')).toBeVisible();
   await source.click();
-  await expect(page.getByRole('heading', { name: 'Feed source details' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: feed.title })).toBeVisible();
+  await expect(page.getByText(url, { exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Reader', exact: true }).click();
   const post = page.getByRole('heading', { name: item.title }).getByRole('link');
