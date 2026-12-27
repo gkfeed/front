@@ -25,6 +25,8 @@ it.each([
   );
 
   const link = screen.getByRole('link');
+  expect(link.textContent).not.toContain('#21');
+  expect(screen.getByRole('article').textContent).toContain('#21');
   expect(link.getAttribute('href')).toBe('/feed/21');
   expect(link.querySelector('.feed__url')?.textContent).toBe(label);
   expect(screen.getByRole('article').querySelector('.feed__url')?.textContent).toBe(address);
