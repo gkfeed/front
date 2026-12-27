@@ -13,6 +13,25 @@
   transition: transform var(--ease), box-shadow var(--ease);
 }
 
+a.feed {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  padding-block: 12px;
+  padding-right: 12px;
+}
+
+.feed__chevron {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  color: var(--color-muted);
+}
+
 a.feed:hover {
   border-color: var(--color-border);
   box-shadow: var(--shadow-card-hover);
