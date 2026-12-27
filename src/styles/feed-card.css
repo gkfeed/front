@@ -50,6 +50,9 @@ a.feed:focus-visible {
 
 .feed__topline {
   display: grid;
+}
+
+article.feed .feed__topline {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 12px;
