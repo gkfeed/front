@@ -297,7 +297,7 @@ const ru = {
     manualFeedPrioritization: 'Ручная приоритизация',
     manualFeedPrioritizationDescription: 'Учитывать приоритет, заданный кнопками − и +',
     automaticFeedPrioritization: 'Автоматическая приоритизация',
-    automaticFeedPrioritizationDescription: 'Чередовать фиды, показывая предпочитаемые первыми и учитывая недавние решения',
+    automaticFeedPrioritizationDescription: 'Чередовать фиды. Удаление после просмотра поднимает фид, «Оставить» опускает, быстрое удаление опускает сильнее',
     enabled: 'Включена',
     disabled: 'Выключена',
     inbox: 'Inbox и отправка',

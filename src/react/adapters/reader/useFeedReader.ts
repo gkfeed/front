@@ -121,7 +121,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
 
     const observation = observeDecision('keep');
     recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: true, decidedAt: Date.now(),
-      activeMs: observation?.activeMs });
+      activeMs: observation?.activeMs, viewedThresholdMs: observation?.viewedThresholdMs });
     keepFeed(currentItem.id, currentItem.feedId);
   }, [currentItem, keepFeed, observeDecision, recordDecision]);
 
@@ -132,7 +132,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     const observation = observeDecision('delete');
     const observed = import.meta.env.DEV ? performance.now() : 0;
     recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: false, decidedAt: Date.now(),
-      activeMs: observation?.activeMs });
+      activeMs: observation?.activeMs, viewedThresholdMs: observation?.viewedThresholdMs });
     const recorded = import.meta.env.DEV ? performance.now() : 0;
     const quick = observation !== null && classifyRecommendationEvent(observation) === 'delete_immediately';
     startDeletion(currentItem.id, currentItem.title.trim() || currentItem.text.trim(), quick);

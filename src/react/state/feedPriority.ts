@@ -1,12 +1,21 @@
 import type { FeedItem } from '../types';
-import type { FeedDecision } from './feedDecisions';
+import type { RecommendationCategory } from '../../../shared/recommendationEvents';
+import { getFeedDecisionCategory, type FeedDecision } from './feedDecisions';
 
 export type FeedPriorities = Readonly<Record<number, number>>;
 
 export const FEED_PRIORITIES_STORAGE_KEY = 'gkfeed.feedPriorities.v1';
 
-const PRIOR_KEEP_RATE = 0.5;
-const PRIOR_REVIEW_COUNT = 4;
+/** Viewing an item promotes its feed. Keep demotes it, and a quick delete demotes it more. */
+const DECISION_VALUES: Record<RecommendationCategory, number> = {
+  delete_after_viewing: 1,
+  keep_for_later: -0.5,
+  delete_immediately: -1,
+};
+// Automatic scores stay strictly between -0.5 and 0.5, inside their manual tier.
+const MAX_AUTOMATIC_SCORE = 0.5;
+// Net decision value at which a score reaches half of its maximum.
+const SCORE_HALF_SATURATION = 4;
 export const DECISION_HALF_LIFE_MS = 30 * 24 * 60 * 60 * 1000;
 export const DECISION_HALF_LIFE_REVIEWS = 50;
 
@@ -15,25 +24,23 @@ export function getEffectiveFeedPriorities(
   decisions: readonly FeedDecision[],
   now = Date.now(),
 ): FeedPriorities {
-  const totals = new Map<number, { kept: number; reviewed: number }>();
+  const totals = new Map<number, number>();
   const newerReviews = new Map<number, number>();
   for (let index = decisions.length - 1; index >= 0; index -= 1) {
     const decision = decisions[index];
+    const category = getFeedDecisionCategory(decision);
+    if (category === null) continue;
     const newerCount = newerReviews.get(decision.feedId) ?? 0;
     // Undated legacy history still fades as new decisions arrive for this feed.
     const age = decision.decidedAt === undefined ? 0 : Math.max(0, now - decision.decidedAt);
     const weight = 2 ** (-age / DECISION_HALF_LIFE_MS - newerCount / DECISION_HALF_LIFE_REVIEWS);
-    const total = totals.get(decision.feedId) ?? { kept: 0, reviewed: 0 };
-    total.kept += Number(decision.kept) * weight;
-    total.reviewed += weight;
-    totals.set(decision.feedId, total);
+    totals.set(decision.feedId, (totals.get(decision.feedId) ?? 0) + DECISION_VALUES[category] * weight);
     newerReviews.set(decision.feedId, newerCount + 1);
   }
   const result = { ...priorities };
   for (const [feedId, total] of totals) {
-    const smoothedKeepRate = (total.kept + PRIOR_KEEP_RATE * PRIOR_REVIEW_COUNT)
-      / (total.reviewed + PRIOR_REVIEW_COUNT);
-    result[feedId] = getFeedPriority(priorities, feedId) + smoothedKeepRate - PRIOR_KEEP_RATE;
+    result[feedId] = getFeedPriority(priorities, feedId)
+      + MAX_AUTOMATIC_SCORE * total / (Math.abs(total) + SCORE_HALF_SATURATION);
   }
   return result;
 }

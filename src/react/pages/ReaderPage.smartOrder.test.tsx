@@ -85,32 +85,28 @@ describe('ReaderPage smart order', () => {
     expect(await screen.findByText('Regular post')).toBeTruthy();
   });
 
-  it('orders review items by the keep rate of their feeds', async () => {
+  it('orders review items by how their feeds were reviewed', async () => {
     const storage = stubLocalStorage();
     const items = [
-      { id: 22, feedId: 5, link: 'https://example.com/low', title: 'Low keep rate', text: '' },
-      { id: 21, feedId: 6, link: 'https://example.com/high', title: 'High keep rate', text: '' },
+      { id: 22, feedId: 5, link: 'https://example.com/low', title: 'Kept source', text: '' },
+      { id: 21, feedId: 6, link: 'https://example.com/high', title: 'Viewed source', text: '' },
     ];
     storage.set(getFeedDecisionsStorageKey('reader'), JSON.stringify([
-      { itemId: 1, feedId: 5, kept: false },
+      { itemId: 1, feedId: 5, kept: true },
       { itemId: 2, feedId: 5, kept: true },
-      { itemId: 3, feedId: 5, kept: false },
-      { itemId: 4, feedId: 5, kept: false },
-      { itemId: 5, feedId: 6, kept: true },
-      { itemId: 6, feedId: 6, kept: true },
-      { itemId: 7, feedId: 6, kept: true },
+      { itemId: 3, feedId: 6, kept: false, activeMs: 10_000, viewedThresholdMs: 10_000 },
     ]));
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot(items));
     renderSmartReader();
 
-    expect(await screen.findByText('High keep rate')).toBeTruthy();
-    expect(screen.queryByText('Low keep rate')).toBeNull();
+    expect(await screen.findByText('Viewed source')).toBeTruthy();
+    expect(screen.queryByText('Kept source')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
-    expect(await screen.findByText('Low keep rate')).toBeTruthy();
+    expect(await screen.findByText('Kept source')).toBeTruthy();
 
     await waitFor(() => expect(JSON.parse(storage.get(getFeedDecisionsStorageKey('reader')) ?? '[]')).toContainEqual({
-      itemId: 21, feedId: 6, kept: true, activeMs: expect.any(Number), decidedAt: expect.any(Number),
+      itemId: 21, feedId: 6, kept: true, activeMs: expect.any(Number), viewedThresholdMs: 20_000, decidedAt: expect.any(Number),
     }));
   });
 
@@ -141,15 +137,15 @@ describe('ReaderPage smart order', () => {
     expect(await screen.findByText('Preferred second')).toBeTruthy();
 
     await waitFor(() => expect(JSON.parse(storage.get(getFeedDecisionsStorageKey('reader')) ?? '[]'))
-      .toContainEqual({ itemId: 32, feedId: 5, kept: false, activeMs: 9999, decidedAt: expect.any(Number) }));
+      .toContainEqual({ itemId: 32, feedId: 5, kept: false, activeMs: 9999, viewedThresholdMs: 10_000, decidedAt: expect.any(Number) }));
   });
 
-  it('does not use keep rates when automatic prioritization is disabled', async () => {
+  it('does not use past decisions when automatic prioritization is disabled', async () => {
     const storage = stubLocalStorage();
     storage.set(AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY, 'false');
     storage.set(getFeedDecisionsStorageKey('reader'), JSON.stringify([
-      { itemId: 1, feedId: 5, kept: false },
-      { itemId: 2, feedId: 6, kept: true },
+      { itemId: 1, feedId: 5, kept: false, activeMs: 0 },
+      { itemId: 2, feedId: 6, kept: false, activeMs: 20_000 },
     ]));
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       { id: 22, feedId: 5, link: 'https://example.com/newer', title: 'Newer item', text: '' },

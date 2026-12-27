@@ -196,8 +196,9 @@ the visible card, including paused media, rather than actual video playback.
 
 Records use a random browser-local subject ID scoped to the account. Credentials
 and usernames are excluded. Item titles, text and URLs are limited to 2,048,
-16,384 and 4,096 characters respectively. Visible time is also saved alongside
-the existing local feed decision history for later prioritization changes.
+16,384 and 4,096 characters respectively. Visible time and the threshold are also saved in
+the local feed decision history, which drives automatic prioritization: viewed
+deletions raise a feed, Keep lowers it, and quick deletions lower it more.
 
 The localStorage outbox sends bounded JSON batches to
 `POST /bff/recommendation-events`, retries every 15 seconds and on reconnection,
@@ -230,8 +231,8 @@ node scripts/export-recommendation-dataset.mjs data/recommendation-events.jsonl 
 ```
 
 `RECOMMENDATION_LOG_PATH` also sets the export script's default input path.
-These category proportions are available for future prioritization changes;
-the current ranking weights are preserved. The reader shows the current feed's
+Automatic prioritization uses the local decision history, not these server
+proportions. The reader shows the current feed's
 category bar below the remaining-card count, linking to `/scores`.
 
 ### Article summaries

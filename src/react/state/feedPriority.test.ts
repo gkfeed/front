@@ -14,20 +14,20 @@ import {
 describe('feed priority', () => {
   it('halves decision weight after 30 days and returns stale feeds toward neutral', () => {
     const decidedAt = Date.UTC(2026, 0, 1);
-    const decisions = [{ itemId: 1, feedId: 1, kept: true, decidedAt }];
+    const decisions = [{ itemId: 1, feedId: 1, kept: false, activeMs: 20_000, decidedAt }];
 
     expect(getEffectiveFeedPriorities({}, decisions, decidedAt)[1]).toBeCloseTo(0.1);
     expect(getEffectiveFeedPriorities({}, decisions, decidedAt + DECISION_HALF_LIFE_MS)[1])
-      .toBeCloseTo(2.5 / 4.5 - 0.5);
+      .toBeCloseTo(0.25 / 4.5);
     expect(getEffectiveFeedPriorities({}, decisions, decidedAt + 20 * DECISION_HALF_LIFE_MS)[1])
       .toBeCloseTo(0, 6);
     expect(getEffectiveFeedPriorities({}, decisions, decidedAt - DECISION_HALF_LIFE_MS)[1])
       .toBeCloseTo(0.1);
   });
 
-  it('responds to changed tastes even when undated history has more keeps than deletes', () => {
+  it('responds to changed tastes even when undated history has more views than quick deletes', () => {
     const decisions: FeedDecision[] = Array.from({ length: 110 }, (_, index) => ({
-      itemId: index + 1, feedId: 1, kept: index < 60,
+      itemId: index + 1, feedId: 1, kept: false, activeMs: index < 60 ? 20_000 : 0,
     }));
 
     expect(getEffectiveFeedPriorities({}, decisions)[1]).toBeLessThan(0);
@@ -35,24 +35,51 @@ describe('feed priority', () => {
 
   it('does not decay a source through decisions for other sources', () => {
     const otherFeed = Array.from({ length: DECISION_HALF_LIFE_REVIEWS }, (_, index) => ({
-      itemId: index + 2, feedId: 2, kept: false,
+      itemId: index + 2, feedId: 2, kept: false, activeMs: 0,
     }));
     expect(getEffectiveFeedPriorities({}, [
-      { itemId: 1, feedId: 1, kept: true }, ...otherFeed,
+      { itemId: 1, feedId: 1, kept: false, activeMs: 20_000 }, ...otherFeed,
     ])[1]).toBeCloseTo(0.1);
   });
 
-  it('ranks sources by their smoothed keep rate rather than raw keep counts', () => {
+  it('promotes viewed sources and demotes quick deletes more than keeps', () => {
+    const priorities = getEffectiveFeedPriorities({}, [
+      { itemId: 1, feedId: 1, kept: false, activeMs: 5000, viewedThresholdMs: 5000 },
+      { itemId: 2, feedId: 2, kept: true, activeMs: 60_000 },
+      { itemId: 3, feedId: 3, kept: false, activeMs: 20_000, viewedThresholdMs: 30_000 },
+      { itemId: 4, feedId: 4, kept: false },
+    ]);
+
+    expect(priorities[1]).toBeCloseTo(0.1);
+    expect(priorities[2]).toBeCloseTo(-0.25 / 4.5);
+    expect(priorities[3]).toBeCloseTo(-0.1);
+    expect(priorities).not.toHaveProperty('4');
+  });
+
+  it('lowers a source on Keep even after many quick deletes', () => {
+    const decisions: FeedDecision[] = Array.from({ length: 20 }, (_, index) => ({
+      itemId: index + 1, feedId: 1, kept: false, activeMs: 0,
+    }));
+    const before = getEffectiveFeedPriorities({}, decisions)[1];
+    const afterKeep = getEffectiveFeedPriorities({}, [...decisions, { itemId: 21, feedId: 1, kept: true }])[1];
+    const afterDelete = getEffectiveFeedPriorities({}, [...decisions, { itemId: 21, feedId: 1, kept: false, activeMs: 0 }])[1];
+
+    expect(afterKeep).toBeLessThan(before);
+    expect(afterDelete).toBeLessThan(afterKeep);
+    expect(afterDelete).toBeGreaterThan(-0.5);
+  });
+
+  it('ranks sources by their net decisions rather than raw view counts', () => {
     const items: FeedItem[] = [
       { id: 30, feedId: 1, link: '', title: 'Frequent source', text: '' },
       { id: 20, feedId: 2, link: '', title: 'Preferred source', text: '' },
       { id: 10, feedId: 3, link: '', title: 'Unknown source', text: '' },
     ];
     const decisions = Array.from({ length: 10 }, (_, index) => ({
-      itemId: index + 1, feedId: 1, kept: index < 3,
+      itemId: index + 1, feedId: 1, kept: false, activeMs: index < 3 ? 20_000 : 0,
     }));
-    decisions.push({ itemId: 11, feedId: 2, kept: true });
-    decisions.push({ itemId: 12, feedId: 2, kept: true });
+    decisions.push({ itemId: 11, feedId: 2, kept: false, activeMs: 20_000 });
+    decisions.push({ itemId: 12, feedId: 2, kept: false, activeMs: 20_000 });
 
     const priorities = getEffectiveFeedPriorities({}, decisions);
     expect(orderFeedItems(items, 'desc', priorities).map(({ feedId }) => feedId)).toEqual([2, 3, 1]);
