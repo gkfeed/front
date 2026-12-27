@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type Permissions = { read: boolean; write: boolean; delete: boolean };
@@ -30,7 +30,7 @@ async function request(method: string, id = '', body?: object) {
   return response;
 }
 
-export function McpSettings() {
+export function McpSettings({ heading }: { heading: ReactNode }) {
   const { t } = useTranslation();
   const [keys, setKeys] = useState<Key[]>([]);
   const [access, setAccess] = useState<Permissions>(defaultAccess);
@@ -58,7 +58,8 @@ export function McpSettings() {
     if (currentTarget.open) void refresh();
     else setSecret('');
   }}>
-    <summary>{t('mcp.manage')}</summary>
+    <summary>{heading}</summary>
+    <h3>{t('mcp.manage')}</h3>
     <p>{t('mcp.connect')}</p>
     <code>{window.location.origin}/mcp</code>
     <p>{t('mcp.hint')}</p>

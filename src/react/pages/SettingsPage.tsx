@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import '../../styles/settings-page.css';
@@ -7,6 +8,7 @@ import { McpSettings } from '../components/McpSettings';
 import { InboxPicker } from '../components/InboxPicker';
 import { NsfwPicker } from '../components/NsfwPicker';
 import { SettingsChoices } from '../components/SettingsChoices';
+import { SettingLabel } from '../components/SettingSwitch';
 import { ThemeOptions } from '../components/ThemeOptions';
 import { PluginSettingsFields } from '../components/PluginSettingsFields';
 import { feedPluginCatalog } from '../domain/feedItemProviderPresentation';
@@ -29,20 +31,20 @@ export function SettingsPage() {
     <section className="settings-page" aria-labelledby="settings-page-title">
       <header className="settings-page__header">
         <h1 id="settings-page-title">{t('pages.settings')}</h1>
-        <p>{t('settings.description')}</p>
+        <span>✓ {t('settings.autosave')}</span>
       </header>
 
-      <SettingsSection title={t('settings.general')}>
+      <SettingsSection section="general">
         <FeedPriorityPicker />
         <InboxPicker />
       </SettingsSection>
-      <SettingsSection title={t('settings.reader')}>
+      <SettingsSection section="reader">
         <SettingsChoices
           title={t('settings.readerView')}
           variant="reader"
           options={[
-            { value: 'review', labelKey: 'settings.review', icon: '✓' },
-            { value: 'scroll', labelKey: 'settings.scroll', icon: '↕' },
+            { value: 'review', labelKey: 'settings.review' },
+            { value: 'scroll', labelKey: 'settings.scroll' },
           ]}
           value={readerMode}
           onSelect={setDefaultReaderMode}
@@ -51,52 +53,87 @@ export function SettingsPage() {
           title={t('settings.itemOrder')}
           variant="reader"
           options={[
-            { value: 'desc', labelKey: 'settings.newestFirst', icon: '↓' },
-            { value: 'asc', labelKey: 'settings.oldestFirst', icon: '↑' },
+            { value: 'desc', labelKey: 'settings.newestFirst' },
+            { value: 'asc', labelKey: 'settings.oldestFirst' },
           ]}
           value={itemOrder}
           onSelect={setItemOrder}
         />
-        <div className="settings-menu__section">
-          <label className="settings-page__threshold">
-            <span className="settings-menu__section-title">{t('settings.viewedThreshold')}</span>
-            <input type="number" min={1} step={1} inputMode="numeric" required
-              aria-describedby="viewed-threshold-help" defaultValue={readViewedSeconds()}
-              onChange={({ currentTarget }) => {
-                if (currentTarget.validity.valid && Number.isSafeInteger(currentTarget.valueAsNumber * 1000)) {
-                  saveViewedSeconds(currentTarget.valueAsNumber);
-                }
-              }}
-              onBlur={({ currentTarget }) => { currentTarget.value = String(readViewedSeconds()); }}
-            />
-          </label>
-          <span id="viewed-threshold-help" className="settings-menu__content-description">
-            {t('settings.viewedThresholdHelp')}
-          </span>
-        </div>
+        <ViewingThreshold />
       </SettingsSection>
-      <SettingsSection title={t('settings.content')}>
-        <NsfwPicker />
-      </SettingsSection>
-      <SettingsSection title="MCP">
-        <McpSettings />
-      </SettingsSection>
-      <SettingsSection title={t('settings.plugins')}>
-        <PluginSettings />
-      </SettingsSection>
-      <SettingsSection title={t('settings.appearance')}>
+      <SettingsSection section="appearance">
         <ThemeOptions theme={theme} onThemeChange={selectTheme} />
       </SettingsSection>
+      <SettingsSection section="content">
+        <NsfwPicker />
+      </SettingsSection>
+      <details className="settings-page__plugins">
+        <summary><CardTitle section="plugins" /></summary>
+        <PluginSettings />
+      </details>
+      <McpSettings heading={<CardTitle section="mcp" />} />
     </section>
   );
 }
 
-function SettingsSection({ title, children }: { title: string; children: React.ReactNode }) {
+const icons = {
+  general: 'M4 6h5m5 0h6M4 18h10m5 0h1M9 3v6m6 6v6M4 12h10m5 0h1M17 9v6',
+  reader: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  appearance: 'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
+  content: 'M12 3 3 7v5q1 6 9 10 8-4 9-10V7Z M9 12l2 2 4-5',
+  plugins: 'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 18h7m-3.5-3.5v7',
+  mcp: 'M14 5a5 5 0 1 1-1 8l-8 8H2v-4l8-8a5 5 0 0 1 4-4Z M16 8h.1',
+};
+
+function CardTitle({ section }: { section: keyof typeof icons }) {
+  const { t } = useTranslation();
+  return (
+    <h2>
+      <svg data-icon={section} viewBox="0 0 24 24" aria-hidden="true"><path d={icons[section]} /></svg>
+      {section === 'mcp' ? 'MCP' : t(`settings.${section}`)}
+    </h2>
+  );
+}
+
+function SettingsSection({ section, children }: { section: keyof typeof icons; children: React.ReactNode }) {
   return (
     <section className="settings-page__section">
-      <h2>{title}</h2>
-      <div className="settings-page__section-content">{children}</div>
+      <CardTitle section={section} />
+      {children}
     </section>
+  );
+}
+
+function ViewingThreshold() {
+  const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  const title = t('settings.viewedThreshold');
+
+  function update(field: HTMLInputElement) {
+    if (field.validity.valid && Number.isSafeInteger(field.valueAsNumber * 1000)) {
+      saveViewedSeconds(field.valueAsNumber);
+    }
+  }
+
+  function step(direction: 'stepUp' | 'stepDown') {
+    const field = input.current!;
+    field[direction]();
+    update(field);
+  }
+
+  return (
+    <div className="settings-row">
+      <SettingLabel title={title} description={t('settings.viewedThresholdHelp')} />
+      <div className="settings-page__threshold">
+        <button type="button" aria-label={t('settings.decreaseThreshold')} onClick={() => step('stepDown')}>−</button>
+        <input ref={input} aria-label={title} type="number" min={1} step={1} inputMode="numeric" required
+          defaultValue={readViewedSeconds()}
+          onChange={({ currentTarget }) => update(currentTarget)}
+          onBlur={({ currentTarget }) => { currentTarget.value = String(readViewedSeconds()); }}
+        />
+        <button type="button" aria-label={t('settings.increaseThreshold')} onClick={() => step('stepUp')}>+</button>
+      </div>
+    </div>
   );
 }
 

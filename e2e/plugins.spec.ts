@@ -25,8 +25,27 @@ test('keeps standalone Settings readable in the dark theme on a narrow screen', 
       textMatchesPageInk: getComputedStyle(page).color === getComputedStyle(document.body).color,
     };
   })).toEqual({ noOverflow: true, textMatchesPageInk: true });
+  await page.getByText('Plugins', { exact: true }).click();
   await page.getByRole('checkbox', { name: 'TikTok', exact: true }).uncheck();
   await expect(page.getByRole('radio', { name: 'Preview', exact: true })).toBeDisabled();
+});
+
+test('fits the settings cards on a laptop and keeps threshold help accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await mockSession(page);
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
+  await page.goto('/settings');
+  const plugins = page.getByText('Plugins', { exact: true });
+  await expect(plugins).toBeInViewport();
+  await expect(page.getByRole('checkbox', { name: 'TikTok' })).toBeHidden();
+  await page.getByRole('button', { name: 'Viewing threshold (seconds)' }).click();
+  const help = page.getByText('Delete before this time', { exact: false });
+  await expect(help).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await page.getByRole('button', { name: 'Decrease threshold' }).click();
+  await page.reload();
+  await expect(page.getByRole('spinbutton')).toHaveValue('19');
 });
 
 test('maps legacy light mode to Latte and remembers Mocha', async ({ page }) => {
@@ -63,6 +82,7 @@ test('syncs plugin and Reader preferences across tabs without retaining TikTok c
   await expect(reader.locator('iframe[src*="tiktok.com/player"]')).toHaveCount(1);
   await expect(reader.locator('html')).toHaveAttribute('data-reader-fullscreen', 'true');
 
+  await page.getByText('Plugins', { exact: true }).click();
   await page.getByRole('radio', { name: 'Hide TikTok items', exact: true }).click();
   await expect(reader.locator('.reader-card')).toHaveCount(0);
   await expect(reader.getByRole('heading', { name: 'You’re all caught up' })).toBeVisible();
@@ -113,6 +133,7 @@ test('prunes disabled Live candidates for every account from Settings without sc
     database.close();
     localStorage.setItem('gkfeed.youtube.playbackProgress', 'fixture-preserved');
   });
+  await page.getByText('Plugins', { exact: true }).click();
   for (const provider of ['Twitch', 'HLTV', 'OneFootball']) {
     await page.getByRole('checkbox', { name: provider, exact: true }).uncheck();
   }

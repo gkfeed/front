@@ -265,6 +265,10 @@ const ru = {
     retry: 'Повторить',
   },
   settings: {
+    autosave: 'Автосохранение',
+    decreaseThreshold: 'Уменьшить порог',
+    increaseThreshold: 'Увеличить порог',
+    adultContent: 'Контент 18+',
     button: 'Настройки',
     description: 'Параметры и оформление',
     general: 'Общие',

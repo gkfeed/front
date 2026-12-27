@@ -2,7 +2,6 @@ import { NavLink, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import '../../styles/navigation.css';
-import '../../styles/settings-menu.css';
 
 import { BrandMark } from './Icons';
 import { NavMenu } from './NavMenu';
