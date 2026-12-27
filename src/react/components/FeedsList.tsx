@@ -33,7 +33,7 @@ export function FeedsList({ model }: { model: FeedsListModel }) {
     : getResultsAnnouncement(filteredFeeds.length, displayQuery, t);
 
   return (
-    <div className="feeds-page">
+    <div className="feeds-page feeds-page--list">
       <label className="feed-search">
         <span className="sr-only">{t('feed.search')}</span>
         <svg className="feed-search__icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
