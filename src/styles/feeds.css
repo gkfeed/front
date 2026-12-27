@@ -7,6 +7,12 @@
   padding: 10px 16px 40px;
 }
 
+@media (max-width: 760px) {
+  .feeds-page--list {
+    padding-inline: 12px;
+  }
+}
+
 .feed-search {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
