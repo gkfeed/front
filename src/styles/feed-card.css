@@ -14,14 +14,19 @@
 }
 
 a.feed {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: 12px;
-  padding-block: 12px;
-  padding-right: 12px;
+  padding: 12px;
+}
+
+a.feed .feed__type-logo {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: center;
 }
 
 .feed__chevron {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / 3;
   align-self: center;
   fill: none;
@@ -54,7 +59,7 @@ a.feed:focus-visible {
   justify-self: end;
 }
 
-.feed__type-logo {
+article.feed .feed__type-logo {
   position: absolute;
   inset: 0 auto 0 0;
   display: inline-flex;
@@ -66,11 +71,12 @@ a.feed:focus-visible {
 }
 
 .feed__type-logo svg {
-  width: 46px;
-  height: 46px;
-  padding: 7px;
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 6px;
   border: 1px solid color-mix(in oklch, var(--color-card-border) 60%, transparent);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--color-surface);
   color: var(--color-ink-strong);
 }
@@ -133,14 +139,16 @@ a.feed:focus-visible {
     padding: 16px 16px 16px 84px;
   }
 
-  .feed__type-logo {
+  article.feed .feed__type-logo {
     width: 68px;
   }
+}
 
-  .feed__type-logo svg {
-    width: 40px;
-    height: 40px;
-    padding: 6px;
-    border-radius: 14px;
+@media (width > 520px) {
+  article.feed .feed__type-logo svg {
+    width: 46px;
+    height: 46px;
+    padding: 7px;
+    border-radius: 16px;
   }
 }
