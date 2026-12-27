@@ -1,11 +1,11 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 
 import '../../styles/feeds.css';
-import { FeedCard } from '../components/FeedCard';
-import { InboxDetails } from '../components/InboxDetails';
+import '../../styles/feed-details.css';
+import { FeedDetails } from '../components/FeedDetails';
 import { isInboxFeed } from '../domain/inbox';
 import {
   useFeedPageModel,
@@ -49,9 +49,10 @@ function FeedPageForId({ id }: { id: string | undefined }) {
   } else if (feed) {
     content = (
       <>
-        <FeedCard feed={feed} asLink={false} />
-        {isInboxFeed(feed) ? <InboxDetails /> : (
+        <FeedDetails feed={feed} />
+        {!isInboxFeed(feed) && (
           <DeleteActions
+            title={feed.title}
             deleteStatus={deleteStatus}
             onRequestDelete={requestDelete}
             onCancelDelete={cancelDelete}
@@ -63,8 +64,11 @@ function FeedPageForId({ id }: { id: string | undefined }) {
   }
 
   return (
-    <section className="feeds-page" aria-labelledby="feed-page-title">
-      <h1 id="feed-page-title" className="page-title">{t('pages.feedDetails')}</h1>
+    <section className="feeds-page feed-details" aria-label={t('pages.feedDetails')}>
+      <Link to="/" className="feed-details__back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+        {t('feedDetails.back')}
+      </Link>
       {content}
     </section>
   );
@@ -84,50 +88,70 @@ function LoadErrorState({ message, canRetry, onRetry }: { message: string; canRe
 }
 
 function DeleteActions({
+  title,
   deleteStatus,
   onRequestDelete,
   onCancelDelete,
   onDelete,
 }: {
+  title: string;
   deleteStatus: FeedDeleteStatus;
   onRequestDelete: () => void;
   onCancelDelete: () => void;
   onDelete: () => void;
 }) {
   const { t } = useTranslation();
-  const deleteLabel = t('feedDetails.delete');
-  const isConfirmingDelete = deleteStatus !== 'idle';
+  const trigger = useRef<HTMLButtonElement>(null);
+  const confirm = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   const isDeleting = deleteStatus === 'deleting';
 
+  useEffect(() => {
+    if (deleteStatus === 'idle' && restoreFocus.current) trigger.current?.focus();
+    if (deleteStatus === 'error') confirm.current?.focus();
+  }, [deleteStatus]);
+
+  if (deleteStatus === 'idle') {
+    return (
+      <button
+        ref={trigger}
+        type="button"
+        className="ui-button--danger"
+        onClick={() => {
+          restoreFocus.current = true;
+          onRequestDelete();
+        }}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+        </svg>
+        {t('feedDetails.deleteSource')}
+      </button>
+    );
+  }
+
   return (
-    <div className="ui-actions">
-      {isConfirmingDelete ? (
-        <>
-          <p className="ui-status" id="delete-confirmation">{t('feedDetails.deleteQuestion')}</p>
-          <div className="ui-actions__confirm" aria-describedby="delete-confirmation">
-            <button type="button" className="ui-button--secondary" onClick={onCancelDelete} disabled={isDeleting} autoFocus>
-              {t('auth.cancel')}
-            </button>
-            <button type="button" onClick={onDelete} className="ui-button--danger" disabled={isDeleting}>
-              {isDeleting ? t('feedDetails.deleting') : t('feedDetails.deleteSource')}
-            </button>
-          </div>
-        </>
-      ) : (
-        <button type="button" onClick={onRequestDelete} className="ui-button--danger feed-delete" disabled={isDeleting}>
-          <span aria-hidden="true" className="feed-delete__size">{deleteLabel}</span>
-          <span className="feed-delete__label">
-            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M6 6l12 12M6 18L18 6" />
-            </svg>
-            {deleteLabel}
-          </span>
+    <div
+      className="feed-details__confirm"
+      role="group"
+      aria-labelledby="delete-confirmation"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onCancelDelete();
+      }}
+    >
+      <p id="delete-confirmation">{t('feedDetails.deleteQuestion', { title })}</p>
+      <div className="feed-details__actions">
+        <button type="button" className="ui-button--secondary" onClick={onCancelDelete} disabled={isDeleting} autoFocus>
+          {t('auth.cancel')}
         </button>
-      )}
+        <button ref={confirm} type="button" onClick={onDelete} className="ui-button--danger" disabled={isDeleting}>
+          {isDeleting ? t('feedDetails.deleting') : t('feedDetails.delete')}
+        </button>
+      </div>
       {deleteStatus === 'error' ? (
-        <p className="ui-status ui-status--error" role="alert">{t('feedDetails.deleteError')}</p>
+        <p role="alert">{t('feedDetails.deleteError')}</p>
       ) : isDeleting ? (
-        <p className="ui-status" aria-live="polite">{t('feedDetails.deletingSource')}</p>
+        <p className="sr-only" aria-live="polite">{t('feedDetails.deletingSource')}</p>
       ) : null}
     </div>
   );

@@ -27,6 +27,7 @@ function renderFeedPage(path: string) {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('FeedPage', () => {
@@ -73,21 +74,68 @@ describe('FeedPage', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
+  it('uses the same public Steam address for display, navigation and copying', async () => {
+    const address = 'https://store.steampowered.com/wishlist/';
+    vi.mocked(getFeedById).mockResolvedValue({ ...NEWS, type: 'steam:wishlist', url: address + '?secret=hidden#token' });
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    renderFeedPage('/feed/1');
+
+    expect(await screen.findByText(address)).toBeTruthy();
+    expect(document.body.innerHTML).not.toContain('secret');
+    const link = screen.getByRole('link', { name: 'Open' });
+    expect(link.getAttribute('href')).toBe(address);
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.getAttribute('target')).toBe('_blank');
+    const copy = screen.getByRole('button', { name: 'Copy' });
+    fireEvent.click(copy);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not copy');
+    fireEvent.click(copy);
+    expect(await screen.findByText('Copied')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(writeText.mock.calls).toEqual([[address], [address]]);
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'https://user:password@example.org/',
+    'https://example.org/?access_token=hidden',
+    'broken',
+  ])(
+    'does not show or offer actions for an unsafe address %s', async (url) => {
+      vi.mocked(getFeedById).mockResolvedValue({ ...NEWS, url });
+      renderFeedPage('/feed/1');
+
+      expect(await screen.findByText('Address unavailable')).toBeTruthy();
+      expect(document.body.innerHTML).not.toContain(url);
+      expect(screen.queryByRole('link', { name: 'Open' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
+    },
+  );
+
+  it('shows the provider and account separately from the full source address', async () => {
+    const url = 'https://www.youtube.com/@creator/shorts?lang=en';
+    vi.mocked(getFeedById).mockResolvedValue({ ...NEWS, type: 'yt', url });
+    renderFeedPage('/feed/1');
+    expect(await screen.findByText('YouTube · @creator · ID 1')).toBeTruthy();
+    expect(screen.getByText(url)).toBeTruthy();
+  });
+
   it('keeps focus and confirmation available after delete failure', async () => {
     vi.mocked(getFeedById).mockResolvedValue(NEWS);
     vi.mocked(deleteFeedById).mockRejectedValue(new Error('offline'));
     renderFeedPage('/feed/1');
 
     expect(await screen.findByText('News')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete feed' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
 
-    const deleteButton = screen.getByRole('button', { name: 'Delete feed source' });
+    const deleteButton = screen.getByRole('button', { name: 'Delete' });
     deleteButton.focus();
     fireEvent.click(deleteButton);
     expect((await screen.findByRole('alert')).textContent).toBe('Could not delete this feed source. Try again.');
     expect(document.activeElement).toBe(deleteButton);
-    expect(screen.getByRole('button', { name: 'Delete feed source' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy();
   });
 
   it('requires a new deletion confirmation after navigating to another feed', async () => {
@@ -101,13 +149,13 @@ describe('FeedPage', () => {
     renderFeedPage('/feed/1');
 
     expect(await screen.findByText('Feed 1')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.getByRole('button', { name: 'Delete feed source' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete feed' }));
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('link', { name: 'Next feed' }));
     expect(await screen.findByText('Feed 2')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Delete feed source' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delete feed' })).toBeTruthy();
     expect(vi.mocked(deleteFeedById)).not.toHaveBeenCalled();
   });
 });
