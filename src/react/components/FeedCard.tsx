@@ -4,14 +4,18 @@ import { Link } from 'react-router';
 
 import '../../styles/feed-card.css';
 import { STEAM_WISHLIST_FEED } from '../../../shared/feedTypes';
+import { feedSourceLabel } from '../domain/feedSourceLabel';
 import { isInboxFeed } from '../domain/inbox';
 import type { Feed } from '../types';
 import { getFeedIcon } from './feedIcons';
 
-function FeedContent({ feed, actionCopyKey }: { feed: Feed; actionCopyKey: 'feed.openDetails' | 'feed.details' }) {
+function FeedContent({ feed, asLink }: { feed: Feed; asLink: boolean }) {
   const { t } = useTranslation();
   const feedIcon = getFeedIcon(feed);
-  const displayUrl = isInboxFeed(feed) ? t('inbox.description') : feed.type === STEAM_WISHLIST_FEED.type ? feed.url.split('?')[0] : feed.url;
+  const address = feed.type === STEAM_WISHLIST_FEED.type ? feed.url.split('?')[0] : feed.url;
+  const inbox = isInboxFeed(feed);
+  const compact = asLink && !inbox;
+  const displayUrl = inbox ? t('inbox.description') : compact ? feedSourceLabel(address) : address;
   return (
     <>
       <span
@@ -27,9 +31,9 @@ function FeedContent({ feed, actionCopyKey }: { feed: Feed; actionCopyKey: 'feed
         <strong className="feed__title">{feed.title}</strong>
         <span className="feed__meta"><span className="feed__id">#{feed.id}</span></span>
       </span>
-      <span className="feed__url">{displayUrl}</span>
+      <span className={compact ? 'feed__url feed__url--compact' : 'feed__url'}>{displayUrl}</span>
       <span className="feed__action">
-        <span className="feed__action-copy">{t(actionCopyKey)}</span>
+        <span className="feed__action-copy">{t(asLink ? 'feed.openDetails' : 'feed.details')}</span>
         <span className="feed__action-hint">{t('feed.sourceRecord')}</span>
       </span>
     </>
@@ -41,11 +45,11 @@ export const FeedCard = memo(function FeedCard({ feed, asLink = true }: { feed: 
 
   return asLink ? (
     <Link className="feed" to={`/feed/${feed.id}`} aria-label={t('feed.open', { title: feed.title })}>
-      <FeedContent feed={feed} actionCopyKey="feed.openDetails" />
+      <FeedContent feed={feed} asLink />
     </Link>
   ) : (
     <article className="feed">
-      <FeedContent feed={feed} actionCopyKey="feed.details" />
+      <FeedContent feed={feed} asLink={false} />
     </article>
   );
 });
