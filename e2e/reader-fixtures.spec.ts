@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { writeFile, unlink } from 'node:fs/promises';
+import { measureBox } from './mockReader';
 
 test('opens an actual reader item without using saved credentials or remote APIs', async ({ page, baseURL }) => {
   const origin = new URL('/', baseURL).origin;
@@ -145,6 +146,37 @@ test('plays the prefetched Instagram story after Keep with one no-store media re
   await expect(video).toHaveAttribute('src', /\/files\/fixture-story-next$/);
   await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeGreaterThan(0);
   expect(nextStoryRequests).toEqual(['GET']);
+});
+
+test('mobile fullscreen aligns secondary controls above the fixed decision buttons', async ({ page }) => {
+  const footer = page.locator('.reader__item--fullscreen > .reader__footer');
+  for (const width of [320, 360, 361, 390, 560]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/__verify/text/reader?view=review');
+    await expect(page.getByRole('heading', { name: 'Reader text fixture' })).toBeVisible();
+    await page.locator('nav').getByRole('button', { name: 'Open Reader fullscreen' }).click();
+    await expect(footer.locator('.reader__share')).toBeVisible();
+
+    const send = await measureBox(footer.locator('.reader__share'));
+    const priority = footer.locator('.reader__feed-priority');
+    const picker = await measureBox(priority);
+    const keep = await measureBox(footer.getByRole('button', { name: 'Keep', exact: true }));
+    const remove = await measureBox(footer.getByRole('button', { name: 'Delete', exact: true }));
+
+    expect(picker.x - send.x - send.width).toBe(8);
+    expect(send.width).toBe(picker.width);
+    for (const [secondary, primary] of [[send, keep], [picker, remove]]) {
+      expect(secondary.x).toBe(primary.x);
+      expect(secondary.width).toBe(primary.width);
+      expect(secondary.height).toBeLessThan(primary.height);
+      expect(secondary.y + secondary.height).toBeLessThan(primary.y);
+      expect(primary.y + primary.height).toBe(844 - 12);
+    }
+    expect(await priority.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+    await page.locator('main').getByRole('button', { name: 'Exit Reader fullscreen' }).click();
+    await expect(page.locator('main')).not.toHaveAttribute('data-reader-fullscreen', 'true');
+  }
 });
 
 test('scrolls the entire Telegram card while keeping fullscreen actions fixed', async ({ page }) => {
