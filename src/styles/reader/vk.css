@@ -1,5 +1,6 @@
 /* VK cards size themselves from their media instead of the generic card grid. */
 .reader-card--vk {
+  --reader-image-radius: 12px;
   width: fit-content;
   max-width: 100%;
   gap: 12px;
@@ -20,7 +21,7 @@
 
 .reader-card--vk .reader-card__preview {
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--reader-image-radius);
 }
 
 .reader-card--vk .reader-card__preview--image {
@@ -68,6 +69,11 @@
   color: #fff;
 }
 
+.reader-card__vk-carousel-arrow,
+.reader-card__vk-carousel-count {
+  background: rgb(12 16 24 / 60%);
+}
+
 .reader-card__vk-carousel-arrow {
   position: absolute;
   top: 50%;
@@ -77,15 +83,13 @@
   place-items: center;
   border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 50%;
-  background: rgb(12 16 24 / 42%);
   color: inherit;
   font-size: 30px;
   line-height: 1;
-  opacity: 0.58;
   pointer-events: auto;
   cursor: pointer;
   transform: translateY(-50%);
-  transition: opacity 160ms ease, background 160ms ease;
+  transition: background 160ms ease;
 }
 
 .reader-card__vk-carousel-arrow--previous {
@@ -102,17 +106,14 @@
   left: 50%;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgb(12 16 24 / 42%);
   font-size: 0.72rem;
   font-weight: 600;
-  opacity: 0.76;
   transform: translateX(-50%);
 }
 
 .reader-card__vk-carousel-arrow:hover,
 .reader-card__vk-carousel-arrow:focus-visible {
   background: rgb(12 16 24 / 75%);
-  opacity: 1;
 }
 
 .reader-card__vk-carousel-arrow:focus-visible {
@@ -124,7 +125,7 @@
   gap: 10px;
   padding: 16px 20px 18px;
   border: 1px solid var(--color-card-border);
-  border-radius: 18px;
+  border-radius: var(--reader-image-radius);
   background: linear-gradient(160deg, var(--color-card-hover), var(--color-card));
   box-shadow: var(--shadow-card);
 }

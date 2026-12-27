@@ -305,8 +305,8 @@ describe('FeedItemCard media providers', () => {
 
     const image = await screen.findByAltText('Preview for inst: photographer');
     expect(image.closest('.reader-card__preview--image')).toBeTruthy();
-    expect(image.style.borderRadius).toBe('22px');
-    expect(image.style.clipPath).toBe('inset(0 round 22px)');
+    expect(image.style.borderRadius).toBe('var(--reader-image-radius, 22px)');
+    expect(image.style.clipPath).toBe('inset(0 round var(--reader-image-radius, 22px))');
     expect(image.closest('.reader-card--instagram-photo')).toBeTruthy();
     expect(image.closest('.reader-card--portrait-image')).toBeTruthy();
     expect(screen.queryByTitle('Video preview for inst: photographer')).toBeNull();

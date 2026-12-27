@@ -8,16 +8,20 @@
   justify-self: end;
   overflow: hidden;
   border: 1px solid color-mix(in oklch, var(--color-border) 75%, transparent);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--color-control-well);
   color: var(--color-ink-inverse);
 }
 
+.reader__share,
 .reader__feed-priority-label {
-  padding: 0 10px;
-  color: var(--color-muted);
-  font-size: 0.74rem;
+  color: var(--color-ink-inverse);
+  font-size: 0.82rem;
   font-weight: 750;
+}
+
+.reader__feed-priority-label {
+  padding: 0 5px;
   white-space: nowrap;
 }
 
@@ -110,11 +114,8 @@
   min-height: 36px;
   padding: 0 13px;
   border: 1px solid color-mix(in oklch, var(--color-border) 75%, transparent);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--color-control-well);
-  color: var(--color-ink-inverse);
-  font-size: 0.82rem;
-  font-weight: 750;
 }
 
 .reader__share:hover {

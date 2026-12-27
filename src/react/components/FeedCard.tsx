@@ -32,10 +32,6 @@ function FeedContent({ feed, asLink }: { feed: Feed; asLink: boolean }) {
         <span className="feed__meta"><span className="feed__id">#{feed.id}</span></span>
       </span>
       <span className={compact ? 'feed__url feed__url--compact' : 'feed__url'}>{displayUrl}</span>
-      <span className="feed__action">
-        <span className="feed__action-copy">{t(asLink ? 'feed.openDetails' : 'feed.details')}</span>
-        <span className="feed__action-hint">{t('feed.sourceRecord')}</span>
-      </span>
     </>
   );
 }
@@ -46,10 +42,17 @@ export const FeedCard = memo(function FeedCard({ feed, asLink = true }: { feed: 
   return asLink ? (
     <Link className="feed" to={`/feed/${feed.id}`} aria-label={t('feed.open', { title: feed.title })}>
       <FeedContent feed={feed} asLink />
+      <svg className="feed__chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+        <path d="m9 6 6 6-6 6" />
+      </svg>
     </Link>
   ) : (
     <article className="feed">
       <FeedContent feed={feed} asLink={false} />
+      <span className="feed__action">
+        <span className="feed__action-copy">{t('feed.details')}</span>
+        <span className="feed__action-hint">{t('feed.sourceRecord')}</span>
+      </span>
     </article>
   );
 });
