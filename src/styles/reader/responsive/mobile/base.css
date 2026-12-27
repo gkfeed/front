@@ -100,3 +100,10 @@
     display: none;
   }
 }
+
+@media (min-width: 361px) and (max-width: 375px) {
+  .reader__count-row .reader__share,
+  .reader__count-row .reader__feed-priority-label {
+    font-size: 0.75rem;
+  }
+}
