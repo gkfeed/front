@@ -80,7 +80,7 @@ const en = {
     typeIcon: '{{type}} feed type',
     item: 'Feed item',
     priorityControls: 'Priority for feed #{{feedId}}',
-    priorityLabel: 'Feed priority',
+    priorityLabel: 'Priority',
     increasePriority: 'Increase priority for feed #{{feedId}}',
     decreasePriority: 'Decrease priority for feed #{{feedId}}',
   },
