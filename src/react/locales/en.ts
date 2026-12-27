@@ -255,6 +255,10 @@ const en = {
     retry: 'Retry',
   },
   settings: {
+    autosave: 'Autosave',
+    decreaseThreshold: 'Decrease threshold',
+    increaseThreshold: 'Increase threshold',
+    adultContent: 'Adult content',
     button: 'Settings',
     description: 'Preferences and appearance',
     general: 'General',
