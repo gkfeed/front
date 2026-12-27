@@ -36,6 +36,30 @@ test('opens an actual reader item without using saved credentials or remote APIs
   expect(remoteRequests).toEqual([]);
 });
 
+test.describe('Russian Reader priority', () => {
+  test.use({ locale: 'ru-RU', viewport: { width: 360, height: 844 } });
+
+  test('fits the label and buttons above the narrow-screen cutoff', async ({ page }) => {
+    await page.goto('/__verify/text/reader?view=review');
+    const priority = page.locator('.reader__feed-priority');
+    const label = priority.getByText('Приоритет', { exact: true });
+    const checkPriority = async () => {
+      await expect(label).toBeVisible();
+      await expect(priority.getByRole('button', { name: 'Понизить приоритет фида #1' })).toBeVisible();
+      await expect(priority.getByRole('button', { name: 'Повысить приоритет фида #1' })).toBeVisible();
+      expect(await priority.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    };
+
+    await expect(priority.getByRole('button')).toHaveCount(2);
+    await expect(label).toBeHidden();
+    await page.setViewportSize({ width: 361, height: 844 });
+    await checkPriority();
+    await page.getByRole('button', { name: 'Открыть чтение во весь экран' }).click();
+    await expect(page.locator('main[data-reader-fullscreen="true"]')).toBeVisible();
+    await checkPriority();
+  });
+});
+
 test('renders a custom raw API item from a JSON file', async ({ page }) => {
   const name = `custom-${test.info().workerIndex}.local`;
   const path = `dev/reader-fixtures/${name}.json`;

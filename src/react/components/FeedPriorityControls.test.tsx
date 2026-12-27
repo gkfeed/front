@@ -30,7 +30,7 @@ describe('FeedPriorityControls', () => {
       </FeedPriorityContext>,
     );
 
-    expect(screen.getByText('Feed priority')).toBeTruthy();
+    expect(screen.getByText('Priority')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Decrease priority for feed #7' }));
     fireEvent.click(screen.getByRole('button', { name: 'Increase priority for feed #7' }));
 

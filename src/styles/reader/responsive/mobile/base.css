@@ -87,6 +87,13 @@
   }
 }
 
+@media (max-width: 375px) {
+  /* Leave room for Приоритет alongside both buttons in a half-width column. */
+  .reader__count-row .reader__feed-priority-label {
+    font-size: 0.74rem;
+  }
+}
+
 @media (max-width: 360px) {
   .reader__count-row .reader__feed-priority-label,
   .reader__remaining .reader__reset svg {

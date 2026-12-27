@@ -88,7 +88,7 @@ const ru = {
     typeIcon: 'Тип ленты: {{type}}',
     item: 'Элемент ленты',
     priorityControls: 'Приоритет фида #{{feedId}}',
-    priorityLabel: 'Feed priority',
+    priorityLabel: 'Приоритет',
     increasePriority: 'Повысить приоритет фида #{{feedId}}',
     decreasePriority: 'Понизить приоритет фида #{{feedId}}',
   },
