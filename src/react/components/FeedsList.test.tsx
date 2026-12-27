@@ -30,7 +30,10 @@ describe('FeedListPage', () => {
 
     expect(screen.getByLabelText('Loading feeds')).toBeTruthy();
     expect(screen.getByText('Loading feeds.')).toBeTruthy();
-    expect(await screen.findByText('News')).toBeTruthy();
+    const card = await screen.findByRole('link', { name: 'Open feed News' });
+    expect(card.getAttribute('href')).toBe('/feed/1');
+    expect(card.textContent).not.toMatch(/Open details|source record/i);
+    expect(card.querySelector('svg.feed__chevron[aria-hidden="true"]')).toBeTruthy();
     expect(screen.getByText('Showing 1 feed.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search feeds'), { target: { value: 'missing' } });
     await waitFor(() => expect(screen.getByText('No matching feeds.')).toBeTruthy());
