@@ -105,6 +105,35 @@
   justify-self: center;
 }
 
+.feed-delete {
+  display: inline-grid;
+  padding-inline: 0;
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-danger);
+}
+
+.feed-delete:hover {
+  background: color-mix(in srgb, var(--color-danger) 18%, transparent);
+}
+
+/* Keep the original localized button width while fitting the icon inside its padding. */
+.feed-delete__size {
+  grid-area: 1 / 1;
+  padding-inline: 20px;
+  visibility: hidden;
+}
+
+.feed-delete__label {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
 .inbox-details {
   display: grid;
   gap: 10px;

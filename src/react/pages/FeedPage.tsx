@@ -95,6 +95,7 @@ function DeleteActions({
   onDelete: () => void;
 }) {
   const { t } = useTranslation();
+  const deleteLabel = t('feedDetails.delete');
   const isConfirmingDelete = deleteStatus !== 'idle';
   const isDeleting = deleteStatus === 'deleting';
 
@@ -113,8 +114,14 @@ function DeleteActions({
           </div>
         </>
       ) : (
-        <button type="button" onClick={onRequestDelete} className="ui-button--danger" disabled={isDeleting}>
-          {t('feedDetails.delete')}
+        <button type="button" onClick={onRequestDelete} className="ui-button--danger feed-delete" disabled={isDeleting}>
+          <span aria-hidden="true" className="feed-delete__size">{deleteLabel}</span>
+          <span className="feed-delete__label">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M6 6l12 12M6 18L18 6" />
+            </svg>
+            {deleteLabel}
+          </span>
         </button>
       )}
       {deleteStatus === 'error' ? (
