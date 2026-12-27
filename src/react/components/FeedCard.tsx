@@ -29,7 +29,7 @@ function FeedContent({ feed, asLink }: { feed: Feed; asLink: boolean }) {
       </span>
       <span className="feed__topline">
         <strong className="feed__title">{feed.title}</strong>
-        <span className="feed__meta"><span className="feed__id">#{feed.id}</span></span>
+        {!asLink && <span className="feed__meta"><span className="feed__id">#{feed.id}</span></span>}
       </span>
       <span className={compact ? 'feed__url feed__url--compact' : 'feed__url'}>{displayUrl}</span>
     </>
