@@ -16,6 +16,25 @@ beforeEach(() => {
 
 describe('Instagram OpenGraph provider', () => {
   it.each([
+    [false, 'photo'],
+    [true, 'video'],
+  ] as const)('ignores related videos when is_video is %s', async (isVideo, type) => {
+    const data = {
+      shortcode_media: { is_video: isVideo, display_url: 'https://example.org/A.jpg' },
+      related: [{ is_video: true, video_url: 'https://example.org/B.mp4' }],
+    };
+    requestPublicHttp.mockImplementation(async (url: URL) => htmlResponse(
+      `<script type="application/json">${JSON.stringify(data)}</script>`, url,
+    ));
+
+    await expect(fetchOpenGraph('https://www.instagram.com/p/DcZUpIItbZu/')).resolves.toMatchObject({
+      type,
+      image: 'https://example.org/A.jpg',
+      video: null,
+    });
+  });
+
+  it.each([
     ['/p/DcZUpIItbZu/', 'GraphVideo', true, 'video'],
     ['/p/DcZUpIItbZu/', 'GraphImage', false, 'photo'],
     ['/reel/DcZUpIItbZu/', 'GraphVideo', true, 'video'],

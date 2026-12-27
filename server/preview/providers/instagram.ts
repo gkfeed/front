@@ -1,3 +1,5 @@
+import { isRecord } from '../../../shared/valueGuards.js';
+import { parseAssignedJson } from '../../assignedJson.js';
 import { decodeHtml } from '../html.js';
 import { isInstagramMediaUrl } from '../../../shared/urlRules.js';
 import type { OpenGraphProviderAdapter } from '../openGraphProviderAdapter.js';
@@ -37,62 +39,54 @@ function parseInstagramOpenGraph(html: string, pageUrl: URL) {
 export function parseInstagramEmbedMedia(
   html: string,
 ): { type: 'video' | 'photo'; videoUrl: string | null; imageUrl: string | null } | null {
-  const normalized = html.replace(/\\"/g, '"');
-  const mediaIndex = findInstagramMediaIndex(normalized);
-  if (mediaIndex < 0) return null;
+  const media = findInstagramMedia(html);
+  if (!isRecord(media)) return null;
 
-  const mediaData = normalized.slice(mediaIndex);
-  const encodedImageUrl = mediaData.match(
-    /"display_url"\s*:\s*"((?:\\.|[^"\\])*)"/i,
-  )?.[1];
-  const imageUrl = decodeInstagramMediaUrl(encodedImageUrl);
-  const videoVersions = mediaData.match(/"video_versions"\s*:\s*\[([\s\S]*?)\]/i)?.[1];
-  if (
-    /"is_video"\s*:\s*true/i.test(mediaData)
-    || /"media_type"\s*:\s*2(?:\D|$)/i.test(mediaData)
-    || videoVersions
-  ) {
-    const encodedVideoUrl = mediaData.match(
-      /"video_url"\s*:\s*"((?:\\.|[^"\\])*)"/i,
-    )?.[1] ?? videoVersions?.match(
-      /"url"\s*:\s*"((?:\\.|[^"\\])*)"/i,
-    )?.[1];
+  const imageUrl = decodeInstagramMediaUrl(media.display_url);
+  const versions = Array.isArray(media.video_versions) ? media.video_versions : [];
+  if (media.is_video === true || media.media_type === 2 || versions.length) {
+    const version = versions.find((item) => isRecord(item) && typeof item.url === 'string');
     return {
       type: 'video',
-      videoUrl: decodeInstagramMediaUrl(encodedVideoUrl),
+      videoUrl: decodeInstagramMediaUrl(media.video_url ?? version?.url),
       imageUrl,
     };
   }
-  if (/"is_video"\s*:\s*false/i.test(mediaData)) {
+  if (media.is_video === false || media.media_type === 1) {
     return { type: 'photo', videoUrl: null, imageUrl };
   }
   return null;
 }
 
-function findInstagramMediaIndex(html: string): number {
-  for (const marker of [
-    '"shortcode_media"',
-    '"xdt_api__v1__media__shortcode__web_info"',
-    '"video_versions"',
-  ]) {
+function findInstagramMedia(html: string): unknown {
+  for (const key of ['shortcode_media', 'xdt_api__v1__media__shortcode__web_info', 'video_versions']) {
+    const marker = '"' + key + '"';
+    const escaped = '\\"' + key + '\\"';
     const index = html.indexOf(marker);
-    if (index >= 0) return index;
+    const escapedIndex = index < 0 ? html.indexOf(escaped) : -1;
+    if (index < 0 && escapedIndex < 0) continue;
+
+    const value = index >= 0
+      ? html.slice(index + marker.length)
+      : html.slice(escapedIndex + escaped.length).replace(/\\(["\\])/g, '$1');
+
+    // Never skip a missing media object and pick up a later recommendation.
+    if (key === 'video_versions') {
+      if (!/^\s*:\s*\[\s*\{/.test(value)) return null;
+      const version = parseAssignedJson(value, ':');
+      return isRecord(version) ? { video_versions: [version] } : null;
+    }
+    if (!/^\s*:\s*\{/.test(value)) return null;
+    const media = parseAssignedJson(value, ':');
+    if (key === 'shortcode_media') return media;
+    return isRecord(media) && Array.isArray(media.items) ? media.items[0] : null;
   }
-  return -1;
+  return null;
 }
 
-function decodeInstagramMediaUrl(value: string | undefined): string | null {
-  if (!value) return null;
-
-  let decoded: unknown;
-  try {
-    const normalizedEscapes = value.replace(/\\{2,}(?=[/u])/g, '\\');
-    decoded = JSON.parse(`"${normalizedEscapes}"`);
-  } catch {
-    return null;
-  }
-  if (typeof decoded !== 'string') return null;
-  const decodedUrl = decodeHtml(decoded);
+function decodeInstagramMediaUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  const decodedUrl = decodeHtml(value.replace(/\\\//g, '/').replace(/\\u0026/gi, '&'));
 
   let url: URL;
   try {

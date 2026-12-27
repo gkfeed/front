@@ -33,6 +33,37 @@ describe('parseInstagramEmbedMedia', () => {
     });
   });
 
+  it('uses only the first modern media item', () => {
+    const html = JSON.stringify({
+      xdt_api__v1__media__shortcode__web_info: {
+        items: [
+          { media_type: 1, display_url: 'https://example.org/photo.jpg' },
+          { media_type: 2, video_versions: [{ url: 'https://example.org/other.mp4' }] },
+        ],
+      },
+    });
+
+    expect(parseInstagramEmbedMedia(html)).toEqual({
+      type: 'photo',
+      videoUrl: null,
+      imageUrl: 'https://example.org/photo.jpg',
+    });
+  });
+
+  it('does not skip a null post to read a recommendation', () => {
+    const html = JSON.stringify({ shortcode_media: null, related: [{ is_video: true }] });
+    expect(parseInstagramEmbedMedia(html)).toBeNull();
+  });
+
+  it('still supports standalone video versions', () => {
+    const html = JSON.stringify({ video_versions: [{ url: 'https://example.org/video.mp4' }] });
+    expect(parseInstagramEmbedMedia(html)).toEqual({
+      type: 'video',
+      videoUrl: 'https://example.org/video.mp4',
+      imageUrl: null,
+    });
+  });
+
   it('extracts a playable video URL from modern media info', () => {
     const payload = JSON.stringify({
       xdt_api__v1__media__shortcode__web_info: {
