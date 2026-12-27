@@ -103,6 +103,12 @@ a.feed:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.feed__url--compact {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .feed__action {
   display: inline-flex;
   justify-content: space-between;
