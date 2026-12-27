@@ -4,14 +4,18 @@ import { Link } from 'react-router';
 
 import '../../styles/feed-card.css';
 import { STEAM_WISHLIST_FEED } from '../../../shared/feedTypes';
+import { feedSourceLabel } from '../domain/feedSourceLabel';
 import { isInboxFeed } from '../domain/inbox';
 import type { Feed } from '../types';
 import { getFeedIcon } from './feedIcons';
 
-function FeedContent({ feed }: { feed: Feed }) {
+function FeedContent({ feed, asLink }: { feed: Feed; asLink: boolean }) {
   const { t } = useTranslation();
   const feedIcon = getFeedIcon(feed);
-  const displayUrl = isInboxFeed(feed) ? t('inbox.description') : feed.type === STEAM_WISHLIST_FEED.type ? feed.url.split('?')[0] : feed.url;
+  const address = feed.type === STEAM_WISHLIST_FEED.type ? feed.url.split('?')[0] : feed.url;
+  const inbox = isInboxFeed(feed);
+  const compact = asLink && !inbox;
+  const displayUrl = inbox ? t('inbox.description') : compact ? feedSourceLabel(address) : address;
   return (
     <>
       <span
@@ -27,7 +31,7 @@ function FeedContent({ feed }: { feed: Feed }) {
         <strong className="feed__title">{feed.title}</strong>
         <span className="feed__meta"><span className="feed__id">#{feed.id}</span></span>
       </span>
-      <span className="feed__url">{displayUrl}</span>
+      <span className={compact ? 'feed__url feed__url--compact' : 'feed__url'}>{displayUrl}</span>
     </>
   );
 }
@@ -37,14 +41,14 @@ export const FeedCard = memo(function FeedCard({ feed, asLink = true }: { feed: 
 
   return asLink ? (
     <Link className="feed" to={`/feed/${feed.id}`} aria-label={t('feed.open', { title: feed.title })}>
-      <FeedContent feed={feed} />
+      <FeedContent feed={feed} asLink />
       <svg className="feed__chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
         <path d="m9 6 6 6-6 6" />
       </svg>
     </Link>
   ) : (
     <article className="feed">
-      <FeedContent feed={feed} />
+      <FeedContent feed={feed} asLink={false} />
       <span className="feed__action">
         <span className="feed__action-copy">{t('feed.details')}</span>
         <span className="feed__action-hint">{t('feed.sourceRecord')}</span>
