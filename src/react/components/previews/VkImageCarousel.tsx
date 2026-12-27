@@ -9,6 +9,15 @@ import {
   type ImagePresentationMetrics,
 } from './feedItemImagePresentation';
 
+function SlideChevron({ direction }: { direction: 'previous' | 'next' }) {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={direction === 'previous' ? 'M13 4l-6 6 6 6' : 'M7 4l6 6-6 6'} />
+    </svg>
+  );
+}
+
 export function VkImageCarousel({ href, preview, onPreviewError, hostname = 'VK' }: {
   href: string;
   preview: LocalizedFeedItemPreview;
@@ -96,10 +105,14 @@ export function VkImageCarousel({ href, preview, onPreviewError, hostname = 'VK'
       ) : null}
       {images.length > 1 ? <div className="reader-card__vk-carousel-controls">
         <button className="reader-card__vk-carousel-arrow reader-card__vk-carousel-arrow--previous"
-          type="button" aria-label={t('preview.previousSlide')} onClick={() => move(-1)}>‹</button>
+          type="button" aria-label={t('preview.previousSlide')} onClick={() => move(-1)}>
+          <SlideChevron direction="previous" />
+        </button>
         <span className="reader-card__vk-carousel-count" aria-live="polite">{index + 1} / {images.length}</span>
         <button className="reader-card__vk-carousel-arrow reader-card__vk-carousel-arrow--next"
-          type="button" aria-label={t('preview.nextSlide')} onClick={() => move(1)}>›</button>
+          type="button" aria-label={t('preview.nextSlide')} onClick={() => move(1)}>
+          <SlideChevron direction="next" />
+        </button>
       </div> : null}
     </div>
   );
