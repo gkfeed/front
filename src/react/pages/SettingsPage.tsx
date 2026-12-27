@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import '../../styles/settings-page.css';
 
 import { FeedPriorityPicker } from '../components/FeedPriorityPicker';
+import { McpSettings } from '../components/McpSettings';
 import { InboxPicker } from '../components/InboxPicker';
 import { NsfwPicker } from '../components/NsfwPicker';
 import { SettingsChoices } from '../components/SettingsChoices';
@@ -76,6 +77,9 @@ export function SettingsPage() {
       </SettingsSection>
       <SettingsSection title={t('settings.content')}>
         <NsfwPicker />
+      </SettingsSection>
+      <SettingsSection title="MCP">
+        <McpSettings />
       </SettingsSection>
       <SettingsSection title={t('settings.plugins')}>
         <PluginSettings />

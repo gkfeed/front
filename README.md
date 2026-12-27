@@ -242,3 +242,18 @@ Set `OPENROUTER_API_KEY` on the BFF process. The key stays on the server.
 `OPENROUTER_SUMMARY_MODEL` optionally overrides the default `deepseek/deepseek-v4.1-flash-1017`.
 The request uses extracted article text, capped at 60,000 characters, and summaries
 are cached in server memory for 30 minutes. Failed requests can be retried.
+
+## MCP access
+
+Route HTTPS `/mcp` to the Go API alongside `/api/v2`. Deploy
+[gkfeed/infra#10](https://github.com/gkfeed/infra/pull/10) and
+[gkfeed/api#36](https://github.com/gkfeed/api/pull/36) first.
+
+In Settings → MCP, create a named key and copy it before dismissing it.
+Configure the agent with the displayed Streamable HTTP URL and the key as a
+Bearer token. Keep the token out of prompts and URLs. Enable Add alone for
+screenshot imports. The agent turns account names into profile URLs and
+calls `add_feeds` with up to 50 entries. Read reveals existing subscriptions
+and item content. Delete allows removing items and entire subscriptions.
+Permission changes apply on the next request. Reconnect if the client caches
+its list of tools.
