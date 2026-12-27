@@ -8,10 +8,5 @@ export function FeedListPage() {
   const { t } = useTranslation();
   const model = useFeedsList(t);
 
-  return (
-    <section aria-labelledby="feeds-page-title">
-      <h1 id="feeds-page-title" className="page-title">{t('pages.feedSources')}</h1>
-      <FeedsList model={model} />
-    </section>
-  );
+  return <FeedsList model={model} />;
 }
