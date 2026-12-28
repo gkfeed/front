@@ -3,8 +3,8 @@ import { hostnameOf, parseUrl } from './feedItemUrls';
 import { INBOX_FEED, isInboxFeed } from './inbox';
 
 export const FEED_SUBSCRIPTION_PRESETS = [
-  { type: 'shiki:ongoing', url: 'https://shikimori.one/', copyKey: 'shikiOngoing', mark: 'SH' },
-  { type: INBOX_FEED.type, url: INBOX_FEED.url, copyKey: 'inbox', mark: 'IN' },
+  { type: 'shiki:ongoing', url: 'https://shikimori.one/', copyKey: 'shikiOngoing' },
+  { type: INBOX_FEED.type, url: INBOX_FEED.url, copyKey: 'inbox' },
 ] as const;
 
 export type FeedSubscriptionPresetType = (typeof FEED_SUBSCRIPTION_PRESETS)[number]['type'];

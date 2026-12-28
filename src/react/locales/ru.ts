@@ -101,7 +101,7 @@ const ru = {
       heading: 'Готовые ленты',
       addedLabel: '{{title}}, уже добавлено',
       shikiOngoing: { name: 'Шикимори', description: 'Онгоинги аниме', title: 'Онгоинги Шикимори' },
-      inbox: { name: 'Inbox', description: 'Материалы, которые вам отправляют', title: 'Inbox' },
+      inbox: { name: 'Inbox', description: 'Присланные материалы', title: 'Inbox' },
     },
     title: 'Название (необязательно)',
     automaticType: 'Определить автоматически',
