@@ -328,11 +328,27 @@
 }
 
 .creator__settings summary {
-  width: fit-content;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding-block: 6px;
-  color: var(--color-ink);
-  font-weight: 600;
+  list-style: none;
+  color: color-mix(in srgb, var(--color-ink) 85%, var(--color-page));
+  font-weight: 400;
   cursor: pointer;
+}
+
+.creator__settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.creator__settings summary:hover {
+  color: var(--color-ink);
+}
+
+.creator__settings[open] summary svg {
+  transform: rotate(180deg);
 }
 
 .creator__settings[open] summary {
