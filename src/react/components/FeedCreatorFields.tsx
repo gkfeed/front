@@ -44,7 +44,7 @@ export function FeedCreatorFields({
         {...field}
         key={field.id}
         labelKey={link ? 'creator.link' : field.labelKey}
-        canPaste={link && !field.readOnly}
+        byLink={byLink}
         errorKey={field.id === 'url' ? urlErrors.get(feed.type) ?? field.errorKey : field.errorKey}
         value={feed[field.id]}
         invalid={submitted && !isFeedFieldValid(field.id)}
@@ -60,7 +60,13 @@ export function FeedCreatorFields({
         <>
           {fields.filter(({ id }) => id === 'url').map(renderField)}
           <details ref={settings} className="creator__settings">
-            <summary>{t('creator.settings')}</summary>
+            <summary>
+              {t('creator.settings')}
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
             <div className="creator__fields">{optional.map(renderField)}</div>
           </details>
         </>
@@ -71,7 +77,7 @@ export function FeedCreatorFields({
 
 function FeedCreatorField({
   id,
-  canPaste,
+  byLink,
   labelKey,
   type,
   value,
@@ -82,13 +88,14 @@ function FeedCreatorField({
   disabled,
   onChange,
 }: FeedCreatorFieldConfig & {
-  canPaste: boolean;
+  byLink: boolean;
   value: string;
   invalid: boolean;
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
+  const canPaste = byLink && id === 'url' && !readOnly;
   const errorId = `${id}-error`;
   const label = t(labelKey);
   const input = useRef<HTMLInputElement>(null);
@@ -115,6 +122,7 @@ function FeedCreatorField({
         <>
           <span id="type-label" className="field__label">{label}</span>
           <FeedTypePicker
+            byLink={byLink}
             value={value}
             disabled={disabled}
             invalid={invalid}

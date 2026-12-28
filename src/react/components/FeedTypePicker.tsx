@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import '../../styles/type-picker.css';
@@ -6,9 +6,11 @@ import { getFeedTypeIcon } from './feedIcons';
 import type { FeedTypeOption } from '../../../shared/feedTypes';
 import { FEED_CREATION_TYPE_OPTIONS, INSTAGRAM_BOTH } from '../domain/feedCreator';
 
-type PickerOption = Pick<FeedTypeOption, 'value' | 'label' | 'display'>;
+type PickerOption = Pick<FeedTypeOption, 'value' | 'label' | 'display'>
+  | { value: ''; label: string; display: 'automatic' };
 
 interface FeedTypePickerProps {
+  byLink: boolean;
   value: string;
   invalid: boolean;
   disabled: boolean;
@@ -16,25 +18,34 @@ interface FeedTypePickerProps {
   onChange: (value: string) => void;
 }
 
-export function FeedTypePicker({ value, invalid, disabled, errorId, onChange }: FeedTypePickerProps) {
+export function FeedTypePicker({ byLink, value, invalid, disabled, errorId, onChange }: FeedTypePickerProps) {
   const { t } = useTranslation();
-  const automatic: PickerOption = { value: '', label: t('creator.automaticType'), display: 'initials' };
+  const trigger = useRef<HTMLButtonElement>(null);
+  const automatic: PickerOption = {
+    value: '', label: t('creator.automaticType'), display: byLink ? 'automatic' : 'initials',
+  };
   const options = [
     automatic,
     ...FEED_CREATION_TYPE_OPTIONS,
     { value: INSTAGRAM_BOTH, label: t('creator.instagramBoth'), display: 'icon' } satisfies PickerOption,
   ];
   const [isOpen, setIsOpen] = useState(false);
+  const checkedOption = useRef<HTMLLabelElement>(null);
+  useLayoutEffect(() => {
+    if (byLink && isOpen) checkedOption.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [byLink, isOpen]);
+
   const selectedOption = options.find((option) => option.value === value) ?? automatic;
 
-  function selectType(nextValue: string) {
-    onChange(nextValue);
+  function closePicker() {
+    if (byLink) trigger.current?.focus();
     setIsOpen(false);
   }
 
   return (
-    <div className="type-picker" onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}>
+    <div className="type-picker" onKeyDown={(event) => event.key === 'Escape' && closePicker()}>
       <button
+        ref={trigger}
         className="type-picker__trigger"
         type="button"
         aria-labelledby="type-label type-picker-selected"
@@ -58,7 +69,12 @@ export function FeedTypePicker({ value, invalid, disabled, errorId, onChange }: 
           aria-invalid={invalid ? 'true' : undefined}
         >
           {options.map((option) => (
-            <label key={option.value} className="type-picker__option" htmlFor={typeOptionId(option.value)}>
+            <label
+              key={option.value}
+              ref={value === option.value ? checkedOption : undefined}
+              className="type-picker__option"
+              htmlFor={typeOptionId(option.value)}
+            >
               <input
                 id={typeOptionId(option.value)}
                 className="type-picker__input"
@@ -67,7 +83,10 @@ export function FeedTypePicker({ value, invalid, disabled, errorId, onChange }: 
                 value={option.value}
                 checked={value === option.value}
                 disabled={disabled}
-                onChange={(event) => selectType(event.target.value)}
+                onChange={(event) => {
+                  onChange(event.target.value);
+                  closePicker();
+                }}
               />
               <FeedTypeMark option={option} />
               <span className="type-picker__label">{option.label}</span>
@@ -84,7 +103,13 @@ function FeedTypeMark({ option, selected = false }: { option: PickerOption; sele
 
   return (
     <span className={className} aria-hidden="true">
-      {option.display === 'icon' ? (
+      {option.display === 'automatic' ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+          strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6M10 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" />
+        </svg>
+      ) : option.display === 'icon' ? (
         <svg viewBox="0 0 48 48" focusable="false">
           <path d={getFeedTypeIcon(option.value === INSTAGRAM_BOTH ? 'inst' : option.value).path} fill="currentColor" />
         </svg>
