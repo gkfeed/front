@@ -30,39 +30,40 @@ describe('CreateFeedPage', () => {
   it('requires only a URL by default', async () => {
     renderByUrl();
 
+    fireEvent.click(screen.getByText('Additional settings'));
     expect(screen.getByRole('button', { name: 'Type Automatic' })).toBeTruthy();
     expect(screen.getByLabelText('Title (optional)').hasAttribute('required')).toBe(false);
     expect(screen.queryByRole('radiogroup', { name: 'Type' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
-    expect(screen.getByLabelText('URL').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Link').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
 
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'javascript:alert(1)' } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'javascript:alert(1)' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
-    expect(screen.getByLabelText('URL').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Link').getAttribute('aria-invalid')).toBe('true');
     expect(create).not.toHaveBeenCalled();
 
     create.mockRejectedValueOnce(new Error('offline'));
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://www.youtube.com/@gkfeed' } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'https://www.youtube.com/@gkfeed' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
     expect(await screen.findByText('Could not save feed source. Try again.')).toBeTruthy();
-    expect(getControlValue(screen.getByLabelText('URL'))).toBe('https://www.youtube.com/@gkfeed');
+    expect(getControlValue(screen.getByLabelText('Link'))).toBe('https://www.youtube.com/@gkfeed');
 
     create.mockResolvedValueOnce([]);
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: '  https://www.youtube.com/@gkfeed  ' } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: '  https://www.youtube.com/@gkfeed  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
     expect(await screen.findByText('Feed source saved.')).toBeTruthy();
     expect(create).toHaveBeenLastCalledWith({ url: 'https://www.youtube.com/@gkfeed' }, null);
     expect(getPreview).not.toHaveBeenCalled();
-    expect(getControlValue(screen.getByLabelText('URL'))).toBe('');
+    expect(getControlValue(screen.getByLabelText('Link'))).toBe('');
   });
 
   it('passes YouTube tabs to the API without a metadata request', async () => {
     renderByUrl();
     create.mockResolvedValueOnce([]);
     const url = 'https://youtube.com/@gkfeed/shorts?si=shared';
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: url } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: url } });
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
 
     expect(await screen.findByText('Feed source saved.')).toBeTruthy();
@@ -73,6 +74,7 @@ describe('CreateFeedPage', () => {
   it('saves the title and type selected in the form', async () => {
     renderByUrl();
 
+    fireEvent.click(screen.getByText('Additional settings'));
     expect(screen.getByRole('button', { name: 'Type Automatic' }).getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Type Automatic' }));
     expect(screen.getByRole('radiogroup', { name: 'Type' })).toBeTruthy();
@@ -84,7 +86,7 @@ describe('CreateFeedPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
     expect(screen.getByLabelText('Title (optional)').getAttribute('aria-invalid')).toBeNull();
-    expect(screen.getByLabelText('URL').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Link').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
 
     const input = { title: 'News', type: 'yt', url: 'https://example.com/feed.xml' };
@@ -93,7 +95,7 @@ describe('CreateFeedPage', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'YouTube' }));
     expect(screen.queryByRole('radiogroup', { name: 'Type' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Type YouTube' })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: '  https://example.com/feed.xml  ' } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: '  https://example.com/feed.xml  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
     expect(await screen.findByText('Feed source saved.')).toBeTruthy();
     expect(create).toHaveBeenLastCalledWith(input, null);
@@ -103,9 +105,10 @@ describe('CreateFeedPage', () => {
 
   it('requires an author URL when Boosty is selected', () => {
     renderByUrl();
+    fireEvent.click(screen.getByText('Additional settings'));
     fireEvent.click(screen.getByRole('button', { name: 'Type Automatic' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Boosty' }));
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://boosty.to/2hidden/posts/447585f3-52b5-48ac-9f19-e3ed386375a3' } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'https://boosty.to/2hidden/posts/447585f3-52b5-48ac-9f19-e3ed386375a3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
 
     expect(screen.getByRole('alert').textContent).toBe('Enter a Boosty author page URL, such as https://boosty.to/2hidden.');
@@ -120,9 +123,10 @@ describe('CreateFeedPage', () => {
   ])('saves the selected type without requiring a title: %s', async (label, selection) => {
     renderByUrl();
     create.mockResolvedValueOnce([]);
+    fireEvent.click(screen.getByText('Additional settings'));
     fireEvent.click(screen.getByRole('button', { name: 'Type Automatic' }));
     fireEvent.click(screen.getByRole('radio', { name: label }));
-    fireEvent.change(screen.getByLabelText('URL'), { target: { value: 'https://instagram.com/Example/' } });
+    fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'https://instagram.com/Example/' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
 
     expect(await screen.findByText('Feed source saved.')).toBeTruthy();

@@ -38,6 +38,55 @@ async function openCreator(page: Page, create: (route: Route) => Promise<void>) 
   return requests;
 }
 
+test('pastes only on request and keeps settings across toggles', async ({ page }) => {
+  await page.addInitScript((link) => {
+    let reads = 0;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { readText: async () => ++reads === 1 ? `  ${link}  ` : '' },
+    });
+  }, url);
+  const requests = await openCreator(page, (route) => route.abort());
+  const link = page.getByLabel('Link', { exact: true });
+  const settings = page.getByText('Additional settings');
+  const title = page.getByLabel('Title (optional)');
+  await expect(title).toBeHidden();
+  await expect(link).toBeEmpty();
+  await page.getByRole('button', { name: 'Paste from clipboard' }).press('Enter');
+  await expect(link).toHaveValue(url);
+  await expect(link).toBeFocused();
+  await settings.click();
+  await title.fill('Photography');
+  await page.getByRole('button', { name: 'Type Automatic' }).click();
+  await page.getByText('Instagram stories', { exact: true }).click();
+  await settings.click();
+  await expect(title).toBeHidden();
+  await settings.click();
+  await expect(title).toHaveValue('Photography');
+  await expect(page.getByRole('button', { name: 'Type Instagram stories' })).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+for (const state of ['denied', 'unavailable']) {
+  test(`keeps manual entry usable when clipboard access is ${state}`, async ({ page }) => {
+    await page.addInitScript((state) => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: state === 'denied' ? { readText: async () => { throw new DOMException('Denied', 'NotAllowedError'); } } : undefined,
+      });
+    }, state);
+    await openCreator(page, (route) => route.abort());
+    const link = page.getByLabel('Link', { exact: true });
+    await link.fill('draft');
+    await page.getByRole('button', { name: 'Paste from clipboard' }).click();
+    const hint = page.getByText('Could not read the clipboard. Paste the link manually.');
+    await expect(hint).toBeVisible();
+    await expect(link).toBeFocused();
+    await expect(link).toHaveValue('draft');
+    await link.fill(url);
+    await expect(hint).toBeHidden();
+    await expect(link).toHaveValue(url);
+  });
+}
+
 test('detects Twitch channels, respects manual overrides and submits the detected type', async ({ page }) => {
   const channel = 'https://www.twitch.tv/xqc';
   const bodies: unknown[] = [];
@@ -47,6 +96,7 @@ test('detects Twitch channels, respects manual overrides and submits the detecte
     await route.fulfill({ json: { results: [{ created: true, item }] } });
   });
   await mockOpenGraphPreview(page, { url: channel, title: 'xQc - Twitch' });
+  await page.getByText('Additional settings').click();
   const title = page.getByLabel('Title (optional)');
   const lookups: string[] = [];
   await page.route('**/bff/feed-type?*', async (route) => {
@@ -54,7 +104,7 @@ test('detects Twitch channels, respects manual overrides and submits the detecte
     lookups.push(params.get('url')!);
     await route.fulfill({ json: { type: 'twitch', confidence: 0.91 } });
   });
-  const input = page.getByLabel('URL', { exact: true });
+  const input = page.getByLabel('Link', { exact: true });
   const twitch = page.getByRole('button', { name: 'Type Twitch' });
   await input.fill(channel);
   await expect(twitch).toBeVisible();
@@ -81,7 +131,8 @@ test('detects Twitch channels, respects manual overrides and submits the detecte
 test('falls back to a URL title and preserves manual edits across URL changes', async ({ page }) => {
   await openCreator(page, (route) => route.abort());
   await mockOpenGraphPreview(page, { url: 'https://example.com/product-updates' });
-  const input = page.getByLabel('URL', { exact: true });
+  await page.getByText('Additional settings').click();
+  const input = page.getByLabel('Link', { exact: true });
   const title = page.getByLabel('Title (optional)');
   await input.fill('https://example.com/product-updates');
   await expect(title).toHaveValue('Product updates');
@@ -96,6 +147,7 @@ test('falls back to a URL title and preserves manual edits across URL changes', 
 
 test('keeps a title typed while the preview is loading', async ({ page }) => {
   await openCreator(page, (route) => route.abort());
+  await page.getByText('Additional settings').click();
   const title = page.getByLabel('Title (optional)');
   const source = 'https://example.com/updates';
   await mockOpenGraphPreview(page, { url: source, title: 'Late title' });
@@ -103,7 +155,7 @@ test('keeps a title typed while the preview is loading', async ({ page }) => {
     await title.fill('My title');
     await route.fallback();
   });
-  await page.getByLabel('URL', { exact: true }).fill(source);
+  await page.getByLabel('Link', { exact: true }).fill(source);
   await expect(title).toHaveValue('My title');
   await page.waitForRequest((request) => new URL(request.url()).searchParams.get('title') === 'My title');
   await expect(title).toHaveValue('My title');
@@ -116,7 +168,7 @@ test('URL-only Instagram creation accepts two results with one request and no me
     expect(route.request().headers().authorization).toBeUndefined();
     await route.fulfill({ json: { results: [{ created: true, item: posts }, { created: true, item: stories }] } });
   });
-  await page.getByLabel('URL', { exact: true }).fill(url);
+  await page.getByLabel('Link', { exact: true }).fill(url);
   await addFeed(page);
   expect(bodies).toEqual([{ url }]);
   expect(requests).toEqual(['POST /api/v2/feeds']);
@@ -128,11 +180,12 @@ test('manual Instagram selection preserves the title and sends both types atomic
     bodies.push(route.request().postDataJSON());
     await route.fulfill({ json: { results: [{ created: false, item: posts }, { created: true, item: stories }] } });
   });
+  await page.getByText('Additional settings').click();
   await page.getByLabel('Title (optional)').fill('  My title  ');
   await page.getByRole('button', { name: 'Type Automatic' }).click();
   await expect(page.getByRole('radio', { name: 'Author.Today' })).toHaveCount(0);
   await page.getByText('Instagram posts and stories', { exact: true }).click();
-  await page.getByLabel('URL', { exact: true }).fill(url);
+  await page.getByLabel('Link', { exact: true }).fill(url);
   await addFeed(page);
   expect(bodies).toEqual([{ url, title: 'My title', types: ['inst', 'stories'] }]);
   expect(requests).toEqual(['POST /api/v2/feeds']);
@@ -144,10 +197,10 @@ test('a malformed response keeps input for a retry returning an existing resourc
     bodies.push(route.request().postDataJSON());
     await route.fulfill({ json: bodies.length === 1 ? {} : { results: [{ created: false, item: posts }] } });
   });
-  await page.getByLabel('URL', { exact: true }).fill(url);
+  await page.getByLabel('Link', { exact: true }).fill(url);
   await page.getByRole('button', { name: 'Add feed' }).click();
   await expect(page.getByRole('alert')).toHaveText('Could not save feed source. Try again.');
-  await expect(page.getByLabel('URL', { exact: true })).toHaveValue(url);
+  await expect(page.getByLabel('Link', { exact: true })).toHaveValue(url);
   await addFeed(page);
   expect(bodies).toEqual([{ url }, { url }]);
   expect(requests).toEqual(['POST /api/v2/feeds', 'POST /api/v2/feeds']);
@@ -161,12 +214,12 @@ test('type_required allows retry with one explicit Instagram type and no title',
       ? { status: 422, json: { error: { code: 'type_required', message: 'Specify type or types explicitly' } } }
       : { json: { results: [{ created: true, item: posts }] } });
   });
-  await page.getByLabel('URL', { exact: true }).fill(url);
+  await page.getByLabel('Link', { exact: true }).fill(url);
   await page.getByRole('button', { name: 'Add feed' }).click();
   await expect(page.getByRole('alert')).toHaveText('Could not determine the feed type. Select a type and try again.');
   await page.getByRole('button', { name: 'Type Automatic' }).click();
   await page.getByText('Instagram', { exact: true }).click();
-  await expect(page.getByLabel('URL', { exact: true })).toHaveValue(url);
+  await expect(page.getByLabel('Link', { exact: true })).toHaveValue(url);
   await addFeed(page);
   expect(bodies).toEqual([{ url }, { url, type: 'inst' }]);
   expect(requests).toEqual(['POST /api/v2/feeds', 'POST /api/v2/feeds']);
@@ -184,7 +237,8 @@ for (const tab of ['videos', 'shorts', 'streams']) {
         item: { id: 3, userid: 1, title: 'My games', type: 'yt', url: permanent },
       }] } });
     });
-    await page.getByLabel('URL', { exact: true }).fill(input);
+    await page.getByLabel('Link', { exact: true }).fill(input);
+    await page.getByText('Additional settings').click();
     await page.getByLabel('Title (optional)').fill('My games');
     await page.getByRole('button', { name: 'Type Automatic' }).click();
     await page.getByText('YouTube', { exact: true }).click();
@@ -211,16 +265,17 @@ test('retains the YouTube title and type after a resolution error and saves a co
       item: { id: 3, userid: 1, title: 'My games', type: 'yt', url: permanent },
     }] } });
   });
-  await page.getByLabel('URL', { exact: true }).fill(input);
+  await page.getByLabel('Link', { exact: true }).fill(input);
+  await page.getByText('Additional settings').click();
   await page.getByLabel('Title (optional)').fill('My games');
   await page.getByRole('button', { name: 'Type Automatic' }).click();
   await page.getByText('YouTube', { exact: true }).click();
   await page.getByRole('button', { name: 'Add feed' }).click();
   await expect(page.getByRole('alert')).toHaveText('Could not save feed source. Try again.');
-  await expect(page.getByLabel('URL', { exact: true })).toHaveValue(input);
+  await expect(page.getByLabel('Link', { exact: true })).toHaveValue(input);
   await expect(page.getByLabel('Title (optional)')).toHaveValue('My games');
 
-  await page.getByLabel('URL', { exact: true }).fill(permanent);
+  await page.getByLabel('Link', { exact: true }).fill(permanent);
   await addFeed(page);
   expect(bodies).toEqual([
     { url: input, title: 'My games', type: 'yt' },
@@ -323,7 +378,7 @@ test('switches modes with the keyboard and keeps each draft', async ({ page }) =
   const readyToAdd = page.getByRole('radio', { name: 'Ready-to-add feed' });
   const byUrl = page.getByRole('radio', { name: 'By URL' });
   const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
-  const url = page.getByLabel('URL', { exact: true });
+  const url = page.getByLabel('Link', { exact: true });
   await expect(readyToAdd).toBeChecked();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
 
@@ -334,13 +389,15 @@ test('switches modes with the keyboard and keeps each draft', async ({ page }) =
   await expect(url).toBeEmpty();
   const manualUrl = 'https://www.youtube.com/@sendependa_dio_games';
   await url.fill(manualUrl);
+  await page.getByText('Additional settings').click();
   await expect(page.getByRole('button', { name: 'Type Automatic' })).toBeVisible();
 
   await byUrl.press('ArrowLeft');
-  await expect(url).toHaveValue(preset.url);
+  await expect(page.getByLabel('URL', { exact: true })).toHaveValue(preset.url);
   await expect(shortcuts.getByRole('button', { name: 'Shiki ongoing' })).toHaveAttribute('aria-pressed', 'true');
   await readyToAdd.press('ArrowRight');
   await expect(url).toHaveValue(manualUrl);
+  await page.getByText('Additional settings').click();
   await expect(page.getByLabel('Title (optional)')).toBeEmpty();
 });
 
@@ -362,7 +419,8 @@ test('adds a Boosty author and opens a synced video post with empty text', async
   await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 502 }));
   await context.route(item.link, (route) => route.fulfill({ body: 'Boosty post' }));
 
-  await page.getByLabel('URL', { exact: true }).fill(url);
+  await page.getByLabel('Link', { exact: true }).fill(url);
+  await page.getByText('Additional settings').click();
   await expect(page.getByRole('button', { name: 'Type Automatic' })).toBeVisible();
   await addFeed(page);
   expect(saved).toEqual([{ title: feed.title, type: feed.type, url }]);
@@ -393,9 +451,10 @@ test('validates and saves a RuTube channel, then displays its video in the Reade
     await route.fulfill({ json: { results: [{ created: true, item: feed }] } });
   });
 
+  await page.getByText('Additional settings').click();
   await page.getByRole('button', { name: 'Type Automatic' }).click();
   await page.getByText('RuTube', { exact: true }).click();
-  const urlField = page.getByLabel('URL', { exact: true });
+  const urlField = page.getByLabel('Link', { exact: true });
   await urlField.fill(link);
   await page.getByRole('button', { name: 'Add feed' }).click();
   await expect(page.getByRole('alert')).toHaveText('Enter the URL of a public RuTube channel.');

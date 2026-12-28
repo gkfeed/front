@@ -44,6 +44,8 @@ export function FeedCreator({ drafts, presets }: {
     updateFeed,
     submitFeed,
   } = drafts[mode];
+  const manualTypeRequired = saveStatus === 'error'
+    && (saveErrorCode === 'type_required' || saveErrorCode === 'detection_unavailable');
   const showFields = mode === 'url' || hasChosenPreset;
   const visiblePresets = FEED_SUBSCRIPTION_PRESETS.filter(({ type }) => isInboxEnabled || type !== INBOX_FEED.type);
   const presetsUnavailable = presets.isLoading || Boolean(presets.errorMessage);
@@ -71,7 +73,7 @@ export function FeedCreator({ drafts, presets }: {
           </label>
         ))}
       </fieldset>
-      <form key={mode} className="creator__form" onSubmit={onSubmit} noValidate>
+      <form key={mode} className={`creator__form creator__form--${mode}`} onSubmit={onSubmit} noValidate>
         {mode === 'preset' && (
           <div className="feed-rows creator__presets" role="group" aria-label={t('creator.presets.heading')}>
             {visiblePresets.map(({ type, url, copyKey }) => {
@@ -121,6 +123,8 @@ export function FeedCreator({ drafts, presets }: {
         )}
         {showFields && fields.length > 0 && (
           <FeedCreatorFields
+            byLink={mode === 'url'}
+            manualTypeRequired={manualTypeRequired}
             fields={fields}
             feed={feed}
             submitted={submitted}
@@ -132,7 +136,7 @@ export function FeedCreator({ drafts, presets }: {
         {(showFields || saveStatus === 'success') && (
           <FeedCreatorActions
             saveStatus={saveStatus}
-            saveErrorCode={saveErrorCode}
+            manualTypeRequired={manualTypeRequired}
             isSaving={isSaving}
             isAlreadyAdded={isAlreadyAdded}
             showSubmit={showFields}
