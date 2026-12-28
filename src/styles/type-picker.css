@@ -173,3 +173,69 @@
     max-height: 246px;
   }
 }
+
+.creator__settings .type-picker__panel {
+  position: static;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin-top: 8px;
+  padding: 0;
+  max-height: 284px;
+  border-color: var(--color-card-border);
+  border-radius: 12px;
+  background: var(--color-card);
+  box-shadow: none;
+}
+
+.creator__settings .type-picker__option {
+  grid-template-columns: 40px minmax(0, 1fr) 20px;
+  grid-template-rows: auto;
+  justify-items: start;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px;
+  border-radius: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.creator__settings .type-picker__option + .type-picker__option {
+  border-top: 1px solid var(--color-card-border);
+}
+
+.creator__settings .type-picker__option:hover {
+  transform: none;
+}
+
+.creator__settings .type-picker__option:has(:checked)::after {
+  content: '';
+  justify-self: center;
+  width: 7px;
+  height: 13px;
+  border: solid var(--color-focus);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.creator__settings .type-picker__option:has(:focus-visible) {
+  outline-offset: -3px;
+}
+
+.creator__settings .type-picker__option .type-picker__mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+}
+
+.creator__settings .type-picker__mark svg {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+
+.creator__settings .type-picker__label {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}

@@ -71,6 +71,28 @@ describe('CreateFeedPage', () => {
     expect(getPreview).not.toHaveBeenCalled();
   });
 
+  it('returns focus from the type picker and keeps the draft when settings collapse', () => {
+    renderByUrl();
+    const settings = screen.getByText('Additional settings');
+    fireEvent.click(settings);
+    const trigger = screen.getByRole('button', { name: 'Type Automatic' });
+    fireEvent.click(trigger);
+    const automatic = screen.getByRole('radio', { name: 'Automatic' });
+    automatic.focus();
+    fireEvent.keyDown(automatic, { key: 'Escape' });
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.change(screen.getByLabelText('Title (optional)'), { target: { value: 'News' } });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('radio', { name: 'YouTube' }));
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(settings);
+    fireEvent.click(settings);
+    expect(getControlValue(screen.getByLabelText('Title (optional)'))).toBe('News');
+    expect(screen.getByRole('button', { name: 'Type YouTube' })).toBe(trigger);
+  });
+
   it('saves the title and type selected in the form', async () => {
     renderByUrl();
 
