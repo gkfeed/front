@@ -1,3 +1,43 @@
+.nav:has(+ main .creator) {
+  box-shadow: inset 0 -1px 0 var(--color-control-border);
+}
+
+.nav:has(+ main .creator) .nav__links {
+  background: var(--color-control-well);
+  box-shadow: inset 0 0 0 1px var(--color-control-border);
+}
+
+.nav:has(+ main .creator) .nav__link,
+.creator__mode span {
+  color: var(--color-muted);
+}
+
+.nav:has(+ main .creator) .nav__link:is(:hover, .active),
+.nav:has(+ main .creator) .nav-menu__trigger:is(:hover, .nav-menu__trigger--active, [aria-expanded="true"]),
+.creator__mode input:not(:disabled) + span:hover,
+.creator__mode input:checked + span {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.nav:has(+ main .creator) .nav__link.active {
+  box-shadow: inset 0 0 0 1px var(--color-control-border);
+}
+
+.creator__mode input:checked + span {
+  border-color: var(--color-control-border);
+}
+
+/* Latte's muted text falls below 4.5:1 on the wells and cards. */
+:root[data-theme="latte"] .nav:has(+ main .creator) .nav__links,
+:root[data-theme="latte"] .creator {
+  --color-muted: var(--color-ink);
+}
+
+:root[data-theme="latte"] .creator {
+  --creator-on-focus: var(--color-field-focus);
+}
+
 .creator {
   max-width: 496px;
   margin: 0 auto;
@@ -29,7 +69,6 @@
   padding: 6px 10px;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: var(--color-ink-inverse);
   font-size: 0.95rem;
   font-weight: 700;
   text-align: center;
@@ -38,24 +77,14 @@
   transition: background-color var(--ease), border-color var(--ease), color var(--ease);
 }
 
-.creator__mode input:not(:checked, :disabled) + span:hover {
-  background: color-mix(in oklch, var(--color-field) 18%, transparent);
-}
-
-.creator__mode input:checked + span {
-  border-color: color-mix(in oklch, var(--color-field) 42%, var(--color-page));
-  background: color-mix(in oklch, var(--color-field) 86%, var(--color-page));
-  color: color-mix(in oklch, var(--color-ink-strong) 86%, var(--color-page));
-}
-
 .creator__preset[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--color-accent);
-  background: color-mix(in oklch, var(--color-accent) 15%, var(--color-page));
+  box-shadow: inset 0 0 0 2px var(--color-focus);
+  background: var(--color-card-hover);
 }
 
 .creator__mode input:disabled + span {
   cursor: not-allowed;
-  opacity: 0.65;
+  color: var(--color-muted);
 }
 
 .creator__mode input:focus-visible + span {
@@ -70,11 +99,23 @@
 }
 
 .creator__form {
-  color: var(--color-ink-inverse);
+  color: var(--color-ink);
 }
 
 .creator .creator__presets {
+  border-color: var(--color-card-border);
   border-radius: 12px;
+  background: var(--color-card);
+}
+
+.creator__presets > * + *,
+.creator__preset .feed__type-logo svg {
+  border-color: var(--color-card-border);
+}
+
+.creator__preset .feed__title,
+.creator__preset .feed__type-logo svg {
+  color: var(--color-ink);
 }
 
 :where(.creator__preset) {
@@ -124,15 +165,16 @@
   height: 40px;
   border-radius: 12px;
   background: var(--color-focus);
-  color: var(--color-page);
+  color: var(--creator-on-focus, var(--color-page));
 }
 
 .creator__preset:disabled .creator__preset-action {
-  opacity: 0.55;
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
 }
 
 .creator__preset-status {
-  color: color-mix(in oklch, var(--color-accent) 46%, var(--color-ink-inverse));
+  color: var(--color-accent-border);
   font-size: 0.81rem;
   white-space: nowrap;
 }
@@ -150,7 +192,18 @@
 }
 
 .creator .field__control:focus-within {
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent-focus) 22%, transparent);
+  border-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.creator .field--invalid .field__control {
+  border-color: var(--color-danger);
+  box-shadow: none;
+}
+
+.creator .field__label {
+  color: var(--color-muted);
 }
 
 .creator__fields input {
@@ -160,16 +213,16 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: color-mix(in oklch, var(--color-ink-strong) 84%, var(--color-page));
+  color: var(--color-ink);
 }
 
 .creator input::placeholder {
-  color: color-mix(in oklch, var(--color-muted) 76%, var(--color-page));
+  color: var(--color-muted);
 }
 
 .creator .field__error {
   padding-left: 1px;
-  color: color-mix(in oklch, var(--color-danger) 62%, var(--color-focus-light));
+  color: var(--color-danger);
   font-size: 0.84rem;
 }
 
@@ -186,7 +239,7 @@
   align-items: center;
   gap: 10px;
   min-height: 20px;
-  color: color-mix(in oklch, var(--color-ink-inverse) 72%, var(--color-page));
+  color: var(--color-muted);
   font-size: 0.88rem;
   font-weight: 650;
 }
@@ -196,11 +249,11 @@
 }
 
 .creator__status--success {
-  color: color-mix(in oklch, var(--color-accent) 46%, var(--color-focus-light));
+  color: var(--color-accent-border);
 }
 
 .creator__status--error {
-  color: color-mix(in oklch, var(--color-danger) 58%, var(--color-focus-light));
+  color: var(--color-danger);
 }
 
 .creator button:where(:not(.creator__preset)) {
@@ -208,20 +261,23 @@
 }
 
 .creator button:disabled:not(.creator__preset) {
-  border-color: color-mix(in oklch, var(--color-field) 48%, var(--color-page));
-  background: color-mix(in oklch, var(--color-field) 64%, var(--color-page));
-  color: color-mix(in oklch, var(--color-ink-strong) 66%, var(--color-field));
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
   cursor: not-allowed;
 }
 
 .creator__submit {
+  border-color: transparent;
+  background: var(--color-focus);
+  color: var(--creator-on-focus, var(--color-page));
   grid-column: 2;
   min-width: 118px;
   transition: background-color var(--ease), border-color var(--ease), transform var(--ease);
 }
 
 .creator__submit:not(:disabled):hover {
-  background: color-mix(in oklch, var(--color-accent) 88%, var(--color-focus-light));
+  border-color: var(--color-ink);
   transform: translateY(-1px);
 }
 
@@ -278,7 +334,7 @@
 .creator__settings summary {
   width: fit-content;
   padding-block: 6px;
-  color: var(--color-focus);
+  color: var(--color-ink);
   font-weight: 600;
   cursor: pointer;
 }
@@ -287,12 +343,17 @@
   margin-bottom: 12px;
 }
 
-.creator__form--url .creator__submit:not(:disabled) {
-  border-color: transparent;
-  background: var(--color-focus);
-  color: var(--color-page);
+.creator .ui-button--secondary {
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 
-.creator__form--url .creator__submit:not(:disabled):hover {
-  filter: brightness(1.08);
+.creator .ui-button--secondary:hover {
+  background: var(--color-card-hover);
+}
+
+.creator :is(.creator__submit, .creator__paste, summary):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
 }
