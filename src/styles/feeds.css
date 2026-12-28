@@ -14,6 +14,8 @@
 }
 
 .feed-search {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -79,32 +81,18 @@
 
 .feeds-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 4px;
-}
-
-.feeds-header h1 {
-  margin: 0 0 2px;
-  font-size: 24px;
-  line-height: 1.2;
-}
-
-.feeds-header small {
-  color: var(--color-muted);
-  font-size: 13px;
 }
 
 .feeds-header .ui-primary-button {
-  gap: 6px;
+  flex: 0 0 48px;
   min-width: 0;
-  padding-inline: 12px;
+  min-height: 48px;
+  margin-left: auto;
+  padding: 0;
   border-color: transparent;
   background: var(--color-focus);
   color: var(--color-page);
-  font-size: 14px;
 }
 
 .feeds-header .ui-primary-button:hover {
@@ -240,15 +228,4 @@
   margin-top: 6px;
   border-radius: 12px;
   font-size: 14px;
-}
-
-@media (max-width: 360px) {
-  .feeds-header h1 {
-    font-size: 20px;
-  }
-
-  .feeds-header .ui-primary-button {
-    padding-inline: 8px;
-    font-size: 13px;
-  }
 }

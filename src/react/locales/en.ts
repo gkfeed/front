@@ -67,7 +67,6 @@ const en = {
     noMatching: 'No matching feeds.',
     noFeeds: 'No feeds yet.',
     add: 'Add feed',
-    total: 'Total sources: {{count}}',
     clear: 'Clear search',
     platforms: 'Platforms',
     all: 'All',
