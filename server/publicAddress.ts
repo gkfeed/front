@@ -41,6 +41,7 @@ export function createPinnedLookup(address: { address: string; family: 4 | 6 }):
 
 async function resolveHostname(hostname: string, context?: RequestExecutionContext) {
   try {
+    context?.signal.throwIfAborted();
     const result = lookup(hostname, { all: true, verbatim: true });
     if (!context) return await result;
     return await raceWithContext(result, context);
@@ -52,10 +53,6 @@ async function resolveHostname(hostname: string, context?: RequestExecutionConte
 }
 
 async function raceWithContext<T>(promise: Promise<T>, context: RequestExecutionContext): Promise<T> {
-  if (context.signal.aborted) {
-    throw new PublicHttpError(isRequestDeadlineExceeded(context) ? 'timeout' : 'aborted');
-  }
-
   return new Promise<T>((resolve, reject) => {
     let settled = false;
     const finish = (callback: () => void) => {

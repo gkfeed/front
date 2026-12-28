@@ -64,6 +64,21 @@ describe('isPrivateAddress', () => {
 });
 
 describe('resolvePublicAddress request cancellation', () => {
+  it.each([
+    { remaining: 10_000, reason: 'aborted' },
+    { remaining: 0, reason: 'timeout' },
+  ])('skips DNS for a pre-cancelled request and reports $reason', async ({ remaining, reason }) => {
+    const context = {
+      signal: AbortSignal.abort(),
+      deadline: Date.now() + remaining,
+      remainingMs: () => remaining,
+    };
+
+    await expect(resolvePublicAddress(new URL('https://example.com/'), context))
+      .rejects.toMatchObject({ reason });
+    expect(dnsLookup).not.toHaveBeenCalled();
+  });
+
   it('stops waiting for DNS when the request context is aborted', async () => {
     const controller = new AbortController();
     dnsLookup.mockReturnValue(new Promise(() => {}));
