@@ -1,29 +1,13 @@
-.nav:has(+ main .creator) {
-  box-shadow: inset 0 -1px 0 var(--color-control-border);
-}
-
-.nav:has(+ main .creator) .nav__links {
-  background: var(--color-control-well);
-}
-
-.nav:has(+ main .creator) .nav__link,
 .creator__mode span {
   color: var(--color-ink);
 }
 
-.nav:has(+ main .creator) .nav__link:hover:not(.active),
 .creator__mode input:enabled:not(:checked) + span:hover {
   background: color-mix(in srgb, var(--color-surface) 35%, transparent);
 }
 
-.nav:has(+ main .creator) .nav__link.active,
 .creator__mode input:checked + span {
   background: var(--color-surface);
-}
-
-.nav:has(+ main .creator) .nav-menu__trigger:is(:hover, .nav-menu__trigger--active, [aria-expanded="true"]) {
-  background: var(--color-surface);
-  color: var(--color-ink);
 }
 
 /* Latte's muted text falls below 4.5:1 on the wells and cards. */
