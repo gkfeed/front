@@ -28,4 +28,4 @@ Settings changes are session-local. When these controls are affected, change the
 
 ## Feed list and return
 
-Click `List`, wait for the `My feeds` heading and expected generated source. The source link is named `Open feed Fixture feed <id>`. Open details if affected, then return through `Reader`. A fixture covers source reads and deletions, but does not cover create-feed submissions, live provider integrations or arbitrary settings-dependent remote actions by default. Report or extend missing data before judging those paths.
+Click `List`, wait for the `My feeds` region and expected generated source. The source link is named `Open feed Fixture feed <id>`. Open details if affected, then return through `Reader`. A fixture covers source reads and deletions, but does not cover create-feed submissions, live provider integrations or arbitrary settings-dependent remote actions by default. Report or extend missing data before judging those paths.
