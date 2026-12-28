@@ -101,6 +101,8 @@ const en = {
     },
     title: 'Title (optional)',
     automaticType: 'Automatic',
+    searchPlatforms: 'Search platforms',
+    noPlatforms: 'No platforms found',
     instagramBoth: 'Instagram posts and stories',
     type: 'Type',
     url: 'URL',
