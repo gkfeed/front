@@ -243,3 +243,56 @@
     grid-column: auto;
   }
 }
+
+.creator__form--url .field__label {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.creator__form--url .field--url .field__control {
+  display: flex;
+  align-items: center;
+  padding-right: 3px;
+}
+
+.creator__form--url input {
+  min-width: 0;
+}
+
+.creator__paste {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.creator__paste:hover {
+  background: var(--color-control-well);
+}
+
+.creator__settings summary {
+  width: fit-content;
+  padding-block: 6px;
+  color: var(--color-focus);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.creator__settings[open] summary {
+  margin-bottom: 12px;
+}
+
+.creator__form--url .creator__submit:not(:disabled) {
+  border-color: transparent;
+  background: var(--color-focus);
+  color: var(--color-page);
+}
+
+.creator__form--url .creator__submit:not(:disabled):hover {
+  filter: brightness(1.08);
+}

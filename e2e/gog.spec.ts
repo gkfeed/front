@@ -25,13 +25,15 @@ test('creates a GOG subscription with the fixed URL and displays its type', asyn
 
   await page.goto('/create');
   await page.getByText('By URL', { exact: true }).click();
-  const url = page.getByLabel('URL', { exact: true });
+  const url = page.getByLabel('Link', { exact: true });
   await url.fill('https://example.com/feed.xml');
+  await page.getByText('Additional settings').click();
   await page.getByRole('button', { name: 'Type Automatic' }).click();
   await page.getByText('GOG giveaways', { exact: true }).click();
   await expect(url).toHaveValue(subscription.url);
   await expect(url).not.toBeEditable();
   await page.getByRole('button', { name: 'Type GOG giveaways' }).click();
+  await expect(page.getByRole('button', { name: 'Paste from clipboard' })).toHaveCount(0);
   await page.getByText('Web', { exact: true }).click();
   await expect(url).toHaveValue('https://example.com/feed.xml');
   await expect(url).toBeEditable();
@@ -45,7 +47,7 @@ test('creates a GOG subscription with the fixed URL and displays its type', asyn
   await page.goto('/');
   const card = page.getByRole('link', { name: 'Open feed Free games' });
   await expect(card.getByRole('img', { name: 'GOG giveaways feed type' })).toBeVisible();
-  await expect(card.getByText(subscription.url)).toBeVisible();
+  await expect(card.getByText('gog.com/en/')).toBeVisible();
   await card.click();
   await expect(page.getByRole('img', { name: 'GOG giveaways feed type' })).toBeVisible();
 });
