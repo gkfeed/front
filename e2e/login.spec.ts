@@ -67,7 +67,7 @@ test('migrates to a cookie session, reads protected data, restores on reload and
     await page.getByLabel('Username').fill(CREDENTIALS.username);
     await page.getByLabel('Password').fill(CREDENTIALS.password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'My feeds' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'My feeds' })).toBeVisible();
 
     const sync = page.waitForResponse('**/api/v2/items/sync?*');
     await page.goto('/reader');
@@ -132,7 +132,7 @@ test('finishes passkey sign-in with a browser WebAuthn assertion', async ({ page
       } });
     });
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
-    await expect(page.getByRole('heading', { name: 'My feeds' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'My feeds' })).toBeVisible();
   } finally {
     await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
     await cdp.detach();

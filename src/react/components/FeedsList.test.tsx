@@ -64,7 +64,12 @@ describe('FeedListPage', () => {
     render(<FeedListPage />, { wrapper });
 
     const all = await screen.findByRole('button', { name: 'All 3' });
-    expect(screen.getByText('Total sources: 3')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'My feeds' })).toBeNull();
+    expect(screen.queryByText('Total sources: 3')).toBeNull();
+    const add = screen.getByRole('link', { name: 'Add feed' });
+    expect(add.textContent).toBe('');
+    expect(add.title).toBe('Add feed');
+    expect(add.getAttribute('href')).toBe('/create');
     const youtube = screen.getByRole('button', { name: 'YouTube 2' });
     fireEvent.click(youtube);
     expect(screen.getByText('Showing 2 feeds.')).toBeTruthy();

@@ -37,6 +37,6 @@ test('opens, copies and confirms deletion of a fixture feed from List', async ({
   const group = page.getByRole('group', { name: 'Delete feed “Fixture feed 1”?' });
   await group.getByRole('button', { name: 'Delete' }).click();
   await expect(page).toHaveURL(/\/__verify\/text$/);
-  await expect(page.getByRole('heading', { name: 'My feeds' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My feeds' })).toBeVisible();
   await expect(feed).toHaveCount(0);
 });

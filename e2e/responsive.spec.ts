@@ -69,10 +69,24 @@ test('authenticated feed shell fits the target viewport', async ({ page }) => {
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'My feeds' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My feeds' })).toBeVisible();
   expect(await page.evaluate(() => (
     document.documentElement.scrollWidth <= document.documentElement.clientWidth
   ))).toBe(true);
+});
+
+test('feed search and add link share a row', async ({ page }) => {
+  await page.goto('/__verify/text/');
+  const search = page.getByRole('searchbox', { name: 'Search feeds' });
+  const add = page.getByRole('link', { name: 'Add feed' });
+  await expect(search).toBeVisible();
+  await expect(add).toBeInViewport();
+  const field = await search.boundingBox();
+  const button = await add.boundingBox();
+  expect(button!.x).toBeGreaterThanOrEqual(field!.x + field!.width);
+  expect(button!.y + button!.height / 2).toBeCloseTo(field!.y + field!.height / 2, 0);
+  await add.click();
+  await expect(page).toHaveURL(/\/__verify\/text\/create$/);
 });
 
 test('collapsed TikTok controls stay beside the video in iPad landscape fullscreen', async ({ page }) => {
