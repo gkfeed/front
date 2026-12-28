@@ -4,13 +4,13 @@ import type { FeedCreatorSaveStatus } from './feedCreatorTypes';
 
 export function FeedCreatorActions({
   saveStatus,
-  saveErrorCode,
+  manualTypeRequired,
   isSaving,
   isAlreadyAdded,
   showSubmit,
 }: {
   saveStatus: FeedCreatorSaveStatus;
-  saveErrorCode?: string;
+  manualTypeRequired: boolean;
   isSaving: boolean;
   isAlreadyAdded: boolean;
   showSubmit: boolean;
@@ -24,7 +24,7 @@ export function FeedCreatorActions({
         role={saveStatus === 'error' ? 'alert' : undefined}
         aria-live="polite"
       >
-        {isAlreadyAdded ? t('creator.alreadyAdded') : getStatusMessage(saveStatus, t, saveErrorCode)}
+        {isAlreadyAdded ? t('creator.alreadyAdded') : getStatusMessage(saveStatus, t, manualTypeRequired)}
       </span>
       {showSubmit && (
         <button className="ui-primary-button creator__submit" type="submit" disabled={isSaving || isAlreadyAdded}>
@@ -35,11 +35,11 @@ export function FeedCreatorActions({
   );
 }
 
-function getStatusMessage(saveStatus: FeedCreatorSaveStatus, t: (key: string) => string, code?: string): string {
+function getStatusMessage(saveStatus: FeedCreatorSaveStatus, t: (key: string) => string, manualTypeRequired: boolean): string {
   if (saveStatus === 'saving') return t('creator.saving');
   if (saveStatus === 'success') return t('creator.saved');
   if (saveStatus === 'error') {
-    return t(code === 'type_required' || code === 'detection_unavailable'
+    return t(manualTypeRequired
       ? 'creator.selectManualType'
       : 'creator.saveError');
   }
