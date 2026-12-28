@@ -38,6 +38,44 @@ async function openCreator(page: Page, create: (route: Route) => Promise<void>) 
   return requests;
 }
 
+test('searches sorted platforms without losing automatic detection or submitting the form', async ({ page }) => {
+  const requests = await openCreator(page, (route) => route.abort());
+  await page.getByText('Additional settings').click();
+  const trigger = page.getByRole('button', { name: 'Type Automatic' });
+  await trigger.press('Enter');
+  await page.keyboard.press('Tab');
+  const search = page.getByRole('searchbox', { name: 'Search platforms' });
+  await expect(search).toBeFocused();
+  const group = page.getByRole('radiogroup', { name: 'Type' });
+  const labels = await group.locator('label').allTextContents();
+  expect(labels[0]).toBe('Automatic');
+  expect(labels.slice(1)).toEqual(labels.slice(1).sort((a, b) => a.localeCompare(b, 'en')));
+  await expect(group.locator('svg')).toHaveCount(labels.length);
+
+  const automatic = group.getByText('Automatic', { exact: true });
+  const position = await automatic.boundingBox();
+  await group.getByText('YummyAnime').scrollIntoViewIfNeeded();
+  expect(await automatic.boundingBox()).toEqual(position);
+  await search.fill('no such platform');
+  await expect(group.getByRole('status')).toHaveText('No platforms found');
+  await expect(group.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+  await search.press('Enter');
+  await expect(search).toBeFocused();
+  await search.fill(' STOries ');
+  await expect(group.getByRole('radio')).toHaveCount(3);
+  await search.press('ArrowDown');
+  await expect(group.getByRole('radio', { name: 'Instagram posts and stories' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const selected = page.getByRole('button', { name: 'Type Instagram posts and stories' });
+  await expect(selected).toBeFocused();
+  await selected.click();
+  await expect(search).toBeEmpty();
+  await search.fill('vk');
+  await search.press('Escape');
+  await expect(selected).toBeFocused();
+  expect(requests).toEqual([]);
+});
+
 test('pastes only on request and keeps settings across toggles', async ({ page }) => {
   await page.addInitScript((link) => {
     let reads = 0;
