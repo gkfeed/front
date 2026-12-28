@@ -105,6 +105,8 @@ const ru = {
     },
     title: 'Название (необязательно)',
     automaticType: 'Определить автоматически',
+    searchPlatforms: 'Поиск платформы',
+    noPlatforms: 'Платформы не найдены',
     instagramBoth: 'Посты и сторис Instagram',
     type: 'Тип',
     url: 'URL',
