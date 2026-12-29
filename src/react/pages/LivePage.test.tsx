@@ -79,7 +79,39 @@ describe('LivePage', () => {
 
     expect(screen.getByRole('region', { name: 'Live' })).toBeTruthy();
     expect(screen.getAllByText('Searching your feed history for live events…')).toHaveLength(2);
-    expect(screen.getByText('Indexing feed history: 300 items')).toBeTruthy();
+    expect(screen.getByText('Checking items: 300')).toBeTruthy();
+  });
+
+  it('shows one local check time and switches to progress, fallback or error', () => {
+    const refresh = vi.fn();
+    const time = new Date(2026, 0, 1, 14, 32);
+    useLivePageModel.mockReturnValue(model({ refresh, lastSuccessfulAt: time.getTime() }));
+    const { rerender } = render(<LivePage />);
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('Updated at 02:32 PM');
+    const button = screen.getByRole('button', { name: 'Refresh' });
+    expect(button.title).toBe('Refresh');
+    expect(button.textContent).toBe('');
+    fireEvent.click(button);
+    expect(refresh).toHaveBeenCalledOnce();
+
+    useLivePageModel.mockReturnValue(model({ refresh, refreshing: true, scannedItems: 1 }));
+    rerender(<LivePage />);
+    expect(status.textContent).toBe('Checking items: 1');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(button);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(button.title).toBe('Refreshing…');
+
+    useLivePageModel.mockReturnValue(model({ lastSuccessfulAt: null }));
+    rerender(<LivePage />);
+    expect(status.textContent).toBe('Check complete');
+    expect(button.getAttribute('aria-disabled')).toBe('false');
+
+    useLivePageModel.mockReturnValue(model({ scanError: 'Scan failed' }));
+    rerender(<LivePage />);
+    expect(status.textContent).toBe('Scan failed');
+    expect(status.classList.contains('live__warning')).toBe(true);
   });
 
   it('orders semantic categories and hides healthy empty categories', () => {

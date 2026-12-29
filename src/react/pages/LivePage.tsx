@@ -6,6 +6,7 @@ import '../../styles/live.css';
 import '../../styles/reader.css';
 import { useLivePageModel } from '../adapters/live/useLivePageModel';
 import { liveProviderRegistry, type LiveProviderAdapter } from '../components/live/liveProviderRegistry';
+import { RefreshIcon } from '../components/Icons';
 import { usePluginPreferences } from '../state/pluginPreferencesContext';
 import { PluginRenderBoundary } from '../components/PluginRenderBoundary';
 
@@ -31,6 +32,16 @@ export function LivePage() {
       && !(section.state === 'loading' && section.category.hideWhileLoading))
   ));
   const showSearch = !model.scanComplete && !model.hasFreshEvents;
+  const checking = !model.scanComplete || model.refreshing;
+  const refreshLabel = checking ? t('live.refreshing') : t('live.refresh');
+  const status = checking
+    ? t('live.indexing', { count: model.scannedItems })
+    : model.lastSuccessfulAt == null
+      ? t('live.indexComplete')
+      : t('live.lastUpdated', {
+        time: new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' })
+          .format(model.lastSuccessfulAt),
+      });
   const showEmpty = model.scanComplete
     && model.sections.every((section) => section.events.length === 0 && section.state === 'healthy');
 
@@ -112,26 +123,23 @@ export function LivePage() {
         </div>
       ) : null}
 
-      {enabledProviders.length > 0 ? <div className="live__status-row" role="status">
-        <span>{model.scanComplete
-          ? t('live.indexComplete', { count: model.scannedItems })
-          : t('live.indexing', { count: model.scannedItems })}</span>
-        {model.lastSuccessfulAt ? (
-          <span>{t('live.lastUpdated', {
-            time: new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' })
-              .format(model.lastSuccessfulAt),
-          })}</span>
-        ) : null}
-        {model.scanError ? <span className="live__warning">{model.scanError}</span> : null}
-        <button
-          type="button"
-          className="ui-button--secondary"
-          disabled={model.refreshing}
-          onClick={model.refresh}
-        >
-          {model.refreshing ? t('live.refreshing') : t('live.refresh')}
-        </button>
-      </div> : null}
+      {enabledProviders.length > 0 ? (
+        <div className="live__status-row">
+          <span role="status" className={model.scanError ? 'live__warning' : undefined}>
+            {model.scanError || status}
+          </span>
+          <button
+            type="button"
+            className="live__refresh"
+            aria-label={refreshLabel}
+            title={refreshLabel}
+            aria-disabled={checking}
+            onClick={checking ? undefined : model.refresh}
+          >
+            <RefreshIcon />
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }
