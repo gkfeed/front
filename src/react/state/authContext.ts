@@ -6,6 +6,7 @@ export type AuthStatus = 'checking' | 'authenticated' | 'anonymous' | 'restore-e
 export interface AuthContextValue {
   user: SessionUser | null;
   status: AuthStatus;
+  passwordLogin?: boolean;
   authenticate: (credentials: Credentials) => Promise<void>;
   authenticateWithPasskey: () => Promise<void>;
   canUsePasskey: boolean;

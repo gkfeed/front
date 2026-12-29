@@ -3,6 +3,7 @@ import { readerDiagnostic } from './react/services/readerDiagnostics';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
+import { PasskeyReminder } from './react/components/PasskeyReminder';
 import { Navbar } from './react/components/Navbar';
 import { RequireAuth } from './react/components/RequireAuth';
 import { AppProviders } from './react/state/AppProviders';
@@ -69,6 +70,7 @@ export function App({ basename }: { basename?: string } = {}) {
         <a className="skip-link" href="#main">{t('app.skipToContent')}</a>
         <Navbar />
         <main id="main" tabIndex={-1}>
+          <PasskeyReminder />
           <Suspense fallback={<p className="ui-status" role="status">{t('app.loading')}</p>}>
             <Routes>
               <Route path="/" element={<RequireAuth><FeedListPage /></RequireAuth>} />

@@ -1,0 +1,41 @@
+.passkeys { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.passkeys__row, .passkey-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.passkeys__row { justify-content: space-between; padding-block: 12px; }
+.passkeys__row + .passkeys__row { border-top: 1px solid var(--line); }
+.passkeys small, .passkeys p { display: block; color: var(--color-muted); margin: 4px 0; }
+.passkeys button:disabled { opacity: .6; cursor: not-allowed; }
+.passkeys__dialog, .passkey-banner {
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-ink-inverse);
+  border: 1px solid var(--color-card-border);
+}
+.passkeys__dialog { padding: 24px; width: min(420px, 92vw); margin: auto; }
+.passkeys__dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.passkeys__dialog form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.passkeys__dialog h2 { margin: 0; }
+.passkeys__dialog input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 10px;
+  color: var(--color-ink-strong);
+  background: var(--color-field);
+}
+.passkey-banner { width: min(1060px, 94%); margin: 16px auto; padding: 12px 16px; }
+.passkey-banner strong { flex: 1 1 260px; }
+.passkey-banner a { text-decoration: none; }
+.passkey-banner button { background: transparent; color: var(--color-accent); border: none; min-height: 44px; }
+.passkey-banner button:last-child { font-size: 1.5rem; min-width: 40px; }
+@media (max-width: 600px) {
+  .passkey-banner { display: grid; grid-template-columns: 1fr auto; }
+  .passkey-banner button:last-child { grid-area: 1 / 2; }
+  .passkey-banner a, .passkey-banner button:first-of-type { grid-column: 1 / -1; }
+}

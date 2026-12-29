@@ -73,6 +73,7 @@ export async function installReaderFixture(): Promise<string> {
     if (request.method === 'GET') {
       if (url.pathname === '/api/v2/me') return json({ id: 1, name: username });
       if (url.pathname === '/api/v1/list') return json(feeds);
+      if (url.pathname === '/api/v1/auth/credentials') return json(responses[url.pathname] ?? []);
       if (url.pathname === '/api/v2/items/sync') {
         return json({ items, next_cursor: '', has_more: false, sync_cursor: 'fixture-sync' });
       }

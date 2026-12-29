@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import '../../styles/settings-page.css';
 
 import { FeedPriorityPicker } from '../components/FeedPriorityPicker';
+import { PasskeySettings } from '../components/PasskeySettings';
 import { McpSettings } from '../components/McpSettings';
 import { InboxPicker } from '../components/InboxPicker';
 import { NsfwPicker } from '../components/NsfwPicker';
@@ -67,6 +68,7 @@ export function SettingsPage() {
       <SettingsSection section="content">
         <NsfwPicker />
       </SettingsSection>
+      <PasskeySettings heading={<CardTitle section="security" />} />
       <details className="settings-page__plugins">
         <summary><CardTitle section="plugins" /></summary>
         <PluginSettings />
@@ -77,6 +79,7 @@ export function SettingsPage() {
 }
 
 const icons = {
+  security: 'M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 15v2',
   general: 'M4 6h5m5 0h6M4 18h10m5 0h1M9 3v6m6 6v6M4 12h10m5 0h1M17 9v6',
   reader: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   appearance: 'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
