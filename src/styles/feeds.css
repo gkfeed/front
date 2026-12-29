@@ -216,8 +216,39 @@
   overflow-wrap: anywhere;
 }
 
-.feeds-empty .ui-button--secondary {
-  justify-self: center;
-  margin-top: 6px;
+.feed-state {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 52px 0 12px;
+  color: var(--color-muted);
   font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme="latte"] .feed-state {
+  color: color-mix(in srgb, var(--color-muted) 85%, var(--color-ink));
+}
+
+.feed-state h2 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 18px;
+}
+
+.feed-state p {
+  margin: 0;
+}
+
+.feed-state:has([role="alert"]) svg {
+  color: var(--color-danger);
+}
+
+.feed-state [role="alert"] {
+  color: var(--color-ink);
+}
+
+.feed-state .ui-button--secondary {
+  justify-self: center;
 }

@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import '../../styles/feeds.css';
 import '../../styles/feed-details.css';
+import { FeedState } from '../components/FeedState';
 import { FeedDetails } from '../components/FeedDetails';
 import { isInboxFeed } from '../domain/inbox';
 import {
@@ -32,19 +33,26 @@ function FeedPageForId({ id }: { id: string | undefined }) {
     retryLoad,
   } = useFeedPageModel(id, handleDeleted, t);
 
+  if (loadStatus === 'not-found') {
+    return (
+      <section className="feeds-page" aria-label={t('pages.feedDetails')}>
+        <FeedState kind="missing" title={t('pages.feedDetails')} message={t('feedDetails.notFound')}>
+          <Link className="ui-button--secondary" to="/">{t('feedDetails.back')}</Link>
+        </FeedState>
+      </section>
+    );
+  }
+
   let content: ReactNode = null;
 
   if (loadStatus === 'loading') {
     content = <p className="ui-status" aria-live="polite">{t('feedDetails.loading')}</p>;
-  } else if (loadStatus === 'not-found' || loadStatus === 'error') {
+  } else if (loadStatus === 'error') {
     content = (
-      <LoadErrorState
-        message={loadStatus === 'not-found'
-          ? t('feedDetails.notFound')
-          : loadErrorMessage}
-        canRetry={loadStatus === 'error'}
-        onRetry={retryLoad}
-      />
+      <>
+        <p className="ui-status ui-status--error" role="alert">{loadErrorMessage}</p>
+        <button type="button" className="ui-button--secondary" onClick={retryLoad}>{t('live.tryAgain')}</button>
+      </>
     );
   } else if (feed) {
     content = (
@@ -71,19 +79,6 @@ function FeedPageForId({ id }: { id: string | undefined }) {
       </Link>
       {content}
     </section>
-  );
-}
-
-function LoadErrorState({ message, canRetry, onRetry }: { message: string; canRetry: boolean; onRetry: () => void }) {
-  const { t } = useTranslation();
-
-  return (
-    <>
-      <p className="ui-status ui-status--error" role="alert">{message}</p>
-      {canRetry ? (
-        <button type="button" className="ui-button--secondary" onClick={onRetry}>{t('live.tryAgain')}</button>
-      ) : null}
-    </>
   );
 }
 

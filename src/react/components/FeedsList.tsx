@@ -6,6 +6,7 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { countPlatforms, feedPlatform, filterFeeds } from '../features/feeds/feedsListViewModel';
 import type { Feed } from '../types';
 import { FeedSearch } from './FeedSearch';
+import { FeedState } from './FeedState';
 import { FeedCard } from './FeedCard';
 
 const SEARCH_DEBOUNCE_MS = 80;
@@ -69,25 +70,22 @@ export function FeedsList({ model }: { model: FeedsListModel }) {
           ))}
         </div>
       ) : errorMessage ? (
-        <div className="feeds-empty">
-          <span role="alert">{errorMessage}</span>
+        <FeedState kind="error" title={t('feed.errorTitle')} message={errorMessage}>
           <button type="button" className="ui-button--secondary" onClick={retry}>{t('live.tryAgain')}</button>
-        </div>
+        </FeedState>
       ) : results.length ? (
         <ul className="feed-rows">
           {results.map(feed => <li key={feed.id}><FeedCard feed={feed} /></li>)}
         </ul>
       ) : feeds.length ? (
-        <div className="feeds-empty">
-          <strong>{t('feed.noMatching')}</strong>
-          <span>{t('feed.noMatchHint')}</span>
+        <FeedState kind="search" title={t('feed.noMatching')} message={t('feed.noMatchHint')}>
           <button type="button" className="ui-button--secondary" onClick={() => {
             setPlatform(null);
             if (filters.current) filters.current.scrollLeft = 0;
             setSearch('');
             input.current?.focus();
           }}>{t('feed.reset')}</button>
-        </div>
+        </FeedState>
       ) : (
         <div className="feeds-empty">
           <strong>{t('feed.noFeeds')}</strong>

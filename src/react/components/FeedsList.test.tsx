@@ -97,6 +97,7 @@ describe('FeedListPage', () => {
     render(<FeedListPage />, { wrapper });
 
     expect(await screen.findByText('Your session has expired. Please sign in again.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Loading error' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/No feeds yet/)).toBeTruthy();
     expect(screen.queryByRole('searchbox')).toBeNull();

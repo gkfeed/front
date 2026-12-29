@@ -76,6 +76,7 @@ const en = {
     noResults: 'No feeds found for search term {{query}}.',
     found_one: '{{count}} feed found for search term {{query}}.',
     found_other: '{{count}} feeds found for search term {{query}}.',
+    errorTitle: 'Loading error',
     unableConnection: 'Unable to load feeds. Check your connection and try again.',
     open: 'Open feed {{title}}',
     typeIcon: '{{type}} feed type',

@@ -126,6 +126,10 @@
   font-size: 18px;
 }
 
+.live__state--empty .ui-button--secondary {
+  justify-self: center;
+}
+
 .live__spinner {
   width: 20px;
   height: 20px;
