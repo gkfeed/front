@@ -80,7 +80,7 @@ test('migrates to a cookie session, reads protected data, restores on reload and
     await page.reload();
     await expect(page.getByText('Logged in as')).toContainText(USER.name);
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
-    await page.getByRole('button', { name: 'Yes, log out' }).click();
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Sign in to GKFEED' })).toBeVisible();
     expect((await context.cookies()).find((cookie) => cookie.name === 'gkfeed.session')).toBeUndefined();
 

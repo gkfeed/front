@@ -25,7 +25,9 @@
 }
 
 .login__form--saved {
-  max-width: 464px;
+  /* Buttons sit on the account card, which is darker than the page in Latte. */
+  --login-control-border: color-mix(in srgb, var(--color-border) 70%, var(--color-ink));
+
   gap: 16px;
 }
 
@@ -34,8 +36,7 @@
   gap: 16px;
 }
 
-.login .field__control,
-.login__account {
+.login .field__control {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -63,6 +64,10 @@
 }
 
 .login__account {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   min-height: 64px;
   padding: 10px 14px;
   border: 1px solid var(--color-control-border);
@@ -74,7 +79,7 @@
   display: grid;
   gap: 3px;
   min-width: 0;
-  color: color-mix(in oklch, var(--color-ink-inverse) 66%, var(--color-page));
+  color: var(--login-label, var(--color-muted));
   font-size: 0.84rem;
   line-height: 1.25;
 }
@@ -123,23 +128,27 @@
   gap: 12px;
 }
 
-.login__form--saved .login__actions {
-  justify-content: end;
+.login__logout-confirmation .login__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .login__logout-confirmation {
   display: grid;
   gap: 12px;
   padding: 14px;
-  border: 1px solid color-mix(in oklch, var(--color-danger) 52%, var(--color-page));
-  border-radius: 12px;
-  background: color-mix(in oklch, var(--color-danger) 12%, var(--color-page));
+  border: 1px solid color-mix(in srgb, var(--color-danger) 34%, transparent);
+  border-radius: 14px;
 }
 
 .login__logout-confirmation p {
   margin: 0;
   color: var(--color-ink-inverse);
-  font-weight: 650;
+  font-weight: 600;
+}
+
+.login__logout-confirmation [role="alert"] {
+  color: var(--color-danger);
 }
 
 .login .login__submit {
@@ -157,7 +166,7 @@
   outline-color: var(--color-focus);
 }
 
-.login .login__passkey {
+.login :is(.login__passkey, .login__logout, .login__cancel) {
   padding: 9px 16px;
   border-color: var(--login-control-border);
   border-radius: 12px;
@@ -166,7 +175,7 @@
   font-weight: 700;
 }
 
-.login .login__passkey:not(:disabled):hover {
+.login :is(.login__passkey, .login__logout, .login__cancel):not(:disabled):hover {
   background: var(--color-card-hover);
 }
 
@@ -191,28 +200,20 @@
   background: var(--color-surface);
 }
 
-.login__danger {
-  min-width: 128px;
-  min-height: 44px;
-  border-color: color-mix(in oklch, var(--color-danger) 66%, var(--color-page));
-  background: color-mix(in oklch, var(--color-danger) 88%, var(--color-page));
-  color: var(--color-on-login-danger);
+.login__form--saved button {
+  min-width: 0;
 }
 
-.login__danger:hover {
-  border-color: var(--color-danger-border);
-  background: color-mix(in oklch, var(--color-danger) 90%, var(--color-focus-light));
-  box-shadow: 0 10px 24px oklch(10% 0.018 28 / 0.18);
+.login .login__danger {
+  border-color: color-mix(in srgb, var(--color-danger) 70%, transparent);
+  /* A stronger tint drops the red text below 4.5:1 in Latte. */
+  background: color-mix(in srgb, var(--color-danger) 3%, transparent);
+  color: var(--color-danger);
 }
 
-.login .login__cancel {
-  border-color: color-mix(in oklch, var(--color-field) 48%, var(--color-page));
-  background: color-mix(in oklch, var(--color-field) 76%, var(--color-page));
-  color: var(--color-ink-strong);
-}
-
-.login .login__cancel:hover {
-  background: var(--color-field-focus);
+.login .login__danger:not(:disabled):hover {
+  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 1px var(--color-danger);
 }
 
 @media (max-width: 640px) {
@@ -235,6 +236,10 @@
   .login__actions,
   .login button {
     width: 100%;
+  }
+
+  .login .login__logout {
+    width: auto;
   }
 
   /* Keeps the Russian passkey label on one line at 320px. */
