@@ -42,7 +42,9 @@
 .reader__deletion-error .ui-button--secondary {
   flex: 0 0 auto;
   min-height: 38px;
-  padding: 8px 14px;
+  padding: 8px 11px;
+  /* The red tint around the button lowers the shared border below 3:1 in Latte. */
+  border-color: color-mix(in srgb, var(--color-border) 50%, var(--color-ink));
 }
 
 .reader__count-row {
@@ -123,7 +125,7 @@
 
 .reader__page-controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 12px;
   margin-top: 18px;
@@ -144,6 +146,14 @@
 
 .reader__page-button:last-child {
   justify-self: end;
+}
+
+/* Long Russian labels do not fit half the row at 320px otherwise. */
+@media (max-width: 350px) {
+  .reader__page-button {
+    max-width: 100%;
+    padding-inline: 8px;
+  }
 }
 
 .reader__feed-score {
