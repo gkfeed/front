@@ -131,7 +131,6 @@ const en = {
     logoutError: 'Unable to log out. Try again.',
     username: 'Username',
     password: 'Password',
-    required: 'Required. Enter your {{field}}.',
     enter: 'Enter your {{field}}.',
     signedIn: 'Signed in to GKFEED',
     signInTitle: 'Sign in to GKFEED',

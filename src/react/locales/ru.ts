@@ -139,7 +139,6 @@ const ru = {
     logoutError: 'Не удалось выйти. Повторите попытку.',
     username: 'Имя пользователя',
     password: 'Пароль',
-    required: 'Обязательно. Введите {{field}}.',
     enter: 'Введите {{field}}.',
     signedIn: 'Выполнен вход в GKFEED',
     signInTitle: 'Вход в GKFEED',
