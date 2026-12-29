@@ -45,6 +45,7 @@ const en = {
     "source": "Feed",
     "distribution": "Decision distribution",
     "observations": "Items",
+    "viewInfo": "How views are counted",
     "note": "Viewing uses the threshold set at the time of deletion. Hidden-tab time is excluded.",
     "unknownFeed": "Feed #{{id}}",
     "mixed": "Mixed",

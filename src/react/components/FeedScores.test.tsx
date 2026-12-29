@@ -119,14 +119,22 @@ describe('feed score visualization', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('places a single refresh button beside coverage once statistics load', async () => {
+  it('groups refresh with search and sort and places coverage and view help after the list', async () => {
     await i18n.changeLanguage('ru');
     vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
     renderScores();
     const refresh = () => screen.getByRole('button', { name: 'Обновить' });
     expect(refresh().hasAttribute('disabled')).toBe(true);
     const coverage = await screen.findByText('2 ленты · 15 записей');
-    expect(refresh().parentElement).toBe(coverage.parentElement);
+    const toolbar = refresh().parentElement!;
+    expect(toolbar.contains(screen.getByRole('searchbox'))).toBe(true);
+    expect(toolbar.contains(screen.getByRole('button', { name: 'Сортировка статистики' }))).toBe(true);
+    expect(screen.getByRole('list').compareDocumentPosition(coverage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const info = screen.getByRole('button', { name: 'Как учитываются просмотры' });
+    expect(info.parentElement).toBe(coverage.parentElement);
+    const note = screen.getByText(i18n.t('feedScores.note'));
+    expect(info.getAttribute('popovertarget')).toBe(note.id);
+    expect(note.getAttribute('popover')).toBe('auto');
     expect(screen.queryByText(i18n.t('feedScores.description'))).toBeNull();
     fireEvent.click(refresh());
     await screen.findByText('2 ленты · 15 записей');
