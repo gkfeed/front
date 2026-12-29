@@ -1,4 +1,13 @@
+/* Latte's muted text falls below 4.5:1 on the page, and its accent needs light text. */
+:root[data-theme="latte"] .login {
+  --login-label: var(--color-ink);
+  --login-on-focus: var(--color-field-focus);
+}
+
 .login {
+  /* The shared input border is below 3:1 against the page. */
+  --login-control-border: color-mix(in srgb, var(--color-border) 85%, var(--color-ink));
+
   width: 100%;
   max-width: 496px;
   margin: 0 auto;
@@ -31,10 +40,26 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  border-color: var(--color-input-border);
+  border-color: var(--login-control-border);
   background: var(--color-input-surface);
   color: color-mix(in oklch, var(--color-ink-strong) 84%, var(--color-page));
   transition: background-color var(--ease), border-color var(--ease);
+}
+
+.login .field__control:has(input:focus) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.login .field--invalid .field__control {
+  border-color: var(--color-danger);
+  box-shadow: none;
+}
+
+.login .field__label {
+  color: var(--login-label, var(--color-muted));
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .login__account {
@@ -73,7 +98,7 @@
 }
 
 .login .field__icon {
-  color: color-mix(in oklch, var(--color-ink-strong) 62%, var(--color-accent));
+  color: var(--color-muted);
 }
 
 .login__account .field__icon {
@@ -84,10 +109,6 @@
   border-radius: 10px;
   background: color-mix(in oklch, var(--color-page) 88%, var(--color-field));
   color: color-mix(in oklch, var(--color-ink-inverse) 82%, var(--color-surface));
-}
-
-.login .field__hint {
-  color: color-mix(in oklch, var(--color-ink-inverse) 64%, var(--color-page));
 }
 
 .login .field__error {
@@ -121,9 +142,32 @@
   font-weight: 650;
 }
 
-.login button[type="submit"]:not(:disabled):hover {
-  background: color-mix(in oklch, var(--color-accent) 88%, var(--color-focus-light));
+.login .login__submit {
+  border-color: transparent;
+  background: var(--color-focus);
+  color: var(--login-on-focus, var(--color-page));
+}
+
+.login .login__submit:not(:disabled):hover {
+  border-color: var(--color-ink);
   transform: translateY(-1px);
+}
+
+.login .login__submit:focus-visible {
+  outline-color: var(--color-focus);
+}
+
+.login .login__passkey {
+  padding: 9px 16px;
+  border-color: var(--login-control-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.login .login__passkey:not(:disabled):hover {
+  background: var(--color-card-hover);
 }
 
 .login button:not(:disabled):active {
@@ -133,6 +177,18 @@
 .login button:disabled {
   cursor: not-allowed;
   opacity: 0.62;
+}
+
+.login .login__submit:disabled {
+  border-color: color-mix(in srgb, var(--color-focus) 60%, var(--color-page));
+  background: color-mix(in srgb, var(--color-focus) 30%, var(--color-page));
+  color: var(--color-ink);
+  opacity: 1;
+}
+
+.login .login__passkey:disabled {
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
 }
 
 .login__danger {
@@ -179,5 +235,10 @@
   .login__actions,
   .login button {
     width: 100%;
+  }
+
+  /* Keeps the Russian passkey label on one line at 320px. */
+  .login .login__passkey {
+    padding-inline: 8px;
   }
 }
