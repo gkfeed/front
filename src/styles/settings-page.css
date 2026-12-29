@@ -138,40 +138,23 @@
   border: 1px solid var(--color-card-border);
   border-radius: 12px;
 }
-.mcp__card legend { padding: 0 6px; font-weight: 600; }
-.mcp__row, .mcp label { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.mcp label { gap: 6px; cursor: pointer; }
-.mcp button, .mcp input:not([type]), .mcp select {
-  max-width: 100%;
-  min-width: 0;
-  padding: 9px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  color: inherit;
-  background: var(--color-field);
-  font: inherit;
+.mcp__prompt { margin: 0 0 12px; user-select: text; line-height: 1.5; }
+.mcp__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mcp__actions small { order: 1; }
+.mcp__actions small:empty { position: absolute; }
+.mcp__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+.mcp .field__control { min-width: 0; color: inherit; font: inherit; }
+.mcp .settings-row { min-height: 44px; padding-block: 6px; cursor: pointer; }
+.mcp fieldset:disabled .settings-row { opacity: .55; }
+.mcp button { justify-self: start; }
+.mcp .mcp__revoke {
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 34%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 7%, transparent);
 }
-.mcp button { justify-self: start; cursor: pointer; }
-.mcp button[type="submit"] { border-color: transparent; background: var(--color-focus); color: var(--color-on-focus); }
-.mcp button:disabled { opacity: .6; cursor: default; }
-.mcp .mcp__revoke { color: var(--color-danger); }
-.mcp input[role="switch"] {
-  appearance: none;
-  margin: 0;
-  width: 34px;
-  height: 20px;
-  border-radius: 12px;
-  border: 2px solid var(--color-control-edge);
-  cursor: pointer;
+.mcp .mcp__revoke:not(:disabled):hover {
+  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
 }
-.mcp input[role="switch"]::after {
-  content: "";
-  display: block;
-  margin: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-ink-inverse);
+@media (max-width: 540px) {
+  .mcp__row { grid-template-columns: minmax(0, 1fr); }
 }
-.mcp input:checked { background: var(--color-focus); border-color: var(--color-focus); }
-.mcp input:checked::after { transform: translateX(14px); background: var(--color-on-focus); }
