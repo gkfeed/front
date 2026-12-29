@@ -117,27 +117,46 @@ describe('feed score visualization', () => {
     expect(getFeedRecommendationScores).toHaveBeenCalledOnce();
   });
 
-  it('counts matching feeds and keeps global statistics and help available with no matches', async () => {
+  it('combines matching item counts before rounding and matches the single remaining row', async () => {
+    await i18n.changeLanguage('ru');
+    vi.mocked(getFeedRecommendationScores).mockResolvedValue({
+      ...data, feeds: [...data.feeds, { ...data.feeds[0], feedId: 3 }],
+    });
+    const { container } = renderScores();
+    const search = await screen.findByRole('searchbox');
+    const labels = (selector: string) => [...container.querySelectorAll(selector)].map(el => el.textContent?.replace(/\s/g, ''));
+    fireEvent.change(search, { target: { value: ' a ' } });
+    expect(screen.getByRole('status').textContent).toBe('2 ленты');
+    expect(labels('.feed-scores__summary-count')).toEqual(['6записей', '4записи', '5записей']);
+    expect(labels('.feed-scores__summary strong')).toEqual(['40%', '27%', '33%']);
+    fireEvent.change(search, { target: { value: '1' } });
+    expect(screen.getByRole('status').textContent).toBe('1 лента');
+    expect(labels('.feed-scores__summary-count')).toEqual(['6записей', '3записи', '1запись']);
+    expect(labels('.feed-scores__summary strong')).toEqual(labels('.feed-scores__percentages > span'));
+  });
+
+  it.each(['reset', 'clear', 'typing'])('restores statistics and help after no matches via %s', async method => {
     await i18n.changeLanguage('ru');
     vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
     const { container } = renderScores();
     const search = await screen.findByRole('searchbox');
     const summary = container.querySelector('.feed-scores__summary')!.textContent;
     const filter = (value: string) => fireEvent.change(search, { target: { value } });
+    search.focus();
     filter('   ');
     expect(screen.getByRole('status').textContent).toBe('2 ленты · 15 записей');
-    filter(' a ');
-    expect(screen.getByRole('status').textContent).toBe('2 ленты');
-    filter('1');
-    expect(screen.getByRole('status').textContent).toBe('1 лента');
     filter('нет');
+    expect(document.activeElement).toBe(search);
     expect(screen.getByRole('status').textContent).toBe('Ленты не найдены');
     expect(container.querySelector('.feed-scores__table')).toBeNull();
-    expect(container.querySelector('.feed-scores__coverage p')).toBeNull();
+    expect(container.querySelector('.feed-scores__coverage')).toBeNull();
+    expect(container.querySelector('.feed-scores__summary')).toBeNull();
+    if (method === 'typing') filter('');
+    else fireEvent.click(screen.getByRole('button', { name: method === 'reset' ? 'Сбросить поиск' : 'Очистить поиск' }));
+    expect(document.activeElement).toBe(search);
     expect(container.querySelector('.feed-scores__summary')!.textContent).toBe(summary);
+    expect(screen.getByRole('status').textContent).toBe('2 ленты · 15 записей');
     expect(screen.getByRole('button', { name: 'Как учитываются просмотры' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Сбросить поиск' }));
-    expect(screen.getByText('2 ленты · 15 записей')).toBeTruthy();
   });
 
   it('localizes the toolbar and dismisses the menu on outside press', async () => {

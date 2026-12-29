@@ -24,15 +24,15 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
   const { result, error, isLoading, retry } = useFeedRecommendationScores();
   const scores = result?.feeds ?? [];
   const titles = useMemo(() => new Map(feeds.map((feed) => [feed.id, feed])), [feeds]);
-  const total = scores.reduce((sum, score) => sum + score.itemCount, 0);
-  const number = new Intl.NumberFormat(i18n.language);
-  const counts = RECOMMENDATION_CATEGORIES.map(category => scores.reduce((sum, score) => sum + score.counts[category], 0));
-  const summary = feedScorePercentages(counts, i18n.language);
   const search = query.trim().toLowerCase();
   const rows = scores.filter((score) => `${titles.get(score.feedId)?.title ?? ''} ${score.feedId}`.toLowerCase().includes(search))
     .sort((a, b) => (sort === 'viewed' ? b.probabilities.delete_after_viewing - a.probabilities.delete_after_viewing : 0)
       || b.itemCount - a.itemCount || a.feedId - b.feedId);
 
+  const total = rows.reduce((sum, score) => sum + score.itemCount, 0);
+  const number = new Intl.NumberFormat(i18n.language);
+  const counts = RECOMMENDATION_CATEGORIES.map(category => rows.reduce((sum, score) => sum + score.counts[category], 0));
+  const summary = feedScorePercentages(counts, i18n.language);
   const feedCount = t('feedScores.feedCount', { count: rows.length, formatted: number.format(rows.length) });
   const refresh = (
     <button className="feed-scores__refresh" type="button" aria-label={t('feedScores.refresh')} title={t('feedScores.refresh')}
@@ -57,7 +57,7 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           <Link to="/reader?view=review">{t('feedScores.openReader')}</Link>
         </div>
       ) : <>
-        <div className="feed-scores__summary">
+        {rows.length > 0 && <div className="feed-scores__summary">
           {RECOMMENDATION_CATEGORIES.map((category, index) => {
             const count = counts[index];
             return <div className="feed-scores__summary-card" data-category={category} key={category}>
@@ -65,7 +65,7 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
               <strong>{summary[index]}</strong><span className="feed-scores__summary-count">{t('feedScores.items', { count, formatted: number.format(count) })}</span>
             </div>;
           })}
-        </div>
+        </div>}
         <div className="feed-scores__toolbar">
           <FeedSearch inputRef={searchInput} value={query} onChange={setQuery} />
           <ScoreSortMenu value={sort} onChange={setSort} />
@@ -91,11 +91,11 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
             }}>{t('feedScores.resetSearch')}</button>
           </div>
         )}
-        <div className="feed-scores__coverage">
-          {rows.length > 0 && <p role="status">{search ? feedCount : t('feedScores.coverage', {
+        {rows.length > 0 && <div className="feed-scores__coverage">
+          <p role="status">{search ? feedCount : t('feedScores.coverage', {
             feeds: feedCount,
             items: t('feedScores.items', { count: total, formatted: number.format(total) }),
-          })}</p>}
+          })}</p>
           <button type="button" className="feed-scores__info" aria-label={t('feedScores.viewInfo')} popoverTarget={noteId}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="12" cy="12" r="9" />
@@ -103,7 +103,7 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
             </svg>
           </button>
           <div id={noteId} popover="auto" className="feed-scores__note">{t('feedScores.note')}</div>
-        </div>
+        </div>}
       </>}
     </section>
   );
