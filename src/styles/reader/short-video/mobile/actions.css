@@ -51,7 +51,7 @@
   .reader__mobile-decisions .reader__mobile-keep {
     border-color: transparent;
     background: var(--color-focus);
-    color: var(--reader-on-focus, var(--color-page));
+    color: var(--color-on-focus);
   }
 
   .reader__mobile-decisions .reader__mobile-keep:hover {

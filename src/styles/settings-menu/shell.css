@@ -41,7 +41,7 @@
   padding: 4px;
   margin: 0;
   border-radius: 16px;
-  background: var(--settings-control-edge);
+  background: var(--color-control-edge);
   cursor: pointer;
 }
 .settings-row input[role="switch"]::after {
@@ -55,7 +55,7 @@
 .settings-row input[role="switch"]:checked { background: var(--color-focus); }
 .settings-row input[role="switch"]:checked::after {
   transform: translateX(20px);
-  background: var(--settings-on-focus);
+  background: var(--color-on-focus);
 }
 
 @container (max-width: 445px) {

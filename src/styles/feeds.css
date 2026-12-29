@@ -90,13 +90,6 @@
   min-height: 48px;
   margin-left: auto;
   padding: 0;
-  border-color: transparent;
-  background: var(--color-focus);
-  color: var(--color-page);
-}
-
-.feeds-header .ui-primary-button:hover {
-  filter: brightness(1.08);
 }
 
 .feed-search__input::-webkit-search-cancel-button {
@@ -226,6 +219,5 @@
 .feeds-empty .ui-button--secondary {
   justify-self: center;
   margin-top: 6px;
-  border-radius: 12px;
   font-size: 14px;
 }
