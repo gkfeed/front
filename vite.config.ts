@@ -14,6 +14,7 @@ export default defineConfig({
       },
       '/api/v1': createDevApiProxy(),
       '/api/v2': createDevApiProxy(),
+      '/mcp': createDevApiProxy(),
     },
   },
   test: {

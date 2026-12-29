@@ -33,12 +33,25 @@ The command lists config paths, local test commands, the current Git branch and 
 It checks direct npm dependencies and tool binaries, launches and closes headless Chromium and probes the default IPv4 loopback ports plus exported `FRONT_PORT`, `BFF_PORT` and `PORT` overrides.
 A listener is informational and may belong to another checkout. Missing prerequisites or invalid port settings produce a nonzero exit. No dependencies are installed and no existing servers are stopped.
 
+## Local production instance
+
+Run `make dev` and open `http://localhost:4200/`. It builds the production image and starts it in the
+background with Docker Compose, without hot reload. The containers restart with Docker. A failed build
+leaves the running version in place.
+
+Run `make update-dev` to pull the latest `origin/dev`, rebuild and restart the instance.
+
+`docker-compose.dev.yaml` stores recommendation events in `./data`, reads `.env` and adds a Caddy proxy
+that forwards `/api/v1`, `/api/v2` and `/mcp` to the hosted API. Use
+`docker compose -f docker-compose.dev.yaml logs -f` for logs and
+`docker compose -f docker-compose.dev.yaml down` to stop it.
+
 ## Development server
 
-Run `npm run dev` (or `make dev`) and open `http://localhost:4200/`. This starts both the Vite
+Run `npm run dev` and open `http://localhost:4200/`. This starts both the Vite
 frontend and the TypeScript BFF, and both reload when their source files change.
-The BFF listens on `http://localhost:3000` with npm and `http://localhost:3100`
-with Make by default.
+The BFF listens on `http://localhost:3000` by default. Reader fixtures and diagnostics are only
+available here. If `make dev` already uses port 4200, set `FRONT_PORT` to another port.
 
 Set `BFF_PORT=<port>` to select a different BFF port. You can also run
 `npm run dev:front` and `npm run dev:bff` separately.
@@ -47,13 +60,13 @@ HLTV sometimes blocks requests from local development IPs. `npm run dev` falls b
 hosted BFF for HLTV previews when the local fetch fails. Set
 `HLTV_PREVIEW_FALLBACK_ORIGIN` to change that origin, or to an empty value to disable the fallback.
 
-The dev server listens on `0.0.0.0`, so it is also reachable from your local network at `http://<your-lan-ip>:4200/` or, when `gkfeed.local` resolves to this machine, at `http://gkfeed.local:4200/`. Vite allows the `gkfeed.local` host header for this LAN setup. Set `FRONT_HOST` or `FRONT_PORT` when invoking `make dev` to override the frontend bind address or port.
+Both listen on `0.0.0.0`, so the app is also reachable from your local network at `http://<your-lan-ip>:4200/` or, when `gkfeed.local` resolves to this machine, at `http://gkfeed.local:4200/`. Vite allows the `gkfeed.local` host header for this LAN setup. Set `FRONT_HOST` or `FRONT_PORT` with `npm run dev` or `make dev` to override the frontend bind address or port.
 
 Browser API requests use same-origin `/api/v1` and `/api/v2`. In production, the
-public reverse proxy must route both to the Go API. In development, Vite forwards
-them to `https://feed.gws.freemyip.com`.
+public reverse proxy must route both to the Go API. Locally, Vite or the
+`make dev` proxy forwards them to `https://feed.gws.freemyip.com`.
 
-The dev proxy preserves `Origin` and removes only `Secure` from the
+Both local proxies preserve `Origin` and remove only `Secure` from the
 `gkfeed.session` cookie on local HTTP, including when the API clears it. The API
 must allow the exact origin used for local sign-in. Password sign-in works through
 the proxy without a local Go backend or certificates. Passkey sign-in needs a
@@ -196,8 +209,9 @@ the visible card, including paused media, rather than actual video playback.
 
 Records use a random browser-local subject ID scoped to the account. Credentials
 and usernames are excluded. Item titles, text and URLs are limited to 2,048,
-16,384 and 4,096 characters respectively. Visible time is also saved alongside
-the existing local feed decision history for later prioritization changes.
+16,384 and 4,096 characters respectively. Visible time and the threshold are also saved in
+the local feed decision history, which drives automatic prioritization: viewed
+deletions raise a feed, Keep lowers it, and quick deletions lower it more.
 
 The localStorage outbox sends bounded JSON batches to
 `POST /bff/recommendation-events`, retries every 15 seconds and on reconnection,
@@ -230,8 +244,8 @@ node scripts/export-recommendation-dataset.mjs data/recommendation-events.jsonl 
 ```
 
 `RECOMMENDATION_LOG_PATH` also sets the export script's default input path.
-These category proportions are available for future prioritization changes;
-the current ranking weights are preserved. The reader shows the current feed's
+Automatic prioritization uses the local decision history, not these server
+proportions. The reader shows the current feed's
 category bar below the remaining-card count, linking to `/scores`.
 
 ### Article summaries
@@ -242,3 +256,18 @@ Set `OPENROUTER_API_KEY` on the BFF process. The key stays on the server.
 `OPENROUTER_SUMMARY_MODEL` optionally overrides the default `deepseek/deepseek-v4.1-flash-1017`.
 The request uses extracted article text, capped at 60,000 characters, and summaries
 are cached in server memory for 30 minutes. Failed requests can be retried.
+
+## MCP access
+
+Route HTTPS `/mcp` to the Go API alongside `/api/v2`. Deploy
+[gkfeed/infra#10](https://github.com/gkfeed/infra/pull/10) and
+[gkfeed/api#36](https://github.com/gkfeed/api/pull/36) first.
+
+In Settings → MCP, create a named key and copy it before dismissing it.
+Configure the agent with the displayed Streamable HTTP URL and the key as a
+Bearer token. Keep the token out of prompts and URLs. Enable Add alone for
+screenshot imports. The agent turns account names into profile URLs and
+calls `add_feeds` with up to 50 entries. Read reveals existing subscriptions
+and item content. Delete allows removing items and entire subscriptions.
+Permission changes apply on the next request. Reconnect if the client caches
+its list of tools.

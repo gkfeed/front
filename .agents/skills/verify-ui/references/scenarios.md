@@ -24,7 +24,7 @@ Use `video`. Wait for `video.readyState >= 2`, a 480×270 intrinsic size and a f
 
 Use a single item for precise rendering, or a custom multi-item fixture for transitions. Keep preserves the item. When all items have been reviewed, Reader revisits kept items and exposes Reset; a single kept item can remain displayed. Delete removes the current item from pending review and advances or shows an empty state. Delete must appear in `window.__readerFixture.requests` as `DELETE /api/v1/items/<id>`. Reopen the fixture URL and confirm the original item returns. Enter `/reader?view=scroll` when scroll mode is affected; fullscreen review controls are intentionally absent there.
 
-Feed priority and Settings changes are session-local. When these controls are affected, change the value, return to Reader and verify the resulting behavior before reloading, which resets fixture preferences.
+Settings changes are session-local. When these controls are affected, change the value, return to Reader and verify the resulting behavior before reloading, which resets fixture preferences.
 
 ## Feed list and return
 

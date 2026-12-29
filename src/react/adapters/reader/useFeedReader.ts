@@ -15,7 +15,7 @@ import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { useFeedPriority } from '../../state/feedPriorityContext';
 import { useReviewObservation } from '../../telemetry/useReviewObservation';
 import { useFeedDecisions } from '../../state/useFeedDecisions';
-import { getEffectiveFeedPriorities } from '../../state/feedPriority';
+import { getFeedPriorities } from '../../state/feedPriority';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 import { getPriorityReaderItemIds } from '../../features/reader/readerItemPriority';
 import type { Feed } from '../../types';
@@ -30,7 +30,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
   const { nsfwMode } = useNsfwPreferences();
   const { hideTikTokItems } = useTikTokPreferences();
   const { disabledPlugins } = usePluginPreferences();
-  const { isManualEnabled, isAutomaticEnabled, priorities } = useFeedPriority();
+  const { isAutomaticEnabled } = useFeedPriority();
   const username = user?.name ?? null;
   const { decisions, recordDecision } = useFeedDecisions(username);
   const loadSources = useCallback(
@@ -54,11 +54,8 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     retry,
   } = useFeedItems(user);
   const feedPriorities = useMemo(
-    () => getEffectiveFeedPriorities(
-      isManualEnabled ? priorities : {},
-      isAutomaticEnabled ? decisions : [],
-    ),
-    [decisions, isAutomaticEnabled, isManualEnabled, priorities],
+    () => getFeedPriorities(isAutomaticEnabled ? decisions : []),
+    [decisions, isAutomaticEnabled],
   );
   const priorityItemIds = useMemo(
     () => getPriorityReaderItemIds(loadedItems ?? [], sources, disabledPlugins),
@@ -121,7 +118,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
 
     const observation = observeDecision('keep');
     recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: true, decidedAt: Date.now(),
-      activeMs: observation?.activeMs });
+      activeMs: observation?.activeMs, viewedThresholdMs: observation?.viewedThresholdMs });
     keepFeed(currentItem.id, currentItem.feedId);
   }, [currentItem, keepFeed, observeDecision, recordDecision]);
 
@@ -132,7 +129,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     const observation = observeDecision('delete');
     const observed = import.meta.env.DEV ? performance.now() : 0;
     recordDecision({ itemId: currentItem.id, feedId: currentItem.feedId, kept: false, decidedAt: Date.now(),
-      activeMs: observation?.activeMs });
+      activeMs: observation?.activeMs, viewedThresholdMs: observation?.viewedThresholdMs });
     const recorded = import.meta.env.DEV ? performance.now() : 0;
     const quick = observation !== null && classifyRecommendationEvent(observation) === 'delete_immediately';
     startDeletion(currentItem.id, currentItem.title.trim() || currentItem.text.trim(), quick);

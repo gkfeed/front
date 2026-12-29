@@ -11,20 +11,21 @@ export const AUTH_STORAGE_KEY = 'gkfeed.credentials';
 interface AuthSessionState {
   user: SessionUser | null;
   status: AuthStatus;
+  passwordLogin?: boolean;
 }
 
 export function useAuthSession(auth: AuthApplicationPort): AuthContextValue {
   const operation = useRef<AbortController | null>(null);
   const [session, setSession] = useState<AuthSessionState>({ user: null, status: 'checking' });
 
-  const run = useCallback(async (action: (signal: AbortSignal) => Promise<SessionUser | null>) => {
+  const run = useCallback(async (action: (signal: AbortSignal) => Promise<SessionUser | null>, passwordLogin = false) => {
     if (operation.current) throw new DOMException('Session request already in progress', 'InvalidStateError');
     const controller = new AbortController();
     operation.current = controller;
     try {
       const user = await action(controller.signal);
       controller.signal.throwIfAborted();
-      setSession({ user, status: user ? 'authenticated' : 'anonymous' });
+      setSession({ user, passwordLogin, status: user ? 'authenticated' : 'anonymous' });
       return user;
     } finally {
       if (operation.current === controller) operation.current = null;
@@ -57,7 +58,7 @@ export function useAuthSession(auth: AuthApplicationPort): AuthContextValue {
   }, [restore]);
 
   const authenticate = useCallback(async (credentials: Credentials) => {
-    await run((signal) => auth.loginWithPassword(credentials, signal));
+    await run((signal) => auth.loginWithPassword(credentials, signal), true);
   }, [auth, run]);
   const authenticateWithPasskey = useCallback(async () => {
     await run(auth.loginWithPasskey);

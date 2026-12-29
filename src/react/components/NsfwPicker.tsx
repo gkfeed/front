@@ -10,14 +10,14 @@ export function NsfwPicker() {
 
   return (
     <SettingsChoices
-      title={t('settings.content')}
+      title={t('settings.adultContent')}
       description={description}
       groupLabel={description}
       variant="nsfw"
       options={[
-        { value: 'show', labelKey: 'settings.show', icon: '○' },
-        { value: 'blur', labelKey: 'settings.blur', icon: '◉' },
-        { value: 'hide', labelKey: 'settings.hide', icon: '⊘' },
+        { value: 'show', labelKey: 'settings.show' },
+        { value: 'blur', labelKey: 'settings.blur' },
+        { value: 'hide', labelKey: 'settings.hide' },
       ]}
       value={nsfwMode}
       onSelect={setNsfwMode}

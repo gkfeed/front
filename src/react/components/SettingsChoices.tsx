@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { SettingLabel } from './SettingSwitch';
+
 type SettingsChoicesProps<Value extends string | boolean> = {
   title: string;
   description?: string;
@@ -17,8 +19,7 @@ export function SettingsChoices<Value extends string | boolean>({
 
   return (
     <div className="settings-menu__section">
-      <span className="settings-menu__section-title">{title}</span>
-      {description && <span className="settings-menu__content-description">{description}</span>}
+      {description ? <SettingLabel title={title} description={description} /> : <span>{title}</span>}
       <div className="settings-menu__choices" data-variant={variant} role="radiogroup" aria-label={groupLabel}>
         {options.map((option) => (
           <button

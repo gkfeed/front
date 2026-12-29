@@ -1,0 +1,64 @@
+# Local production build for everyday use, started by `make dev`.
+name: gkfeed-front-dev
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        VITE_SPOTIFY_CLIENT_ID: ${VITE_SPOTIFY_CLIENT_ID:-}
+    user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "3000"
+      HLTV_PREVIEW_FALLBACK_ORIGIN: ${HLTV_PREVIEW_FALLBACK_ORIGIN-https://feed.gws.freemyip.com}
+    volumes:
+      # Same recommendation log as `npm run dev`.
+      - ./data:/usr/src/app/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 30s
+      start_period: 30s
+      start_interval: 1s
+
+  proxy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "${FRONT_HOST:-0.0.0.0}:${FRONT_PORT:-4200}:80"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+
+configs:
+  # Inline so that changes recreate the proxy. `$$` is a literal `$`.
+  # Mirrors dev/apiProxy.ts: Origin is preserved, and only the session cookie
+  # loses `Secure`, because this proxy serves plain HTTP.
+  caddyfile:
+    content: |
+      {
+        admin off
+        auto_https off
+      }
+
+      :80 {
+        @api path /api/v1 /api/v1/* /api/v2 /api/v2/* /mcp /mcp/*
+        handle @api {
+          reverse_proxy https://feed.gws.freemyip.com {
+            header_up Host feed.gws.freemyip.com
+            header_up -X-Forwarded-For
+            header_up -X-Forwarded-Host
+            header_up -X-Forwarded-Proto
+            header_down Set-Cookie "(?i)^(gkfeed\.session=.*?);\s*Secure\s*(;|$$)" "$${1}$${2}"
+          }
+        }
+        handle {
+          reverse_proxy app:3000
+        }
+      }

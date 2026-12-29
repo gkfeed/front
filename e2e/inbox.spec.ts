@@ -99,8 +99,8 @@ test('hides sending and the Inbox shortcut when Inbox is off, but keeps received
   await page.goto('/reader?view=review');
   await expect(send).toBeVisible();
   await page.goto('/settings');
-  const setting = page.getByRole('radiogroup', { name: 'Inbox and sending' });
-  await setting.getByRole('radio', { name: 'Disabled' }).click();
+  const setting = page.getByRole('switch', { name: 'Inbox and sending' });
+  await setting.uncheck();
 
   for (const view of ['review', 'scroll']) {
     await page.goto(`/reader?view=${view}`);
@@ -113,7 +113,7 @@ test('hides sending and the Inbox shortcut when Inbox is off, but keeps received
   await expect(shortcuts.getByRole('button', { name: /Inbox/ })).toHaveCount(0);
 
   await page.goto('/settings');
-  await setting.getByRole('radio', { name: 'Enabled' }).click();
+  await setting.check();
   await page.goto('/reader?view=review');
   await expect(send).toBeVisible();
 });

@@ -1,19 +1,64 @@
-.settings-menu__section {
-  display: grid;
-  gap: 7px;
+.settings-row, .settings-menu__section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 65px;
+  padding-block: 10px;
 }
-
-.settings-menu__section + .settings-menu__section {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in oklch, var(--color-input-border) 42%, transparent);
+.settings-page__section > :is(.settings-row, .settings-menu__section):not(:last-child) {
+  border-bottom: 1px solid var(--line);
 }
-
-.settings-menu__section-title {
-  padding-inline: 3px;
+.setting-label { display: inline-flex; align-items: center; }
+.setting-label button {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin-left: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
   color: var(--color-muted);
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  background: transparent;
+  font-size: .78rem;
+  cursor: help;
 }
+.setting-label [popover] {
+  width: min(360px, calc(100% - 32px));
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--color-card-border);
+  background: var(--color-surface);
+  color: var(--color-ink-inverse);
+  line-height: 1.5;
+  box-shadow: var(--shadow-card);
+}
+.settings-row input[role="switch"] {
+  flex: none;
+  appearance: none;
+  width: 46px;
+  height: 26px;
+  padding: 4px;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--settings-control-edge);
+  cursor: pointer;
+}
+.settings-row input[role="switch"]::after {
+  display: block;
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+}
+.settings-row input[role="switch"]:checked { background: var(--color-focus); }
+.settings-row input[role="switch"]:checked::after {
+  transform: translateX(20px);
+  background: var(--settings-on-focus);
+}
+
+@container (max-width: 445px) {
+  .settings-menu__section { flex-direction: column; align-items: stretch; }
+}
+.plugin-settings__nested .settings-menu__section { flex-direction: column; align-items: stretch; }

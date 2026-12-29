@@ -1,50 +1,102 @@
+@import "./settings-menu.css";
+
 .settings-page {
-  width: min(920px, calc(100% - 32px));
+  --line: color-mix(in srgb, var(--color-card-border) 52%, var(--color-page));
+  --settings-on-focus: var(--color-page);
+  /* The plain border colour falls below 3:1 on the cards and wells. */
+  --settings-control-edge: color-mix(in srgb, var(--color-border) 70%, var(--color-ink));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 18px;
+  width: min(1060px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 38px 0 72px;
+  padding: 34px 0 64px;
   color: var(--color-ink-inverse);
 }
 
+:root[data-theme="latte"] .settings-page {
+  --settings-on-focus: var(--color-field-focus);
+}
+
+.settings-page .ui-primary-button {
+  border-color: transparent;
+  background: var(--color-focus);
+  color: var(--settings-on-focus);
+}
+
 .settings-page__header {
-  margin-bottom: 26px;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--color-muted);
+  font-size: .9rem;
 }
 
-.settings-page__header h1,
-.settings-page__section h2 {
-  margin: 0;
+.settings-page h1, .settings-page h2 { margin: 0; color: var(--color-ink-inverse); }
+.settings-page h1 { font-size: 2rem; letter-spacing: -.03em; }
+.settings-page h2 { display: flex; align-items: center; gap: 12px; font-size: 1.2rem; }
+.settings-page h2 svg {
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 10px;
+  color: var(--color-ink);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.settings-page__header p {
-  margin: 6px 0 0;
-  color: color-mix(in oklch, var(--color-ink-inverse) 76%, var(--color-page));
+.settings-page__section, .settings-page > details {
+  min-width: 0;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-surface) 52%, var(--color-page));
+}
+.settings-page__section { container-type: inline-size; }
+.settings-page__section h2 { margin-bottom: 10px; }
+.settings-page > details { align-self: start; padding-block: 0; }
+.settings-page > details[open] { padding-bottom: 20px; }
+.settings-page summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 24px;
+  margin-inline: -24px;
+  cursor: pointer;
+}
+.settings-page summary::-webkit-details-marker { display: none; }
+.settings-page summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: solid var(--color-muted);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.settings-page details[open] summary::after { transform: rotate(135deg); }
+.settings-page summary:hover::after { border-color: var(--color-focus); }
+
+@media (max-width: 960px) {
+  .settings-page { grid-template-columns: minmax(0, 1fr); max-width: 680px; }
+}
+@media (max-width: 540px) {
+  .settings-page { padding-top: 20px; gap: 12px; width: calc(100% - 24px); }
+  .settings-page h1 { font-size: 1.6rem; }
+  .settings-page__section, .settings-page > details { padding-inline: 16px; }
+  .settings-page summary { margin-inline: -16px; padding-inline: 16px; }
 }
 
-.settings-page__section {
+.plugin-settings, .plugin-settings__list {
   display: grid;
-  grid-template-columns: minmax(150px, 0.32fr) minmax(0, 1fr);
-  gap: 24px;
-  padding: 24px 0;
-  border-top: 1px solid color-mix(in oklch, var(--color-ink-inverse) 20%, var(--color-page));
-}
-
-.settings-page__section h2 {
-  font-size: 1rem;
-}
-
-.settings-page__section-content,
-.plugin-settings,
-.plugin-settings__list {
-  display: grid;
-  gap: 14px;
-}
-
-.settings-page .settings-menu__section + .settings-menu__section {
-  margin-top: 14px;
-}
-
-.settings-page__section-content > .settings-menu__section > .settings-menu__section-title,
-.settings-page__section-content > .settings-menu__section > .settings-menu__content-description {
-  color: color-mix(in oklch, var(--color-ink-inverse) 76%, var(--color-page));
+  gap: 12px;
 }
 
 .plugin-settings__enable-all {
@@ -72,7 +124,7 @@
 .plugin-settings__toggle input {
   width: 20px;
   height: 20px;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-focus);
 }
 
 .plugin-settings__nested {
@@ -88,31 +140,51 @@
   opacity: 0.55;
 }
 
-@media (max-width: 680px) {
-  .settings-page {
-    width: min(100% - 24px, 920px);
-    padding-top: 24px;
-  }
-
-  .settings-page__section {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-}
-
-.settings-page__threshold {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.mcp, .mcp__card { min-width: 0; overflow-wrap: anywhere; }
+.mcp code { user-select: all; color: var(--color-accent-focus); }
+.mcp__card {
+  display: grid;
   gap: 12px;
+  margin: 16px 0 0;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: 12px;
 }
-
-.settings-page__threshold input {
-  width: 6rem;
-  padding: 10px;
-  border: 1px solid var(--color-input-border);
-  border-radius: 10px;
-  background: var(--color-input-surface);
-  color: var(--color-ink-strong);
+.mcp__card legend { padding: 0 6px; font-weight: 600; }
+.mcp__row, .mcp label { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mcp label { gap: 6px; cursor: pointer; }
+.mcp button, .mcp input:not([type]), .mcp select {
+  max-width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: inherit;
+  background: var(--color-field);
   font: inherit;
 }
+.mcp button { justify-self: start; cursor: pointer; }
+.mcp button[type="submit"] { border-color: transparent; background: var(--color-focus); color: var(--settings-on-focus); }
+.mcp button:disabled { opacity: .6; cursor: default; }
+.mcp .mcp__revoke { color: var(--color-danger); }
+.mcp input[role="switch"] {
+  appearance: none;
+  margin: 0;
+  width: 34px;
+  height: 20px;
+  border-radius: 12px;
+  border: 2px solid var(--settings-control-edge);
+  cursor: pointer;
+}
+.mcp input[role="switch"]::after {
+  content: "";
+  display: block;
+  margin: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-ink-inverse);
+}
+.mcp input:checked { background: var(--color-focus); border-color: var(--color-focus); }
+.mcp input:checked::after { transform: translateX(14px); background: var(--settings-on-focus); }

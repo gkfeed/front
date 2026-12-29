@@ -179,12 +179,13 @@ describe('ReaderPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset kept items' }));
 
-    expect(await screen.findByText('First story')).toBeTruthy();
+    // Keep lowers the source's priority, so the other source now leads.
+    expect(await screen.findByText('Second story')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reset kept items' })).toBeNull();
     expect(JSON.parse(storage.get(getReviewStateStorageKey('reader')) ?? '')).toEqual({
       version: 1,
       itemOrder: 'desc',
-      pendingIds: [11, 10],
+      pendingIds: [10, 11],
       revisitIds: [],
       keptItemIds: [],
     });

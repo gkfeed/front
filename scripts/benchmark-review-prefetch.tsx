@@ -9,7 +9,7 @@ import { useReviewPreviewPrefetch } from '../src/react/hooks/useReviewPreviewPre
 import { createReviewSessionState, getActiveReviewIds, reviewSessionReducer } from '../src/react/hooks/reviewSession';
 import type { ReviewPresentation, ReviewSessionEvent } from '../src/react/hooks/reviewSession';
 import { getFeedItemChanges, syncFeedItems } from '../src/react/services/feedItems';
-import { getEffectiveFeedPriorities } from '../src/react/state/feedPriority';
+import { getFeedPriorities } from '../src/react/state/feedPriority';
 import { recordFeedDecision, type FeedDecision } from '../src/react/state/feedDecisions';
 import * as remotePreview from '../src/react/services/remotePreview';
 import { clearPreviewCache } from '../src/react/services/previewQueue';
@@ -183,7 +183,7 @@ for (let step = 0; step < decisionCount; step += 1) {
   let priorities: Record<number, number> = {};
   if (scenario === 'decisions') {
     decisions = recordFeedDecision(decisions, { itemId: item.id, feedId: item.feedId, kept });
-    priorities = { ...getEffectiveFeedPriorities({}, decisions) };
+    priorities = { ...getFeedPriorities(decisions) };
     dispatch({ type: 'presentationChanged', presentation: { ...presentation, feedPriorities: priorities } });
   }
   const afterPriority = getActiveReviewIds(session);

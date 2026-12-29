@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
   FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
   FeedPriorityProvider,
-  MANUAL_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY,
 } from '../state/FeedPriorityProvider';
 import { INBOX_ENABLED_STORAGE_KEY, InboxPreferencesProvider } from '../state/InboxPreferencesProvider';
 import { NsfwPreferencesProvider } from '../state/NsfwPreferencesProvider';
@@ -37,6 +36,10 @@ describe('SettingsPage', () => {
     cleanup();
     renderSettings();
     expect(threshold().value).toBe('37');
+    fireEvent.click(screen.getByRole('button', { name: 'Increase threshold' }));
+    expect(threshold().value).toBe('38');
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease threshold' }));
+    expect(threshold().value).toBe('37');
     for (const value of ['', '0', '-1', '1.5']) {
       fireEvent.change(threshold(), { target: { value } });
       fireEvent.blur(threshold());
@@ -47,6 +50,7 @@ describe('SettingsPage', () => {
   it('disables nested controls without losing values and restores them on re-enable', () => {
     const storage = stubLocalStorage();
     renderSettings();
+    fireEvent.click(screen.getByText('Plugins'));
     fireEvent.click(screen.getByRole('radio', { name: 'Preview' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'TikTok' }));
     expect((screen.getByRole('radio', { name: 'Preview' }) as HTMLButtonElement).matches(':disabled')).toBe(true);
@@ -60,6 +64,7 @@ describe('SettingsPage', () => {
     renderSettings();
 
     expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByText('Plugins'));
     expect(screen.getAllByRole('checkbox')).toHaveLength(14);
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Twitch' }));
@@ -68,32 +73,27 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('button', { name: 'Enable all' })).toBeTruthy();
   });
 
-  it('persists manual and automatic feed prioritization separately', () => {
+  it('persists automatic prioritization and offers no manual one', () => {
     const storage = stubLocalStorage();
     renderSettings();
-    const manual = within(screen.getByRole('radiogroup', { name: 'Manual prioritization' }));
-    const automatic = within(screen.getByRole('radiogroup', { name: 'Automatic prioritization' }));
+    const automatic = screen.getByRole<HTMLInputElement>('switch', { name: 'Automatic prioritization' });
+    expect(screen.queryByRole('switch', { name: 'Manual prioritization' })).toBeNull();
+    expect(automatic.checked).toBe(true);
 
-    fireEvent.click(manual.getByRole('radio', { name: 'Disabled' }));
-    expect(storage.get(MANUAL_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY)).toBe('false');
-    expect(automatic.getByRole('radio', { name: 'Enabled' }).getAttribute('aria-checked')).toBe('true');
-
-    fireEvent.click(automatic.getByRole('radio', { name: 'Disabled' }));
+    fireEvent.click(automatic);
     expect(storage.get(AUTOMATIC_FEED_PRIORITIZATION_ENABLED_STORAGE_KEY)).toBe('false');
   });
 
   it('persists turning Inbox off and restores it', () => {
     const storage = stubLocalStorage();
     renderSettings();
-    const option = (name: string) => within(screen.getByRole('radiogroup', { name: 'Inbox and sending' }))
-      .getByRole('radio', { name });
-    expect(option('Enabled').getAttribute('aria-checked')).toBe('true');
-
-    fireEvent.click(option('Disabled'));
+    const inbox = () => screen.getByRole<HTMLInputElement>('switch', { name: 'Inbox and sending' });
+    expect(inbox().checked).toBe(true);
+    fireEvent.click(inbox());
     expect(storage.get(INBOX_ENABLED_STORAGE_KEY)).toBe('false');
     cleanup();
     renderSettings();
-    expect(option('Disabled').getAttribute('aria-checked')).toBe('true');
+    expect(inbox().checked).toBe(false);
   });
 
   it('uses the former shared prioritization preference as a fallback', () => {
@@ -101,11 +101,7 @@ describe('SettingsPage', () => {
     storage.set(FEED_PRIORITIZATION_ENABLED_STORAGE_KEY, 'false');
     renderSettings();
 
-    for (const name of ['Manual prioritization', 'Automatic prioritization']) {
-      expect(within(screen.getByRole('radiogroup', { name }))
-        .getByRole('radio', { name: 'Disabled' })
-        .getAttribute('aria-checked')).toBe('true');
-    }
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Automatic prioritization' }).checked).toBe(false);
   });
 });
 
