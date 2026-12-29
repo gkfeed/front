@@ -8,13 +8,15 @@ export function PasskeySettings({ heading }: { heading: ReactNode }) {
   const { t, i18n } = useTranslation();
   const { keys, save, reload, supported } = usePasskeys();
   const [action, setAction] = useState<Action>();
-  const section = useRef<HTMLElement>(null);
+  const card = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    if (window.location.hash === '#security') section.current?.scrollIntoView({ block: 'center' });
+    if (window.location.hash !== '#security') return;
+    card.current!.open = true;
+    card.current!.scrollIntoView({ block: 'center' });
   }, []);
   const date = (value: string) => new Date(value).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
-  return <section id="security" ref={section} className="settings-page__section passkeys">
-    {heading}
+  return <details id="security" ref={card} className="passkeys">
+    <summary>{heading}</summary>
     <div className="passkeys__row">
       <strong>{t('passkeys.title')}</strong>
       <button className="ui-primary-button" disabled={!supported || !keys} onClick={() => setAction('add')}>
@@ -37,7 +39,7 @@ export function PasskeySettings({ heading }: { heading: ReactNode }) {
       </div>;
     })}
     {action && <PasskeyDialog action={action} last={keys?.length === 1} save={save} close={() => setAction(undefined)} />}
-  </section>;
+  </details>;
 }
 
 function PasskeyDialog({ action, last, save, close }: {
