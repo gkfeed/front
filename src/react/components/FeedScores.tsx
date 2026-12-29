@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -6,6 +6,7 @@ import { RECOMMENDATION_CATEGORIES, type FeedRecommendationScore } from '../../.
 import type { RecommendationCategory } from '../../../shared/recommendationEvents';
 import type { Feed } from '../types';
 import { useFeedRecommendationScores } from '../hooks/useFeedRecommendationScores';
+import { FeedSearch } from './FeedSearch';
 import { FeedScoreBar } from './FeedScoreBar';
 import { getFeedIcon } from './feedIcons';
 import { RefreshIcon } from './Icons';
@@ -14,7 +15,7 @@ import '../../styles/feed-scores.css';
 
 export function FeedScores({ feeds }: { feeds: Feed[] }) {
   const { t, i18n } = useTranslation();
-  const [sort, setSort] = useState('samples');
+  const [sort, setSort] = useState<ScoreSort>('samples');
   const [query, setQuery] = useState('');
   const { result, error, isLoading, retry } = useFeedRecommendationScores();
   const scores = result?.feeds ?? [];
@@ -61,10 +62,8 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
             items: number.format(total),
           })}</p>
           <div className="feed-scores__filters">
-            <input type="search" aria-label={t('feedScores.search')} placeholder={t('feedScores.search')} value={query} onChange={(event) => setQuery(event.target.value)} />
-            <select aria-label={t('feedScores.sort')} value={sort} onChange={(event) => setSort(event.target.value)}>
-              <option value="samples">{t('feedScores.sortSamples')}</option><option value="viewed">{t('feedScores.sortViewed')}</option>
-            </select>
+            <FeedSearch value={query} onChange={setQuery} />
+            <ScoreSortMenu value={sort} onChange={setSort} />
           </div>
         </div>
         <div className="feed-scores__table">
@@ -77,6 +76,90 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
         <p className="feed-scores__note"><span aria-hidden="true">◷</span>{t('feedScores.note')}</p>
       </>}
     </section>
+  );
+}
+
+const sortOptions = [
+  { value: 'samples', label: 'feedScores.sortSamples' },
+  { value: 'viewed', label: 'feedScores.sortViewed' },
+] as const;
+type ScoreSort = typeof sortOptions[number]['value'];
+
+function ScoreSortMenu({ value, onChange }: { value: ScoreSort; onChange: (value: ScoreSort) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const selected = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    selected.current?.focus();
+    function dismiss(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  return (
+    <div className="feed-scores__sort" ref={root}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && open) {
+          event.preventDefault();
+          close();
+        }
+      }}>
+      <button type="button" className="feed-scores__sort-trigger" ref={trigger}
+        aria-label={t('feedScores.sort')} title={t('feedScores.sort')} aria-haspopup="menu" aria-expanded={open}
+        onClick={() => setOpen(!open)}>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M4 5h11M4 10h8M4 15h5M18 5v15m-4-4 4 4 4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="feed-scores__sort-menu" role="menu" aria-label={t('feedScores.sort')}
+          onKeyDown={event => {
+            const items = Array.from(event.currentTarget.querySelectorAll('button'));
+            const index = items.indexOf(document.activeElement as HTMLButtonElement);
+            let next;
+            switch (event.key) {
+              case 'ArrowDown': next = (index + 1) % items.length; break;
+              case 'ArrowUp': next = (index + items.length - 1) % items.length; break;
+              case 'Tab':
+                if (event.shiftKey) {
+                  event.preventDefault();
+                  close();
+                }
+                return;
+              case 'Home': next = 0; break;
+              case 'End': next = items.length - 1; break;
+              default: return;
+            }
+            event.preventDefault();
+            items[next].focus();
+          }}>
+          {sortOptions.map(option => (
+            <button type="button" key={option.value} role="menuitemradio" aria-checked={value === option.value}
+              tabIndex={-1} ref={value === option.value ? selected : null}
+              onClick={() => { onChange(option.value); close(); }}>
+              {t(option.label)}
+              {value === option.value && (
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="m4 12 5 5L20 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

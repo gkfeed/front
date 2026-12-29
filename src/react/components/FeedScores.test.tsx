@@ -57,11 +57,37 @@ describe('feed score visualization', () => {
     expect(screen.getByRole('status').textContent).toContain('Loading');
     expect(await screen.findByRole('img', { name: 'Alpha: keep for later 60%, delete immediately 30%, after viewing 10%' })).toBeTruthy();
     expect(screen.getByText('2 feeds · 15 reviewed items')).toBeTruthy();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort scores' }), { target: { value: 'viewed' } });
+    const trigger = screen.getByRole('button', { name: 'Sort scores' });
+    expect(trigger.title).toBe('Sort scores');
+    fireEvent.click(trigger);
+    const samples = screen.getByRole('menuitemradio', { name: 'Most observations', checked: true });
+    expect(document.activeElement).toBe(samples);
+    fireEvent.keyDown(samples, { key: 'ArrowDown' });
+    const viewed = screen.getByRole('menuitemradio', { name: 'Most watched', checked: false });
+    expect(document.activeElement).toBe(viewed);
+    fireEvent.click(viewed);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.click(trigger);
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Most watched', checked: true }));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByRole('list').firstElementChild?.textContent).toContain('Beta');
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Find a feed' }), { target: { value: 'Alpha' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search feeds' }), { target: { value: 'Alpha' } });
     expect(screen.queryByRole('link', { name: 'Beta' })).toBeNull();
     expect(getFeedRecommendationScores).toHaveBeenCalledOnce();
+  });
+
+  it('localizes the toolbar and dismisses the menu on outside press', async () => {
+    await i18n.changeLanguage('ru');
+    vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
+    renderScores();
+    const search = await screen.findByPlaceholderText('Поиск лент');
+    fireEvent.click(screen.getByRole('button', { name: 'Сортировка оценок' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Больше наблюдений', checked: true })).toBeTruthy();
+    fireEvent.pointerDown(search);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('shows an actionable empty state without made-up scores', async () => {
