@@ -45,8 +45,10 @@ describe('feed score visualization', () => {
     }] });
     const { container } = renderScores();
     expect(await screen.findByText(`1 фид · ${count} ${adjective} ${noun}`)).toBeTruthy();
-    expect(screen.getByText(`${count} ${noun}`)).toBeTruthy();
-    expect(screen.getByText(noun)).toBeTruthy();
+    expect(screen.getByText(`${count} ${noun}`, { selector: '.feed-scores__summary-count' })).toBeTruthy();
+    expect(screen.getByText(`${count} ${noun}`, { selector: '.feed-scores__sample' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Alpha' }).getAttribute('href')).toBe('/feed/1');
+    expect(container.querySelector('.feed-scores__source .sr-only')?.textContent).toBe(i18n.t('feedScores.categories.keep_for_later'));
     expect(container.querySelector('.feed-scores__summary .feed-scores__dot')).toBeNull();
     expect(container.querySelectorAll('.feed-scores__percentages .feed-scores__dot')).toHaveLength(3);
   });
