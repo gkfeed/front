@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
 
-test.use({ locale: 'ru-RU' });
+test.use({ locale: 'ru-RU', timezoneId: 'Europe/Berlin' });
 
 for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]] as const) {
   test(`manages MCP permissions at ${width}px`, async ({ page }) => {
@@ -36,7 +36,7 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
           || ['PATCH', 'DELETE'].includes(request.method()))) return;
       errors.push(request.url());
     });
-    const other = { id: '2', name: 'Desktop', read: true, write: false, delete: false, expiresAt: null, lastUsedAt: null };
+    const other = { id: '2', name: 'Desktop', read: true, write: false, delete: false, expiresAt: null, lastUsedAt: '2026-12-27T13:30:45Z' };
     let keys: Record<string, unknown>[] = [other];
     let patches = 0;
     let deletes = 0;
@@ -136,6 +136,8 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(saved).toBeEnabled();
     await capture('edited');
     const desktop = panel.getByRole('group', { name: other.name });
+    await expect(saved.locator('.mcp__meta')).toHaveText(['Действует до 27 мар. 2027 г.', 'Ещё не использовался']);
+    await expect(desktop.locator('.mcp__meta')).toHaveText(['Бессрочно', 'Использован 27 дек. 2026 г. в 14:30']);
     const write = saved.getByRole('switch', { name: 'Добавление' });
     await write.press('Space');
     await expect(write).toBeChecked();

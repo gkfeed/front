@@ -89,6 +89,13 @@ function RevokeDialog({ target, close, revoked }: {
 
 export function McpSettings({ heading }: { heading: ReactNode }) {
   const { t, i18n } = useTranslation();
+  const date = (value: Date) => value.toLocaleDateString(i18n.language, { dateStyle: 'medium' });
+  function usage(value: string | null) {
+    if (!value) return t('mcp.never');
+    const used = new Date(value);
+    return t('mcp.used', { date: date(used), time: used.toLocaleTimeString(i18n.language, { timeStyle: 'short' }) });
+  }
+
   const prompt = t('mcp.prompt', { url: `${window.location.origin}/mcp` });
   const summary = useRef<HTMLElement>(null);
   const [target, setTarget] = useState<Key>();
@@ -187,8 +194,10 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
     {keys.map((key) => (
       <fieldset className="mcp__card" key={key.id} disabled={busy} aria-label={key.name}>
         <strong>{key.name}</strong>
-        <small>{t('mcp.expiry')} · {key.expiresAt ? new Date(key.expiresAt).toLocaleDateString(i18n.language) : t('mcp.forever')}</small>
-        <small>{t('mcp.used')} · {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString(i18n.language) : t('mcp.never')}</small>
+        <small className="mcp__meta">{key.expiresAt
+          ? t('mcp.expires', { date: date(new Date(key.expiresAt)) })
+          : t('mcp.forever')}</small>
+        <small className="mcp__meta">{usage(key.lastUsedAt)}</small>
         <Access existing value={key} change={(next) => {
           void refresh(async () => { await request('PATCH', key.id, next); });
         }} />
