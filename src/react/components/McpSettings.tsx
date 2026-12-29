@@ -160,7 +160,10 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
     <div className="mcp__actions">
       {copyButton('copyPrompt')}
     </div>
-    {failed && <div role="alert">{t('mcp.error')} <button className="ui-button--secondary" type="button" onClick={() => void refresh()}>{t('mcp.retry')}</button></div>}
+    {failed && <div className="settings-load-error" role="alert">
+      {t('mcp.error')}
+      <button className="ui-button--secondary" type="button" onClick={() => void refresh()}>{t('mcp.retry')}</button>
+    </div>}
     {secret && <div className="mcp__card">
       <strong role="status">{t('mcp.once')}</strong>
       <code>{secret}</code>

@@ -25,7 +25,10 @@ export function PasskeySettings({ heading }: { heading: ReactNode }) {
     </div>
     {!supported && <p>{t('passkeys.unsupported')}</p>}
     {keys === undefined && <p role="status">{t('app.loading')}</p>}
-    {keys === null && <p role="alert">{t('passkeys.loadError')} <button className="ui-button--secondary" onClick={reload}>{t('passkeys.retry')}</button></p>}
+    {keys === null && <p className="settings-load-error" role="alert">
+      {t('passkeys.loadError')}
+      <button className="ui-button--secondary" onClick={reload}>{t('passkeys.retry')}</button>
+    </p>}
     {keys?.length === 0 && <p>{t('passkeys.empty')}</p>}
     {keys?.map((key) => {
       const name = key.name || date(key.created);
@@ -77,8 +80,9 @@ function PasskeyDialog({ action, last, save, close }: {
     onCancel={(event) => { event.preventDefault(); if (!busy) close(); }}>
     <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <h2 id="passkey-title">{action === 'add' ? t('passkeys.add') : t('passkeys.confirm', { name: action.name })}</h2>
-      {action === 'add' ? <label>{t('passkeys.name')}
-        <input value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
+      {action === 'add' ? <label className="field">
+        <span className="field__label">{t('passkeys.name')}</span>
+        <input className="field__control" value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
       </label> : last && <p>{t('passkeys.last')}</p>}
       {failed && <p role="alert">{t('passkeys.error')}</p>}
       <div className="ui-actions__confirm">
