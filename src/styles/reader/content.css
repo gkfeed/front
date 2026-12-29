@@ -109,6 +109,11 @@
   color: color-mix(in oklch, #c2410c 84%, var(--color-ink-strong));
 }
 
+/* The mixed colours are too dark on Mocha cards. The background marks the token. */
+:root[data-theme="mocha"] .reader-card__title-token {
+  color: var(--color-ink);
+}
+
 .reader-card__meta {
   display: flex;
   flex-wrap: wrap;
