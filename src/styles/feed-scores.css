@@ -149,14 +149,7 @@
 }
 .feed-scores__empty h2 { margin: 0; color: var(--color-ink); font-size: 18px; }
 .feed-scores__empty p { margin: 0; }
-.feed-scores__empty a {
-  padding: 8px 16px;
-  border-radius: 10px;
-  background: var(--color-focus);
-  color: var(--color-page);
-  font-weight: 600;
-  text-decoration: none;
-}
+.feed-scores__empty .ui-button--accent { border-radius: 10px; }
 .feed-scores__no-results { min-height: 144px; }
 .feed-scores__no-results button {
   min-height: 44px;
@@ -168,10 +161,8 @@
   font-weight: 600;
 }
 .feed-scores__no-results button:hover { text-decoration: underline; }
-.feed-scores__no-results button:focus-visible,
-.feed-scores__empty a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.feed-scores__no-results button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 :root[data-theme="latte"] .feed-scores__empty { color: color-mix(in srgb, var(--color-muted) 85%, var(--color-ink)); }
-:root[data-theme="latte"] .feed-scores__empty a { background: color-mix(in srgb, var(--color-focus) 85%, var(--color-ink)); }
 @media (max-width: 760px) {
   .feed-scores { padding: 0 16px; }
   .feed-scores__header { gap: 12px; margin-bottom: 12px; }

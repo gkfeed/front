@@ -165,7 +165,7 @@ const en = {
     loading: 'Loading feed items',
     loadError: 'Could not load your feed items.',
     caughtUp: 'You’re all caught up',
-    noMore: 'There are no more items in this reading session.',
+    noMore: 'No new items yet',
     checkAgain: 'Check again',
     reviewedEverything: 'You’ve reviewed everything',
     switchToScroll: 'Switch to Scroll to browse all items again.',
