@@ -491,6 +491,7 @@ const ru = {
     note: 'Заметка (необязательно)',
     notePlaceholder: 'Почему это стоит прочитать',
     noteLength: 'Символов: {{count}} из {{max}}',
+    noteLimit: 'До {{max}} символов.',
     sending: 'Отправка…',
     sent: 'Отправлено пользователю #{{id}}.',
     done: 'Готово',

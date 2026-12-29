@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { mockNoItemChanges } from './mockReader';
+import { measureBox, mockNoItemChanges } from './mockReader';
 import { mockSession } from './mockSession';
 
 const INBOX = { id: 2, userid: 1, title: 'Inbox', type: 'inbox', url: '' };
@@ -69,7 +69,18 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
     const dialog = page.getByRole('dialog', { name: 'Send item' });
     await dialog.getByLabel('Recipient user ID').fill('7');
     // Reader shortcuts must not act on the item behind the dialog.
-    await dialog.getByLabel('Note (optional)').pressSequentially('add');
+    const note = dialog.getByLabel('Note (optional)');
+    const sendButton = dialog.getByRole('button', { name: 'Send', exact: true });
+    const counter = dialog.getByText(/of 500 characters/);
+    await note.fill('x'.repeat(400));
+    await expect(counter).toHaveCount(0);
+    const sendBox = await measureBox(sendButton);
+    await note.press('End');
+    await note.press('x');
+    await expect(counter).toHaveText('401 of 500 characters');
+    expect(await measureBox(sendButton)).toEqual(sendBox);
+    await note.fill('');
+    await note.pressSequentially('add');
     await dialog.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(dialog.getByRole('alert')).toHaveText('Could not send the item. Try again.');
     await expect(dialog.getByLabel('Recipient user ID')).toBeFocused();
