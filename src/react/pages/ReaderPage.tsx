@@ -110,11 +110,11 @@ export function ReaderPage() {
               <path d="m8 12.5 2.75 2.75L16 9.5" />
             </svg>
             <h2>{t('reader.reviewedEverything')}</h2>
-            <p>{t('reader.switchToScroll')}</p>
+            <p>{hasKeptItems ? t('reader.reviewKeptItems') : t('reader.switchToScroll')}</p>
             <div className="reader__state-actions">
               {hasKeptItems ? (
-                <button type="button" className="reader__reset" aria-label={t('reader.resetKeptItems')} onClick={resetReview}>
-                  {t('reader.reset')}
+                <button type="button" className="reader__reset" onClick={resetReview}>
+                  {t('reader.readAgain')}
                 </button>
               ) : null}
               <button type="button" className="ui-button--accent" onClick={retryLoad}>

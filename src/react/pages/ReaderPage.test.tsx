@@ -84,7 +84,8 @@ describe('ReaderPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
 
     expect(await screen.findByText('You’ve reviewed everything')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reset kept items' })).toBeTruthy();
+    expect(screen.getByText('You can go through your kept items again.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Read again' })).toBeTruthy();
   });
 
   it('waits for synchronization before declaring a partial review complete', async () => {

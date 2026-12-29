@@ -169,6 +169,8 @@ const en = {
     noMore: 'No new items yet',
     checkAgain: 'Check again',
     reviewedEverything: 'You’ve reviewed everything',
+    reviewKeptItems: 'You can go through your kept items again.',
+    readAgain: 'Read again',
     switchToScroll: 'Switch to Scroll to browse all items again.',
     reviewView: 'Review view',
     telegramPost: 'Telegram post',
