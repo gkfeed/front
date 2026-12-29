@@ -7,6 +7,8 @@ import { SHARE_NOTE_MAX_LENGTH } from '../domain/inbox';
 import { trapFocus } from '../platform/focusTrap';
 import type { FeedItem } from '../types';
 
+const NOTE_COUNTER_THRESHOLD = 100;
+
 export function ShareItemDialog({ item, onClose }: { item: FeedItem; onClose: () => void }) {
   const { t } = useTranslation();
   const id = useId();
@@ -19,6 +21,7 @@ export function ShareItemDialog({ item, onClose }: { item: FeedItem; onClose: ()
   } = useShareItem(item.id);
   const isSending = status === 'sending';
   const isSent = status === 'success';
+  const isNoteCounterVisible = SHARE_NOTE_MAX_LENGTH - noteLength < NOTE_COUNTER_THRESHOLD;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -113,11 +116,13 @@ export function ShareItemDialog({ item, onClose }: { item: FeedItem; onClose: ()
                 value={note}
                 disabled={isSending}
                 aria-invalid={isNoteTooLong ? 'true' : undefined}
-                aria-describedby={`${id}-note-help`}
+                aria-describedby={`${id}-note-limit`}
                 onChange={(event) => setNote(event.target.value)}
               />
-              <p id={`${id}-note-help`} className={isNoteTooLong ? 'field__error' : 'field__hint'}>
-                {t('share.noteLength', { count: noteLength, max: SHARE_NOTE_MAX_LENGTH })}
+              {/* A changing description would be read out on every keystroke. */}
+              <p id={`${id}-note-limit`} hidden>{t('share.noteLimit', { max: SHARE_NOTE_MAX_LENGTH })}</p>
+              <p className={`share-dialog__note-counter ${isNoteTooLong ? 'field__error' : 'field__hint'}`}>
+                {isNoteCounterVisible ? t('share.noteLength', { count: noteLength, max: SHARE_NOTE_MAX_LENGTH }) : null}
               </p>
             </div>
             {errorKey ? <p className="field__error" role="alert">{t(errorKey, { id: recipientId })}</p> : null}

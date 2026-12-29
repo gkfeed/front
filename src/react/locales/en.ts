@@ -481,6 +481,7 @@ const en = {
     note: 'Note (optional)',
     notePlaceholder: 'Why it is worth reading',
     noteLength: '{{count}} of {{max}} characters',
+    noteLimit: 'Up to {{max}} characters.',
     sending: 'Sending…',
     sent: 'Sent to user #{{id}}.',
     done: 'Done',

@@ -1,4 +1,14 @@
+/* Latte's muted and red text fall below 4.5:1 on the sheet, and its accent needs light text. */
+:root[data-theme="latte"] .share-dialog {
+  --color-muted: var(--color-ink);
+  --share-on-focus: var(--color-field-focus);
+  --share-error: var(--color-danger-border);
+}
+
 .share-dialog {
+  /* The shared input border is below 3:1 against the sheet. */
+  --share-control-border: color-mix(in srgb, var(--color-border) 70%, var(--color-ink));
+
   position: fixed;
   z-index: 1000;
   inset: 0;
@@ -63,21 +73,42 @@
 }
 
 .share-dialog .field__label {
-  color: var(--color-ink);
+  color: var(--color-muted);
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .share-dialog .field__control {
   width: 100%;
   padding-block: 11px;
-  outline: 0;
-  color: var(--color-ink-strong);
+  border-color: var(--share-control-border);
+  background: var(--color-input-surface);
+  color: var(--color-ink);
   font: inherit;
 }
 
+.share-dialog .field__control::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
 .share-dialog .field__control:focus {
-  border-color: var(--color-accent-focus);
-  background: var(--color-field-focus);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent-focus) 22%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.share-dialog .field--invalid .field__control {
+  border-color: var(--color-danger);
+  box-shadow: none;
+}
+
+.share-dialog .field__error {
+  color: var(--share-error, var(--color-danger));
+}
+
+/* Keeps its line when empty so the buttons do not move. */
+.share-dialog__note-counter::before {
+  content: "\200b";
 }
 
 .share-dialog textarea.field__control {
@@ -91,14 +122,48 @@
   gap: 10px;
 }
 
-.share-dialog__actions .ui-primary-button {
-  border-radius: 999px;
+.share-dialog__form .share-dialog__actions > button {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.share-dialog__actions .ui-primary-button:disabled {
+.share-dialog .ui-primary-button {
   border-color: transparent;
-  background: var(--color-disabled);
+  background: var(--color-focus);
+  color: var(--share-on-focus, var(--color-page));
+}
+
+.share-dialog .ui-primary-button:not(:disabled):hover {
+  border-color: var(--color-ink);
+  transform: translateY(-1px);
+}
+
+.share-dialog .ui-primary-button:focus-visible {
+  outline-color: var(--color-focus);
+}
+
+.share-dialog .ui-primary-button:disabled {
+  border-color: color-mix(in srgb, var(--color-focus) 60%, var(--color-page));
+  background: color-mix(in srgb, var(--color-focus) 30%, var(--color-page));
+  color: var(--color-ink);
   cursor: not-allowed;
+}
+
+.share-dialog .ui-button--secondary {
+  padding: 9px 16px;
+  border-color: var(--share-control-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.share-dialog .ui-button--secondary:not(:disabled):hover {
+  background: var(--color-card-hover);
+}
+
+.share-dialog .ui-button--secondary:disabled {
+  opacity: 0.62;
 }
 
 @media (max-width: 640px) {

@@ -68,6 +68,30 @@ describe('ShareItemButton', () => {
     expect(share).not.toHaveBeenCalled();
   });
 
+  it('shows the note counter only when fewer than 100 characters remain', () => {
+    openDialog();
+    const note = screen.getByLabelText('Note (optional)');
+    const description = () => document.getElementById(note.getAttribute('aria-describedby')!)?.textContent;
+    const counter = () => screen.queryByText(/of 500 characters/)?.textContent;
+
+    expect(counter()).toBeUndefined();
+    type(note, 'x'.repeat(400));
+    expect(counter()).toBeUndefined();
+    expect(description()).toBe('Up to 500 characters.');
+
+    type(note, 'x'.repeat(401));
+    expect(counter()).toBe('401 of 500 characters');
+    type(note, 'x'.repeat(500));
+    expect(counter()).toBe('500 of 500 characters');
+    expect(note.getAttribute('aria-invalid')).toBeNull();
+    type(note, 'x'.repeat(501));
+    expect(counter()).toBe('501 of 500 characters');
+    expect(description()).toBe('Up to 500 characters.');
+
+    type(note, 'x'.repeat(400));
+    expect(counter()).toBeUndefined();
+  });
+
   it('reuses the idempotency key for a retry and replaces it for an edited share', async () => {
     share.mockRejectedValue(new Error('offline'));
     openDialog();
