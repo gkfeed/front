@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -17,6 +17,7 @@ import '../../styles/feed-scores.css';
 
 export function FeedScores({ feeds }: { feeds: Feed[] }) {
   const { t, i18n } = useTranslation();
+  const noteId = useId();
   const [sort, setSort] = useState<ScoreSort>('samples');
   const [query, setQuery] = useState('');
   const { result, error, isLoading, retry } = useFeedRecommendationScores();
@@ -63,17 +64,9 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           })}
         </div>
         <div className="feed-scores__toolbar">
-          <div className="feed-scores__coverage">
-            <p>{t('feedScores.coverage', {
-              feeds: t('feedScores.feedCount', { count: scores.length, formatted: number.format(scores.length) }),
-              items: t('feedScores.items', { count: total, formatted: number.format(total) }),
-            })}</p>
-            {refresh}
-          </div>
-          <div className="feed-scores__filters">
-            <FeedSearch value={query} onChange={setQuery} />
-            <ScoreSortMenu value={sort} onChange={setSort} />
-          </div>
+          <FeedSearch value={query} onChange={setQuery} />
+          <ScoreSortMenu value={sort} onChange={setSort} />
+          {refresh}
         </div>
         <div className="feed-scores__table">
           <div className="feed-scores__columns" aria-hidden="true"><span>{t('feedScores.source')}</span><span>{t('feedScores.distribution')}</span><span>{t('feedScores.observations')}</span></div>
@@ -82,7 +75,19 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           </ul>
           {!rows.length ? <p className="feed-scores__state">{t('feed.noMatching')}</p> : null}
         </div>
-        <p className="feed-scores__note"><span aria-hidden="true">◷</span>{t('feedScores.note')}</p>
+        <div className="feed-scores__coverage">
+          <p>{t('feedScores.coverage', {
+            feeds: t('feedScores.feedCount', { count: scores.length, formatted: number.format(scores.length) }),
+            items: t('feedScores.items', { count: total, formatted: number.format(total) }),
+          })}</p>
+          <button type="button" className="feed-scores__info" aria-label={t('feedScores.viewInfo')} popoverTarget={noteId}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5m0-9v.25" />
+            </svg>
+          </button>
+          <div id={noteId} popover="auto" className="feed-scores__note">{t('feedScores.note')}</div>
+        </div>
       </>}
     </section>
   );
