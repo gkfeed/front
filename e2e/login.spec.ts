@@ -241,6 +241,7 @@ test('keeps existing keys manageable without browser registration support', asyn
   await page.route('**/api/v1/auth/credentials', (route) => route.fulfill({ json: [key, { ...key, id: 'Ag', name: '' }] }));
   await page.goto('/settings');
   const security = page.locator('#security');
+  await security.locator('summary').click();
   await expect(security.getByText('Add passkey')).toBeDisabled();
   await expect(security.getByText(/This browser can’t create passkeys/)).toBeVisible();
   await expect(security.getByText(/Last used/)).toHaveCount(2);
@@ -250,6 +251,24 @@ test('keeps existing keys manageable without browser registration support', asyn
   await expect(dialog).not.toContainText('last passkey');
   await dialog.getByText('Cancel').click();
   await expect(dialog).toHaveCount(0);
+});
+
+test('keeps the security card closed until it is opened by keyboard', async ({ context, page, baseURL }) => {
+  await mockCookieSession(context);
+  await context.addCookies([{ name: 'gkfeed.session', value: 'fixture-session', url: baseURL!, httpOnly: true }]);
+  await page.route('**/api/v1/auth/credentials', (route) => route.fulfill({ json: [] }));
+  await page.goto('/settings');
+  const security = page.locator('#security');
+  const add = security.getByRole('button', { name: 'Add passkey' });
+  await expect(security.getByRole('heading', { name: 'Security' })).toBeVisible();
+  await expect(add).toBeHidden();
+  await security.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(security.getByText('No passkeys yet.')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(add).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog').getByLabel('Passkey name')).toBeVisible();
 });
 
 test('dismisses the reminder until sign-in or permanently for this browser account', async ({ context, page }) => {
