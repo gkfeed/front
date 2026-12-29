@@ -22,7 +22,10 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('console', (message) => {
+      if (message.location().url.endsWith('/mcp-keys/1') && message.text().includes('503')) return;
+      if (message.type() === 'error') errors.push(message.text());
+    });
     page.on('requestfailed', (request) => {
       // StrictMode cancels the first session check and the first passkeys load.
       // Chromium can also discard the empty body after PATCH/DELETE return 204.
@@ -33,20 +36,35 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
           || ['PATCH', 'DELETE'].includes(request.method()))) return;
       errors.push(request.url());
     });
-    let keys: Record<string, unknown>[] = [];
+    const other = { id: '2', name: 'Desktop', read: true, write: false, delete: false, expiresAt: null, lastUsedAt: null };
+    let keys: Record<string, unknown>[] = [other];
+    let patches = 0;
+    let deletes = 0;
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
     await page.route('**/api/v2/mcp-keys**', async (route) => {
       const request = route.request();
       switch (request.method()) {
         case 'GET': return route.fulfill({ json: keys });
         case 'POST':
           expect(request.postDataJSON()).toEqual({ name, days: 90, read: true, write: true, delete: false });
-          keys = [{ ...request.postDataJSON(), id: '1', expiresAt: '2027-03-27T12:00:00Z', lastUsedAt: null }];
+          keys = [{ ...request.postDataJSON(), id: '1', expiresAt: '2027-03-27T12:00:00Z', lastUsedAt: null }, other];
           return route.fulfill({ json: { secret } });
         case 'PATCH':
-          expect(request.postDataJSON()).toEqual({ read: false, write: true, delete: false });
-          keys = [{ ...keys[0], ...request.postDataJSON() }];
+          patches++;
+          expect(request.url()).toMatch(/mcp-keys[/]1$/);
+          expect(request.postDataJSON()).toEqual({ read: patches === 2, write: true, delete: false });
+          keys = [{ ...keys[0], ...request.postDataJSON() }, other];
           break;
-        case 'DELETE': keys = []; break;
+        case 'DELETE':
+          deletes++;
+          expect(request.url()).toMatch(/mcp-keys[/]1$/);
+          if (deletes === 1) {
+            await pending;
+            return route.fulfill({ status: 503 });
+          }
+          keys = [other];
+          break;
         default: throw new Error(request.method());
       }
       return route.fulfill({ status: 204 });
@@ -67,7 +85,12 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
         expect(await field.evaluate(el => el.clientWidth >= el.parentElement!.clientWidth - 2)).toBe(true);
       }
     }
-    await panel.getByRole('switch', { name: 'Добавление' }).check();
+    const read = form.getByRole('switch', { name: 'Чтение' });
+    await read.uncheck();
+    await expect(form.getByRole('button', { name: 'Создать ключ' })).toBeDisabled();
+    await expect(form.getByRole('alert')).toHaveCount(0);
+    await read.check();
+    await form.getByRole('switch', { name: 'Добавление' }).check();
     const capture = async (state: string) => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (process.env.MCP_SCREENSHOTS) {
@@ -110,10 +133,66 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(panel.getByText(/Не удалось скопировать/)).toHaveCount(0);
     await saved.getByRole('switch', { name: 'Чтение' }).click();
     await expect(saved.getByRole('switch', { name: 'Чтение' })).not.toBeChecked();
+    await expect(saved).toBeEnabled();
     await capture('edited');
-    page.once('dialog', (dialog) => dialog.accept());
-    await saved.getByText('Отозвать').click();
+    const desktop = panel.getByRole('group', { name: other.name });
+    const write = saved.getByRole('switch', { name: 'Добавление' });
+    await write.press('Space');
+    await expect(write).toBeChecked();
+    await expect(write).toBeFocused();
+    await expect(saved.getByRole('alert')).toHaveText('Оставьте хотя бы одно разрешение или отзовите ключ');
+    await expect(desktop.getByRole('alert')).toHaveCount(0);
+    await capture('minimum');
+    await desktop.getByRole('switch', { name: 'Чтение' }).click();
+    await expect(desktop.getByRole('alert')).toBeVisible();
+    await expect(saved.getByRole('alert')).toBeVisible();
+    expect(patches).toBe(1);
+    await saved.getByRole('switch', { name: 'Чтение' }).click();
+    await expect(saved.getByRole('switch', { name: 'Чтение' })).toBeChecked();
+    await expect(saved).toBeEnabled();
+    await expect(saved.getByRole('alert')).toHaveCount(0);
+    await expect(desktop.getByRole('alert')).toBeVisible();
+    expect(patches).toBe(2);
+
+    const trigger = saved.getByRole('button', { name: 'Отозвать' });
+    const dialog = page.getByRole('dialog', { name: `Отозвать ключ «${name}»?` });
+    const cancel = dialog.getByRole('button', { name: 'Отмена' });
+    const confirm = dialog.getByRole('button', { name: 'Отозвать' });
+    const captureDialog = async (state: string) => {
+      expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+      if (process.env.MCP_SCREENSHOTS) await page.screenshot({ path: `.verification/mcp/${width}-${state}.png` });
+    };
+    await trigger.press('Enter');
+    await expect(dialog).toHaveAccessibleDescription('Агенты, которые используют этот ключ, потеряют доступ к GKFEED.');
+    await expect(cancel).toBeFocused();
+    await captureDialog('revoke');
+    await page.keyboard.press('Tab');
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await cancel.click();
+    await expect(trigger).toBeFocused();
+    expect(deletes).toBe(0);
+    await trigger.click();
+    await confirm.click();
+    await expect(confirm).toBeDisabled();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    release();
+    await expect(dialog.getByRole('alert')).toContainText('Не удалось отозвать ключ');
+    await expect(confirm).toBeFocused();
+    await captureDialog('error');
+    expect(deletes).toBe(1);
+    await confirm.press('Enter');
+    await expect(dialog).toHaveCount(0);
     await expect(saved).toHaveCount(0);
+    await expect(desktop).toBeEnabled();
+    await expect(panel.locator('summary')).toBeFocused();
+    expect(deletes).toBe(2);
     expect(errors).toEqual([]);
   });
 }

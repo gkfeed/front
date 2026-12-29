@@ -72,7 +72,7 @@ function PasskeyDialog({ action, last, save, close }: {
     }
   }
 
-  return <dialog ref={dialog} className="passkeys__dialog" aria-labelledby="passkey-title"
+  return <dialog ref={dialog} className="settings-dialog" aria-labelledby="passkey-title"
     onCancel={(event) => { event.preventDefault(); if (!busy) close(); }}>
     <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <h2 id="passkey-title">{action === 'add' ? t('passkeys.add') : t('passkeys.confirm', { name: action.name })}</h2>

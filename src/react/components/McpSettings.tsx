@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type Permissions = { read: boolean; write: boolean; delete: boolean };
@@ -9,17 +9,27 @@ const endpoint = '/api/v2/mcp-keys';
 type CopyTarget = 'copyPrompt' | 'copyKey';
 type CopyFeedback = { target: CopyTarget; message?: 'copied' | 'copyError' };
 
-function Access({ value, change }: { value: Permissions; change: (next: Permissions) => void }) {
+function Access({ value, change, existing }: { existing?: boolean; value: Permissions; change: (next: Permissions) => void }) {
   const { t } = useTranslation();
+  const [minimum, setMinimum] = useState(false);
   const { read, write, delete: remove } = value;
   return <div>
     {(['read', 'write', 'delete'] as const).map((right) => (
       <label className="settings-row" key={right}>
         {t(`mcp.${right}`)}
         <input type="checkbox" role="switch" checked={value[right]}
-          onChange={() => change({ read, write, delete: remove, [right]: !value[right] })} />
+          onChange={() => {
+            const next = { read, write, delete: remove, [right]: !value[right] };
+            if (existing && !Object.values(next).some(Boolean)) {
+              setMinimum(true);
+              return;
+            }
+            setMinimum(false);
+            change(next);
+          }} />
       </label>
     ))}
+    {minimum && <small role="alert">{t('mcp.minimum')}</small>}
   </div>;
 }
 
@@ -33,9 +43,55 @@ async function request(method: string, id = '', body?: object) {
   return response;
 }
 
+function RevokeDialog({ target, close, revoked }: {
+  target: Key;
+  close: () => void;
+  revoked: () => void;
+}) {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useLayoutEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  async function revoke() {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await request('DELETE', target.id);
+    } catch {
+      setBusy(false);
+      setFailed(true);
+      return;
+    }
+    dialog.current?.close();
+    revoked();
+  }
+
+  return <dialog ref={dialog} className="settings-dialog" aria-labelledby="mcp-revoke-title"
+    aria-describedby="mcp-revoke-warning" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+    <form onSubmit={event => { event.preventDefault(); void revoke(); }}>
+      <h2 id="mcp-revoke-title">{t('mcp.confirm', { name: target.name })}</h2>
+      <p id="mcp-revoke-warning">{t('mcp.warning')}</p>
+      {failed && <p role="alert">{t('mcp.revokeError')}</p>}
+      <div className="ui-actions__confirm">
+        <button type="button" className="ui-button--secondary" disabled={busy} onClick={close}>{t('mcp.cancel')}</button>
+        <button type="submit" className="ui-button--danger" aria-disabled={busy}>{t('mcp.revoke')}</button>
+      </div>
+    </form>
+  </dialog>;
+}
+
 export function McpSettings({ heading }: { heading: ReactNode }) {
   const { t, i18n } = useTranslation();
   const prompt = t('mcp.prompt', { url: `${window.location.origin}/mcp` });
+  const summary = useRef<HTMLElement>(null);
+  const [target, setTarget] = useState<Key>();
   const [keys, setKeys] = useState<Key[]>([]);
   const [access, setAccess] = useState<Permissions>(defaultAccess);
   const [secret, setSecretValue] = useState('');
@@ -89,7 +145,7 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
     if (currentTarget.open) void refresh();
     else setSecret('');
   }}>
-    <summary>{heading}</summary>
+    <summary ref={summary}>{heading}</summary>
     <p className="mcp__prompt">{prompt}</p>
     <div className="mcp__actions">
       {copyButton('copyPrompt')}
@@ -133,16 +189,19 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
         <strong>{key.name}</strong>
         <small>{t('mcp.expiry')} · {key.expiresAt ? new Date(key.expiresAt).toLocaleDateString(i18n.language) : t('mcp.forever')}</small>
         <small>{t('mcp.used')} · {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString(i18n.language) : t('mcp.never')}</small>
-        <Access value={key} change={(next) => {
-          if (!Object.values(next).some(Boolean)) return window.alert(t('mcp.minimum'));
+        <Access existing value={key} change={(next) => {
           void refresh(async () => { await request('PATCH', key.id, next); });
         }} />
-        <button type="button" className="ui-button--secondary mcp__revoke" onClick={() => {
-          if (window.confirm(t('mcp.confirm', { name: key.name }))) {
-            void refresh(async () => { await request('DELETE', key.id); setSecret(''); });
-          }
-        }}>{t('mcp.revoke')}</button>
+        <button type="button" className="ui-button--secondary mcp__revoke"
+          onClick={() => setTarget(key)}>{t('mcp.revoke')}</button>
       </fieldset>
     ))}
+    {target && <RevokeDialog target={target} close={() => setTarget(undefined)} revoked={() => {
+      setTarget(undefined);
+      setSecret('');
+      setKeys(current => current.filter(key => key.id !== target.id));
+      summary.current?.focus();
+      void refresh();
+    }} />}
   </details>;
 }
