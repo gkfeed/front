@@ -6,15 +6,18 @@ type Key = Permissions & { id: string; name: string; expiresAt: string | null; l
 const defaultAccess = { read: true, write: false, delete: false };
 const endpoint = '/api/v2/mcp-keys';
 
+type CopyTarget = 'copyPrompt' | 'copyKey';
+type CopyFeedback = { target: CopyTarget; message?: 'copied' | 'copyError' };
+
 function Access({ value, change }: { value: Permissions; change: (next: Permissions) => void }) {
   const { t } = useTranslation();
   const { read, write, delete: remove } = value;
-  return <div className="mcp__row">
+  return <div>
     {(['read', 'write', 'delete'] as const).map((right) => (
-      <label key={right}>
+      <label className="settings-row" key={right}>
+        {t(`mcp.${right}`)}
         <input type="checkbox" role="switch" checked={value[right]}
           onChange={() => change({ read, write, delete: remove, [right]: !value[right] })} />
-        {t(`mcp.${right}`)}
       </label>
     ))}
   </div>;
@@ -32,13 +35,41 @@ async function request(method: string, id = '', body?: object) {
 
 export function McpSettings({ heading }: { heading: ReactNode }) {
   const { t, i18n } = useTranslation();
+  const prompt = t('mcp.prompt', { url: `${window.location.origin}/mcp` });
   const [keys, setKeys] = useState<Key[]>([]);
   const [access, setAccess] = useState<Permissions>(defaultAccess);
-  const [secret, setSecret] = useState('');
+  const [secret, setSecretValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [name, setName] = useState('');
   const [days, setDays] = useState(90);
+
+  const [feedback, setFeedback] = useState<CopyFeedback | null>(null);
+
+  function setSecret(value: string) {
+    setFeedback(null);
+    setSecretValue(value);
+  }
+
+  async function copy(target: CopyTarget) {
+    const pending = { target };
+    setFeedback(pending);
+    try {
+      await navigator.clipboard.writeText(target === 'copyPrompt' ? prompt : secret);
+      setFeedback(current => current === pending ? { target, message: 'copied' } : current);
+    } catch {
+      setFeedback(current => current === pending ? { target, message: 'copyError' } : current);
+    }
+  }
+
+  function copyButton(target: CopyTarget) {
+    return <>
+      <button className="ui-button--secondary" type="button" onClick={() => void copy(target)}>
+        {t(`mcp.${target}`)}
+      </button>
+      <small role="status">{feedback?.target === target && feedback.message && t(`mcp.${feedback.message}`)}</small>
+    </>;
+  }
 
   async function refresh(action?: () => Promise<void>) {
     setBusy(true);
@@ -59,15 +90,18 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
     else setSecret('');
   }}>
     <summary>{heading}</summary>
-    <h3>{t('mcp.manage')}</h3>
-    <p>{t('mcp.connect')}</p>
-    <code>{window.location.origin}/mcp</code>
-    <p>{t('mcp.hint')}</p>
-    {failed && <div role="alert">{t('mcp.error')} <button type="button" onClick={() => void refresh()}>{t('mcp.retry')}</button></div>}
-    {secret && <div className="mcp__card" role="status">
-      <strong>{t('mcp.once')}</strong>
+    <p className="mcp__prompt">{prompt}</p>
+    <div className="mcp__actions">
+      {copyButton('copyPrompt')}
+    </div>
+    {failed && <div role="alert">{t('mcp.error')} <button className="ui-button--secondary" type="button" onClick={() => void refresh()}>{t('mcp.retry')}</button></div>}
+    {secret && <div className="mcp__card">
+      <strong role="status">{t('mcp.once')}</strong>
       <code>{secret}</code>
-      <button type="button" onClick={() => setSecret('')}>{t('mcp.close')}</button>
+      <div className="mcp__actions">
+        {copyButton('copyKey')}
+        <button className="ui-button--secondary" type="button" onClick={() => setSecret('')}>{t('mcp.close')}</button>
+      </div>
     </div>}
     <form onSubmit={(event) => {
       event.preventDefault();
@@ -80,29 +114,30 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
         setDays(90);
       });
     }}>
-      <fieldset disabled={busy || Boolean(secret)} className="mcp__card">
-        <legend>{t('mcp.new')}</legend>
+      <fieldset disabled={busy || Boolean(secret)} className="mcp__card" aria-label={t('mcp.new')}>
+        <strong>{t('mcp.new')}</strong>
         <div className="mcp__row">
-          <input required maxLength={80} aria-label={t('mcp.name')} placeholder={t('mcp.name')}
+          <input className="field__control" required maxLength={80} aria-label={t('mcp.name')} placeholder={t('mcp.name')}
             value={name} onChange={(event) => setName(event.target.value)} />
-          <select aria-label={t('mcp.expiry')} value={days} onChange={(event) => setDays(Number(event.target.value))}>
+          <select className="field__control" aria-label={t('mcp.expiry')} value={days} onChange={(event) => setDays(Number(event.target.value))}>
             {[7, 30, 90, 0].map((n) => <option key={n} value={n}>{n ? t('mcp.days', { n, count: n }) : t('mcp.forever')}</option>)}
           </select>
         </div>
         <Access value={access} change={setAccess} />
-        <button type="submit" disabled={!name.trim() || !Object.values(access).some(Boolean)}>{t('mcp.create')}</button>
+        <small>{t('mcp.hint')}</small>
+        <button className="ui-primary-button" type="submit" disabled={!name.trim() || !Object.values(access).some(Boolean)}>{t('mcp.create')}</button>
       </fieldset>
     </form>
     {keys.map((key) => (
-      <fieldset className="mcp__card" key={key.id} disabled={busy}>
-        <legend>{key.name}</legend>
+      <fieldset className="mcp__card" key={key.id} disabled={busy} aria-label={key.name}>
+        <strong>{key.name}</strong>
         <small>{t('mcp.expiry')} · {key.expiresAt ? new Date(key.expiresAt).toLocaleDateString(i18n.language) : t('mcp.forever')}</small>
         <small>{t('mcp.used')} · {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString(i18n.language) : t('mcp.never')}</small>
         <Access value={key} change={(next) => {
           if (!Object.values(next).some(Boolean)) return window.alert(t('mcp.minimum'));
           void refresh(async () => { await request('PATCH', key.id, next); });
         }} />
-        <button type="button" className="mcp__revoke" onClick={() => {
+        <button type="button" className="ui-button--secondary mcp__revoke" onClick={() => {
           if (window.confirm(t('mcp.confirm', { name: key.name }))) {
             void refresh(async () => { await request('DELETE', key.id); setSecret(''); });
           }

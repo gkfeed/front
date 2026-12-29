@@ -260,8 +260,11 @@ const en = {
     tryAgain: 'Try again',
   },
   mcp: {
-    manage: 'Manage access keys',
-    connect: 'Connect your agent via Streamable HTTP. Use the key as a Bearer token.',
+    prompt: 'Connect to GKFEED via MCP using Streamable HTTP at {{url}}. Use the access key as a Bearer token. Ask for it through a secure input field.',
+    copyPrompt: 'Copy prompt',
+    copyKey: 'Copy key',
+    copied: 'Copied',
+    copyError: 'Could not copy. Select the text and copy it manually.',
     hint: 'For importing accounts from screenshots, enable Add. Delete also removes all items when a subscription is removed.',
     read: 'Read',
     write: 'Add',
