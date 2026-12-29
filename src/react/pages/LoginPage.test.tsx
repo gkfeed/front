@@ -47,6 +47,24 @@ it.each([
   expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('');
 });
 
+it('links each required field to its error only after an invalid submit', async () => {
+  renderLogin();
+  const username = await screen.findByLabelText('Username');
+  const password = screen.getByLabelText('Password');
+  for (const field of [username, password]) {
+    expect((field as HTMLInputElement).required).toBe(true);
+    expect(field.hasAttribute('aria-describedby')).toBe(false);
+  }
+
+  fireEvent.submit(username.closest('form')!);
+
+  for (const [field, message] of [[username, 'Enter your username.'], [password, 'Enter your password.']] as const) {
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe(message);
+  }
+  expect(auth.loginWithPassword).not.toHaveBeenCalled();
+});
+
 it('keeps the password form available when the API cannot start passkey sign-in', async () => {
   vi.mocked(auth.loginWithPasskey).mockRejectedValue(new ApiError('Unavailable', 503));
   renderLogin();

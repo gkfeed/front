@@ -48,8 +48,8 @@ export function LoginForm({
       </div>
       {errorMessage ? <p className="field__error" role="alert">{errorMessage}</p> : null}
       <div className="login__actions">
-        <button className="ui-primary-button" type="submit" disabled={!isValid || isSubmitting}>{isSubmitting ? t('auth.signingIn') : t('auth.signIn')}</button>
-        {canUsePasskey ? <button className="ui-primary-button" type="button" disabled={isSubmitting} onClick={onPasskey}>{t('auth.signInPasskey')}</button> : null}
+        <button className="ui-primary-button login__submit" type="submit" disabled={!isValid || isSubmitting}>{isSubmitting ? t('auth.signingIn') : t('auth.signIn')}</button>
+        {canUsePasskey ? <button className="ui-button--secondary login__passkey" type="button" disabled={isSubmitting} onClick={onPasskey}>{t('auth.signInPasskey')}</button> : null}
       </div>
     </form>
   );
@@ -67,7 +67,6 @@ function LoginField({
   onChange: (name: LoginFieldName, value: string) => void;
 }) {
   const { t } = useTranslation();
-  const helpId = `${name}-help`;
   const errorId = `${name}-error`;
 
   return (
@@ -82,12 +81,11 @@ function LoginField({
           value={value}
           onChange={(event) => onChange(name, event.target.value)}
           autoFocus={name === 'username'}
-          aria-describedby={`${helpId}${invalid ? ` ${errorId}` : ''}`}
+          aria-describedby={invalid ? errorId : undefined}
           aria-invalid={invalid || undefined}
           required
         />
       </div>
-      <p id={helpId} className="field__hint">{t('auth.required', { field: t(labelKey).toLocaleLowerCase() })}</p>
       {invalid ? <p id={errorId} className="field__error" role="alert">{t('auth.enter', { field: t(labelKey).toLocaleLowerCase() })}</p> : null}
     </div>
   );
