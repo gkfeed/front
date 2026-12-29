@@ -30,13 +30,17 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
     .sort((a, b) => (sort === 'viewed' ? b.probabilities.delete_after_viewing - a.probabilities.delete_after_viewing : 0)
       || b.itemCount - a.itemCount || a.feedId - b.feedId);
 
+  const refresh = (
+    <button className="feed-scores__refresh" type="button" aria-label={t('feedScores.refresh')} title={t('feedScores.refresh')}
+      onClick={retry} disabled={isLoading}><RefreshIcon /></button>
+  );
+
   return (
     <section className="feed-scores" aria-label={t('feedScores.tab')}>
-      <header className="feed-scores__header">
+      {(isLoading || error || !scores.length) && <header className="feed-scores__header">
         <p className="feed-scores__description">{t('feedScores.description')}</p>
-        <button className="feed-scores__refresh" type="button" aria-label={t('feedScores.refresh')} title={t('feedScores.refresh')}
-          onClick={retry} disabled={isLoading}><RefreshIcon /></button>
-      </header>
+        {refresh}
+      </header>}
       {isLoading ? <p role="status" className="feed-scores__state">{t('feedScores.loading')}</p> : error ? (
         <p role="alert" className="feed-scores__state">{t('feedScores.error')}</p>
       ) : !scores.length ? (
@@ -59,11 +63,13 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           })}
         </div>
         <div className="feed-scores__toolbar">
-          <p>{t('feedScores.coverage', {
-            count: total,
-            feeds: t('feedScores.feedCount', { count: scores.length, formatted: number.format(scores.length) }),
-            items: number.format(total),
-          })}</p>
+          <div className="feed-scores__coverage">
+            <p>{t('feedScores.coverage', {
+              feeds: t('feedScores.feedCount', { count: scores.length, formatted: number.format(scores.length) }),
+              items: t('feedScores.items', { count: total, formatted: number.format(total) }),
+            })}</p>
+            {refresh}
+          </div>
           <div className="feed-scores__filters">
             <FeedSearch value={query} onChange={setQuery} />
             <ScoreSortMenu value={sort} onChange={setSort} />

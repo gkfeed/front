@@ -25,7 +25,7 @@ describe('Navbar', () => {
     fireEvent.click(trigger());
 
     expect(trigger().getAttribute('aria-expanded')).toBe('true');
-    for (const [name, href] of [['Create feed', '/create'], ['Scores', '/scores'], ['Settings', '/settings'], ['Login', '/login']]) {
+    for (const [name, href] of [['Create feed', '/create'], ['Feed statistics', '/scores'], ['Settings', '/settings'], ['Login', '/login']]) {
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
     }
   });

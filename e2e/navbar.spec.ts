@@ -25,7 +25,7 @@ for (const width of [320, 360, 390]) {
     const listBox = (await nav.getByRole('list').boundingBox())!;
     expect(listBox.x).toBeGreaterThanOrEqual(0);
     expect(listBox.x + listBox.width).toBeLessThanOrEqual(width);
-    await nav.getByRole('link', { name: 'Оценки' }).click();
+    await nav.getByRole('link', { name: 'Статистика лент' }).click();
     await expect(page).toHaveURL(/\/scores$/);
     await expect(nav.getByRole('list')).toBeHidden();
   });
