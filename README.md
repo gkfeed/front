@@ -33,12 +33,25 @@ The command lists config paths, local test commands, the current Git branch and 
 It checks direct npm dependencies and tool binaries, launches and closes headless Chromium and probes the default IPv4 loopback ports plus exported `FRONT_PORT`, `BFF_PORT` and `PORT` overrides.
 A listener is informational and may belong to another checkout. Missing prerequisites or invalid port settings produce a nonzero exit. No dependencies are installed and no existing servers are stopped.
 
+## Local production instance
+
+Run `make dev` and open `http://localhost:4200/`. It builds the production image and starts it in the
+background with Docker Compose, without hot reload. The containers restart with Docker. A failed build
+leaves the running version in place.
+
+Run `make update-dev` to pull the latest `origin/dev`, rebuild and restart the instance.
+
+`docker-compose.dev.yaml` stores recommendation events in `./data`, reads `.env` and adds a Caddy proxy
+that forwards `/api/v1`, `/api/v2` and `/mcp` to the hosted API. Use
+`docker compose -f docker-compose.dev.yaml logs -f` for logs and
+`docker compose -f docker-compose.dev.yaml down` to stop it.
+
 ## Development server
 
-Run `npm run dev` (or `make dev`) and open `http://localhost:4200/`. This starts both the Vite
+Run `npm run dev` and open `http://localhost:4200/`. This starts both the Vite
 frontend and the TypeScript BFF, and both reload when their source files change.
-The BFF listens on `http://localhost:3000` with npm and `http://localhost:3100`
-with Make by default.
+The BFF listens on `http://localhost:3000` by default. Reader fixtures and diagnostics are only
+available here. If `make dev` already uses port 4200, set `FRONT_PORT` to another port.
 
 Set `BFF_PORT=<port>` to select a different BFF port. You can also run
 `npm run dev:front` and `npm run dev:bff` separately.
@@ -47,13 +60,13 @@ HLTV sometimes blocks requests from local development IPs. `npm run dev` falls b
 hosted BFF for HLTV previews when the local fetch fails. Set
 `HLTV_PREVIEW_FALLBACK_ORIGIN` to change that origin, or to an empty value to disable the fallback.
 
-The dev server listens on `0.0.0.0`, so it is also reachable from your local network at `http://<your-lan-ip>:4200/` or, when `gkfeed.local` resolves to this machine, at `http://gkfeed.local:4200/`. Vite allows the `gkfeed.local` host header for this LAN setup. Set `FRONT_HOST` or `FRONT_PORT` when invoking `make dev` to override the frontend bind address or port.
+Both listen on `0.0.0.0`, so the app is also reachable from your local network at `http://<your-lan-ip>:4200/` or, when `gkfeed.local` resolves to this machine, at `http://gkfeed.local:4200/`. Vite allows the `gkfeed.local` host header for this LAN setup. Set `FRONT_HOST` or `FRONT_PORT` with `npm run dev` or `make dev` to override the frontend bind address or port.
 
 Browser API requests use same-origin `/api/v1` and `/api/v2`. In production, the
-public reverse proxy must route both to the Go API. In development, Vite forwards
-them to `https://feed.gws.freemyip.com`.
+public reverse proxy must route both to the Go API. Locally, Vite or the
+`make dev` proxy forwards them to `https://feed.gws.freemyip.com`.
 
-The dev proxy preserves `Origin` and removes only `Secure` from the
+Both local proxies preserve `Origin` and remove only `Secure` from the
 `gkfeed.session` cookie on local HTTP, including when the API clears it. The API
 must allow the exact origin used for local sign-in. Password sign-in works through
 the proxy without a local Go backend or certificates. Passkey sign-in needs a
