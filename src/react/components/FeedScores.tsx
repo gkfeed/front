@@ -57,6 +57,11 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           <Link to="/reader?view=review">{t('feedScores.openReader')}</Link>
         </div>
       ) : <>
+        <div className="feed-scores__toolbar">
+          <FeedSearch inputRef={searchInput} value={query} onChange={setQuery} />
+          <ScoreSortMenu value={sort} onChange={setSort} />
+          {refresh}
+        </div>
         {rows.length > 0 && <div className="feed-scores__summary">
           {RECOMMENDATION_CATEGORIES.map((category, index) => {
             const count = counts[index];
@@ -66,11 +71,6 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
             </div>;
           })}
         </div>}
-        <div className="feed-scores__toolbar">
-          <FeedSearch inputRef={searchInput} value={query} onChange={setQuery} />
-          <ScoreSortMenu value={sort} onChange={setSort} />
-          {refresh}
-        </div>
         {rows.length ? (
           <div className="feed-scores__table">
             <div className="feed-scores__columns" aria-hidden="true"><span>{t('feedScores.source')}</span><span>{t('feedScores.distribution')}</span><span>{t('feedScores.observations')}</span></div>
