@@ -33,7 +33,7 @@ for (const type of ['rezka', 'rezka:collection']) {
     await expect(page.getByRole('heading', { name: 'Other story' })).toBeVisible();
     await page.getByRole('button', { name: /keep/i }).click();
     await expect(page.getByRole('heading', { name: 'You’ve reviewed everything' })).toBeVisible();
-    await page.getByRole('button', { name: 'Reset kept items' }).click();
+    await page.getByRole('button', { name: 'Read again' }).click();
     await expect(page.getByRole('heading', { name: 'New episode' })).toBeVisible();
   });
 }

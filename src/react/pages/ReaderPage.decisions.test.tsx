@@ -52,7 +52,7 @@ describe('ReaderPage decisions', () => {
     fireEvent.click(screen.getByRole('button', { name: /keep/i }));
     expect(await screen.findByText('You’ve reviewed everything')).toBeTruthy();
     expect(deleteFeedItemById).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Reset kept items' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Read again' }));
     expect(await screen.findByText('Episode one')).toBeTruthy();
   });
 
