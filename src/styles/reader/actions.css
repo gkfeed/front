@@ -36,16 +36,11 @@
   background: color-mix(in srgb, var(--color-danger) 18%, transparent);
 }
 
-/* Latte's accent needs text lighter than the page to reach 4.5:1. */
-:root[data-theme="latte"] .reader {
-  --reader-on-focus: var(--color-field-focus);
-}
-
 .reader__keep {
   padding: 11px 20px;
   border: 1px solid transparent;
   background: var(--color-focus);
-  color: var(--reader-on-focus, var(--color-page));
+  color: var(--color-on-focus);
   transition: border-color var(--ease), transform var(--ease);
 }
 

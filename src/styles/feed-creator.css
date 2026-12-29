@@ -13,7 +13,6 @@
 /* Latte's muted text falls below 4.5:1 on the wells and cards. */
 :root[data-theme="latte"] .creator {
   --color-muted: var(--color-ink);
-  --creator-on-focus: var(--color-field-focus);
 }
 
 .creator {
@@ -146,7 +145,7 @@
   height: 40px;
   border-radius: 12px;
   background: var(--color-focus);
-  color: var(--creator-on-focus, var(--color-page));
+  color: var(--color-on-focus);
 }
 
 .creator__preset:disabled .creator__preset-action {
@@ -248,17 +247,8 @@
 }
 
 .creator__submit {
-  border-color: transparent;
-  background: var(--color-focus);
-  color: var(--creator-on-focus, var(--color-page));
   grid-column: 2;
   min-width: 118px;
-  transition: background-color var(--ease), border-color var(--ease), transform var(--ease);
-}
-
-.creator__submit:not(:disabled):hover {
-  border-color: var(--color-ink);
-  transform: translateY(-1px);
 }
 
 @media (max-width: 640px) {
@@ -339,17 +329,7 @@
   margin-bottom: 12px;
 }
 
-.creator .ui-button--secondary {
-  border-color: var(--color-control-border);
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-
-.creator .ui-button--secondary:hover {
-  background: var(--color-card-hover);
-}
-
-.creator :is(.creator__submit, .creator__paste, summary):focus-visible {
+.creator :is(.creator__paste, summary):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }

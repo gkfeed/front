@@ -11,17 +11,33 @@
   align-items: center;
   justify-content: center;
   padding: 9px 16px;
-  border: 1px solid var(--color-accent-border);
+  border: 1px solid transparent;
   border-radius: 12px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-focus);
+  color: var(--color-on-focus);
   font-weight: 700;
-  transition: background-color var(--ease), border-color var(--ease), box-shadow var(--ease), transform var(--ease);
+  transition: background-color var(--ease), border-color var(--ease), transform var(--ease);
+}
+
+.ui-primary-button:not(:disabled):hover {
+  border-color: var(--color-ink);
+  transform: translateY(-1px);
+}
+
+.ui-primary-button:not(:disabled):active {
+  transform: translateY(0);
 }
 
 .ui-primary-button:focus-visible {
-  outline: 2px solid var(--color-focus-light);
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
+}
+
+.ui-primary-button:disabled {
+  border-color: color-mix(in srgb, var(--color-focus) 60%, var(--color-page));
+  background: color-mix(in srgb, var(--color-focus) 30%, var(--color-page));
+  color: var(--color-ink);
+  cursor: not-allowed;
 }
 
 /* Compact primary action used by empty and error states. */
@@ -52,26 +68,28 @@
   box-sizing: border-box;
   min-height: 44px;
   margin: 0;
-  padding: 11px 20px;
-  border-radius: 999px;
+  border-radius: 12px;
+  font-weight: 700;
   text-align: center;
   transition: background-color var(--ease), transform var(--ease);
 }
 
 .ui-button--danger {
+  padding: 11px 20px;
   border: 1px solid var(--color-danger-border);
   background: var(--color-danger);
   color: var(--color-on-danger);
 }
 
 .ui-button--secondary {
-  border: 1px solid color-mix(in oklch, var(--color-field) 48%, var(--color-page));
-  background: color-mix(in oklch, var(--color-field) 76%, var(--color-page));
-  color: var(--color-ink-strong);
+  padding: 9px 16px;
+  border: 1px solid var(--color-control-edge);
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 
 .ui-button--danger:hover,
-.ui-button--secondary:hover {
+.ui-button--secondary:not(:disabled):hover {
   transform: translateY(-1px);
 }
 
@@ -79,16 +97,24 @@
   background: color-mix(in oklch, var(--color-danger) 88%, var(--color-focus-light));
 }
 
-.ui-button--secondary:hover {
-  background: var(--color-field-focus);
+.ui-button--secondary:not(:disabled):hover {
+  background: var(--color-card-hover);
 }
 
-.ui-button--danger:disabled,
-.ui-button--secondary:disabled {
+.ui-button--secondary:not(:disabled):active {
+  transform: translateY(0);
+}
+
+.ui-button--danger:disabled {
   border-color: color-mix(in oklch, var(--color-danger-border) 40%, transparent);
   background: var(--color-disabled);
   cursor: not-allowed;
   transform: none;
+}
+
+.ui-button--secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
 }
 
 .ui-button--danger:focus-visible,

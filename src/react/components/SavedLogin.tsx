@@ -46,7 +46,7 @@ export function SavedLogin({ username, onLogout }: { username: string; onLogout:
         <button
           ref={trigger}
           type="button"
-          className="ui-primary-button login__logout"
+          className="ui-button--secondary login__logout"
           style={{ visibility: isConfirmingLogout ? 'hidden' : undefined }}
           onClick={() => {
             restoreFocus.current = true;
@@ -61,8 +61,8 @@ export function SavedLogin({ username, onLogout }: { username: string; onLogout:
           <p id="logout-confirmation">{t('auth.logoutQuestion')}</p>
           {logoutFailed ? <p role="alert">{t('auth.logoutError')}</p> : null}
           <div className="login__actions">
-            <button type="button" className="ui-primary-button login__cancel" autoFocus disabled={isLoggingOut} onClick={() => { setIsConfirmingLogout(false); setLogoutFailed(false); }}>{t('auth.cancel')}</button>
-            <button ref={confirm} type="button" className="ui-primary-button login__danger" disabled={isLoggingOut} onClick={() => void logout()}>{t('auth.logout')}</button>
+            <button type="button" className="ui-button--secondary" autoFocus disabled={isLoggingOut} onClick={() => { setIsConfirmingLogout(false); setLogoutFailed(false); }}>{t('auth.cancel')}</button>
+            <button ref={confirm} type="button" className="ui-button--danger login__danger" disabled={isLoggingOut} onClick={() => void logout()}>{t('auth.logout')}</button>
           </div>
         </div>
       ) : null}

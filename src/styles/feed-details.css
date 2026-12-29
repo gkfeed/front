@@ -77,7 +77,6 @@
   min-width: 0;
   gap: 7px;
   padding: 8px;
-  border-radius: 12px;
   font-weight: 650;
 }
 
@@ -92,24 +91,19 @@
   stroke-linejoin: round;
 }
 
-.feed-details .ui-primary-button {
-  background: var(--color-focus);
-  color: var(--color-page);
-  border-color: transparent;
-}
-
-.feed-details .ui-primary-button:hover {
-  filter: brightness(1.08);
-}
-
-.feed-details .ui-button--secondary {
+.feed-details__actions .ui-button--secondary {
   border-color: var(--color-control-border);
   background: color-mix(in srgb, var(--color-field) 70%, var(--color-field-focus));
   color: var(--color-ink);
 }
 
-.feed-details .ui-button--secondary:hover {
+.feed-details__actions .ui-button--secondary:hover {
   background: var(--color-field-focus);
+}
+
+/* The label stays readable while the feed is being deleted. */
+.feed-details__actions .ui-button--secondary:disabled {
+  opacity: 1;
 }
 
 .feed-details__confirm,
