@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { feedDisplayTitle } from '../presentation/feedLabels';
 import type { Feed, FeedItem } from '../types';
 import { FeedItemCard } from './FeedItemCard';
 import { ItemDelivery } from './ItemDelivery';
@@ -32,7 +33,7 @@ export function ReaderScroll({ items, sources = [] }: { items: FeedItem[]; sourc
           return (
             <div className="reader__scroll-item" key={item.id}>
               {item.delivery ? <ItemDelivery delivery={item.delivery} /> : null}
-              <FeedItemCard item={item} sourceTitle={source?.title} sourceType={source?.type} />
+              <FeedItemCard item={item} sourceTitle={source && feedDisplayTitle(source, t)} sourceType={source?.type} />
               <div className="reader__scroll-actions">
                 <ShareItemButton item={item} />
               </div>

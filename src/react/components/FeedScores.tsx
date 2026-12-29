@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { feedDisplayTitle } from '../presentation/feedLabels';
 import { RECOMMENDATION_CATEGORIES, type FeedRecommendationScore } from '../../../shared/recommendationScoring';
 import type { RecommendationCategory } from '../../../shared/recommendationEvents';
 import type { Feed } from '../types';
@@ -25,7 +26,11 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
   const scores = result?.feeds ?? [];
   const titles = useMemo(() => new Map(feeds.map((feed) => [feed.id, feed])), [feeds]);
   const search = query.trim().toLowerCase();
-  const rows = scores.filter((score) => `${titles.get(score.feedId)?.title ?? ''} ${score.feedId}`.toLowerCase().includes(search))
+  const rows = scores.filter(({ feedId }) => {
+    const feed = titles.get(feedId);
+    return `${feed?.title ?? ''} ${feedId}`.toLowerCase().includes(search)
+      || (feed && feedDisplayTitle(feed, t).toLowerCase().includes(search));
+  })
     .sort((a, b) => (sort === 'viewed' ? b.probabilities.delete_after_viewing - a.probabilities.delete_after_viewing : 0)
       || b.itemCount - a.itemCount || a.feedId - b.feedId);
 
@@ -195,7 +200,7 @@ function ScoreSortMenu({ value, onChange }: { value: ScoreSort; onChange: (value
 
 function ScoreRow({ score, feed }: { score: FeedRecommendationScore; feed?: Feed }) {
   const { t, i18n } = useTranslation();
-  const title = feed?.title || t('feedScores.unknownFeed', { id: score.feedId });
+  const title = (feed && feedDisplayTitle(feed, t)) || t('feedScores.unknownFeed', { id: score.feedId });
   const percentages = feedScorePercentages(RECOMMENDATION_CATEGORIES.map(category => score.counts[category]), i18n.language);
   const icon = feed ? getFeedIcon(feed) : null;
   return <li className="feed-scores__row">

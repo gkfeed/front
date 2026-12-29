@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { feedTypeLabel } from '../presentation/feedLabels';
 import '../../styles/type-picker.css';
 import { getFeedTypeIcon } from './feedIcons';
-import type { FeedTypeOption } from '../../../shared/feedTypes';
+import { getFeedTypeLabel, type FeedTypeOption } from '../../../shared/feedTypes';
 import { FEED_CREATION_TYPE_OPTIONS, INSTAGRAM_BOTH } from '../domain/feedCreator';
 
 type PickerOption = Pick<FeedTypeOption, 'value' | 'label' | 'display'>
@@ -25,14 +26,15 @@ export function FeedTypePicker({ byLink, value, invalid, disabled, errorId, onCh
     value: '', label: t('creator.automaticType'), display: byLink ? 'automatic' : 'initials',
   };
   const platforms = [
-    ...FEED_CREATION_TYPE_OPTIONS,
+    ...FEED_CREATION_TYPE_OPTIONS.map(option => ({ ...option, label: feedTypeLabel(option.label, t) })),
     { value: INSTAGRAM_BOTH, label: t('creator.instagramBoth'), display: 'icon' } satisfies PickerOption,
   ];
   const [query, setQuery] = useState('');
   const locale = i18n.resolvedLanguage;
   const filter = query.trim().toLocaleLowerCase(locale);
   const matches = byLink ? platforms
-    .filter(({ label }) => label.toLocaleLowerCase(locale).includes(filter))
+    .filter(({ label, value }) => label.toLocaleLowerCase(locale).includes(filter)
+      || (value !== INSTAGRAM_BOTH && getFeedTypeLabel(value).toLocaleLowerCase(locale).includes(filter)))
     .sort((a, b) => a.label.localeCompare(b.label, locale)) : platforms;
   const results = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);

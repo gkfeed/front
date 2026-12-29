@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { feedDisplayTitle, feedTypeLabel } from '../presentation/feedLabels';
 import { getFeedTypeLabel, STEAM_WISHLIST_FEED } from '../../../shared/feedTypes';
 import { parseUrl } from '../domain/feedItemUrls';
 import { feedSourceLabel } from '../domain/feedSourceLabel';
@@ -26,7 +27,7 @@ export function FeedDetails({ feed }: { feed: Feed }) {
   const address = inbox ? null : sourceAddress(feed);
   const label = address ? feedSourceLabel(address) : '';
   const handle = label.startsWith('@') ? label.split('/')[0] : null;
-  const provider = feed.type === 'rss' ? 'RSS' : getFeedTypeLabel(feed.type);
+  const provider = feed.type === 'rss' ? 'RSS' : feedTypeLabel(getFeedTypeLabel(feed.type), t);
 
   return (
     <article className="feed-details__card">
@@ -35,7 +36,7 @@ export function FeedDetails({ feed }: { feed: Feed }) {
           <path d={icon.path} fill="currentColor" />
         </svg>
         <div>
-          <h1>{feed.title}</h1>
+          <h1>{feedDisplayTitle(feed, t)}</h1>
           <small>{[!inbox && provider, handle, `ID ${feed.id}`].filter(Boolean).join(' · ')}</small>
         </div>
       </header>

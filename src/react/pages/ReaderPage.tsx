@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { feedDisplayTitle } from '../presentation/feedLabels';
 
 import '../../styles/reader.css';
 import { ReaderReview } from '../components/ReaderReview';
@@ -92,7 +93,7 @@ export function ReaderPage() {
               key={currentItem.id}
               item={currentItem}
               feedScore={currentFeedScore}
-              sourceTitle={currentSource?.title}
+              sourceTitle={currentSource && feedDisplayTitle(currentSource, t)}
               sourceType={currentSource?.type}
               remainingCount={remainingCount}
               hasKeptItems={hasKeptItems}
@@ -104,7 +105,7 @@ export function ReaderPage() {
           </StoryVideoContext>
         ) : null}
         {mode === 'review' && hasLoadedContent && items.length > 0 && !currentItem ? (
-          <div id="reader-review-panel" className="reader__state" role="region" aria-label="Review view">
+          <div id="reader-review-panel" className="reader__state" role="region" aria-label={t('reader.reviewView')}>
             <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="9" />
               <path d="m8 12.5 2.75 2.75L16 9.5" />

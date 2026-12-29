@@ -21,5 +21,5 @@ export function useMatchCountdown(startsAt: string): string | null {
   }, [start]);
 
   const remaining = start - now;
-  return remaining > 0 ? `${t('hltv.startsIn')} ${formatHltvCountdown(remaining)}` : null;
+  return remaining > 0 ? `${t('hltv.startsIn')} ${formatHltvCountdown(remaining, t('hltv.dayUnit'))}` : null;
 }

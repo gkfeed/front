@@ -83,7 +83,7 @@ export const FeedItemCard = memo(function FeedItemCard({
     >
       {shouldBlurNsfw ? (
         <div className="reader-card__nsfw-shield" aria-hidden="true">
-          <strong>NSFW</strong>
+          <strong>{t('preview.adultLabel')}</strong>
           <span>{t('preview.hidden')}</span>
         </div>
       ) : null}

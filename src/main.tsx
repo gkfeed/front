@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import './styles.css';
 import { App } from './App';
-import { i18n, i18nReady } from './react/i18n';
+import { getInitialLanguage, i18n, i18nReady } from './react/i18n';
 import { applyTheme, getInitialTheme } from './react/theme';
 import { I18nextProvider } from 'react-i18next';
 
@@ -30,7 +30,11 @@ void prepareDevelopmentFixture().then(async (options) => {
 }).catch((error: unknown) => {
   const message = document.createElement('p');
   message.setAttribute('role', 'alert');
-  message.textContent = error instanceof Error ? error.message : 'Application startup failed';
+  // Startup can fail before the translation bundle is available.
+  message.lang = getInitialLanguage();
+  message.textContent = message.lang === 'ru'
+    ? 'Не удалось запустить приложение. Обновите страницу.'
+    : error instanceof Error ? error.message : 'Application startup failed';
   document.getElementById('root')!.replaceChildren(message);
   console.error(error);
 });
