@@ -30,8 +30,8 @@
 .feed-scores__refresh:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .feed-scores__refresh:disabled { opacity: .5; cursor: not-allowed; }
 .feed-scores__summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 32px; }
-.feed-scores__summary-card { display: grid; grid-template-columns: 1fr auto; gap: 16px 8px; padding: 20px; border: 1px solid color-mix(in srgb, var(--category-color) 22%, var(--color-card-border)); border-radius: 16px; background: color-mix(in srgb, var(--category-color) 5%, var(--color-page)); }
-.feed-scores__summary-label { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--color-ink-inverse); }
+.feed-scores__summary-card { display: grid; grid-template-columns: 1fr auto; gap: 16px 8px; padding: 20px; border-radius: 12px; background: var(--color-card); }
+.feed-scores__summary-label { grid-column: 1 / -1; font-size: 13px; color: var(--color-ink-inverse); }
 .feed-scores__summary-card strong { font-size: 36px; font-weight: 600; color: var(--category-color); letter-spacing: -.05em; line-height: 1; }
 .feed-scores__summary-count { align-self: end; color: var(--color-muted); font-size: 12px; padding-bottom: 3px; }
 .feed-scores__dot { display: inline-block; width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: var(--category-color); }
@@ -89,9 +89,8 @@
   .feed-scores__header { gap: 12px; margin-bottom: 12px; }
   .feed-scores__description { font-size: 12px; }
   .feed-scores__summary { gap: 8px; margin-bottom: 22px; }
-  .feed-scores__summary-card { grid-template-columns: 1fr; padding: 14px 10px; gap: 12px; border-radius: 11px; }
-  .feed-scores__summary-label { align-items: start; gap: 5px; font-size: 10px; min-height: 25px; }
-  .feed-scores__summary-label .feed-scores__dot { margin-top: 3px; width: 5px; height: 5px; }
+  .feed-scores__summary-card { grid-template-columns: 1fr; padding: 14px 10px; gap: 12px; }
+  .feed-scores__summary-label { font-size: 10px; min-height: 25px; }
   .feed-scores__summary-card strong { font-size: 28px; }
   .feed-scores__summary-count { font-size: 10px; padding: 0; }
   .feed-scores__toolbar { align-items: stretch; flex-direction: column; gap: 12px; }
