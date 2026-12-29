@@ -43,7 +43,6 @@ const en = {
     "feedCount_other": "{{formatted}} feeds",
     "coverage_one": "{{feeds}} · {{items}} reviewed item",
     "coverage_other": "{{feeds}} · {{items}} reviewed items",
-    "search": "Find a feed",
     "sort": "Sort scores",
     "sortSamples": "Most observations",
     "sortViewed": "Most watched",
