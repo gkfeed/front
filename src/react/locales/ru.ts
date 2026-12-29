@@ -51,7 +51,6 @@ const ru = {
     "coverage_few": "{{feeds}} · {{items}} оценённые записи",
     "coverage_many": "{{feeds}} · {{items}} оценённых записей",
     "coverage_other": "{{feeds}} · {{items}} оценённой записи",
-    "search": "Найти фид",
     "sort": "Сортировка оценок",
     "sortSamples": "Больше наблюдений",
     "sortViewed": "Чаще смотрю",
