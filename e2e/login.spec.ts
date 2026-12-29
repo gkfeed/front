@@ -35,6 +35,7 @@ async function mockCookieSession(context: BrowserContext) {
   });
   for (const [path, json] of [
     ['**/api/v1/list', []],
+    ['**/api/v1/auth/credentials', []],
     ['**/api/v2/items/sync?*', { items: [], next_cursor: '', has_more: false, sync_cursor: 'fixture' }],
   ] as const) {
     await context.route(path, async (route) => {
@@ -163,4 +164,113 @@ test('keeps the sign-in form readable and usable on a narrow screen', async ({ p
   await username.fill(CREDENTIALS.username);
   await password.fill(CREDENTIALS.password);
   await expect(submit).toBeEnabled();
+});
+
+test('registers a passkey from the login reminder and confirms last-key deletion', async ({ context, page, baseURL }) => {
+  await mockCookieSession(context);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2', transport: 'internal', hasResidentKey: true,
+      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
+    },
+  });
+  const origin = baseURL!.replace('127.0.0.1', 'localhost');
+  const keys: { id: string; name: string; created_at: string; last_used_at: null }[] = [];
+  await page.route('**/api/v1/auth/credentials', (route) => route.fulfill({ json: keys }));
+  await page.route('**/api/v1/auth/register/begin', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ name: 'Laptop' });
+    await route.fulfill({ json: { publicKey: {
+      rp: { id: 'localhost', name: 'GKFEED' },
+      user: { id: 'AQ', name: USER.name, displayName: USER.name },
+      challenge: 'AQIDBAUGBwgJCgsMDQ4PEA',
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+    } } });
+  });
+  await page.route('**/api/v1/auth/register/finish', async (route) => {
+    const credential = route.request().postDataJSON();
+    expect(credential.response.attestationObject).toEqual(expect.any(String));
+    const key = { id: credential.id, name: 'Laptop' };
+    keys.push({ ...key, created_at: '2026-03-20T12:00:00Z', last_used_at: null });
+    await route.fulfill({ json: key });
+  });
+  await page.route('**/api/v1/auth/credentials/*', async (route) => {
+    expect(route.request().method()).toBe('DELETE');
+    expect(route.request().url()).toBe(origin + '/api/v1/auth/credentials/' + keys[0].id);
+    keys.pop();
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto(origin + '/login');
+  await page.getByLabel('Username').fill(USER.name);
+  await page.getByLabel('Password').fill(CREDENTIALS.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('link', { name: 'Add passkey' }).click();
+  await expect(page.locator('#security')).toBeInViewport();
+  await expect(page.getByText('No passkeys yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add passkey' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Passkey name').fill('Laptop');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.credentials, 'create', {
+      configurable: true,
+      value: () => { throw new DOMException('Cancelled', 'NotAllowedError'); },
+    });
+  });
+  await dialog.getByText('Continue').click();
+  await expect(dialog.getByLabel('Passkey name')).toBeEnabled();
+  await expect(dialog.getByLabel('Passkey name')).toHaveValue('Laptop');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await page.evaluate(() => Reflect.deleteProperty(navigator.credentials, 'create'));
+  await dialog.getByText('Continue').click();
+  await expect(page.getByText('Never used')).toBeVisible();
+  await page.locator('#security').getByText('Delete').click();
+  await expect(dialog).toContainText('last passkey');
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('No passkeys yet.')).toBeVisible();
+});
+
+test('keeps existing keys manageable without browser registration support', async ({ context, page, baseURL }) => {
+  await mockCookieSession(context);
+  await context.addCookies([{ name: 'gkfeed.session', value: 'fixture-session', url: baseURL!, httpOnly: true }]);
+  await page.addInitScript(() => {
+    Object.defineProperty(PublicKeyCredential, 'parseCreationOptionsFromJSON', { value: undefined });
+  });
+  const key = { id: 'AQ', name: 'Phone', created_at: '2026-03-20T12:00:00Z', last_used_at: '2026-03-21T12:00:00Z' };
+  await page.route('**/api/v1/auth/credentials', (route) => route.fulfill({ json: [key, { ...key, id: 'Ag', name: '' }] }));
+  await page.goto('/settings');
+  const security = page.locator('#security');
+  await expect(security.getByText('Add passkey')).toBeDisabled();
+  await expect(security.getByText(/This browser can’t create passkeys/)).toBeVisible();
+  await expect(security.getByText(/Last used/)).toHaveCount(2);
+  await security.getByText('Delete').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Phone');
+  await expect(dialog).not.toContainText('last passkey');
+  await dialog.getByText('Cancel').click();
+  await expect(dialog).toHaveCount(0);
+});
+
+test('dismisses the reminder until sign-in or permanently for this browser account', async ({ context, page }) => {
+  await mockCookieSession(context);
+  async function signIn() {
+    await page.goto('/login');
+    await page.getByLabel('Username').fill(USER.name);
+    await page.getByLabel('Password').fill(CREDENTIALS.password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'My feeds' })).toBeVisible();
+  }
+  const link = page.getByRole('link', { name: 'Add passkey' });
+  await signIn();
+  await page.getByLabel('Dismiss reminder').click();
+  await expect(link).toHaveCount(0);
+  await context.clearCookies();
+  await signIn();
+  await page.getByText('Don’t show again').click();
+  await expect(link).toHaveCount(0);
+  await context.clearCookies();
+  await signIn();
+  await expect(link).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('gkfeed.hidePasskeyReminder.0'))).toBe('true');
 });
