@@ -1,5 +1,5 @@
 import { RECOMMENDATION_SCORES_UPDATED_EVENT, isRecommendationEvent, type RecommendationEvent } from '../../../shared/recommendationEvents';
-import { removeStored, writeStored } from '../platform/storage';
+import { readStoredJson, removeStored, writeStored } from '../platform/storage';
 
 const PREFIX = 'gkfeed.recommendation-outbox.v1:';
 const memory = new Map<string, RecommendationEvent>();
@@ -13,7 +13,7 @@ function readQueue(): RecommendationEvent[] {
     for (let index = 0; index < localStorage.length; index++) {
       const key = localStorage.key(index);
       if (!key?.startsWith(PREFIX)) continue;
-      const event: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+      const event = readStoredJson(key);
       if (isRecommendationEvent(event)) events.set(event.eventId, event);
     }
   } catch { /* In-memory events can still be sent when storage is unavailable. */ }

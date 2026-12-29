@@ -28,6 +28,21 @@ afterEach(() => {
 });
 
 describe('recommendation outbox', () => {
+  it('delivers persisted events after a malformed entry on reload', async () => {
+    vi.resetModules();
+    localStorage.setItem('gkfeed.recommendation-outbox.v1:broken', '{');
+    localStorage.setItem(key, JSON.stringify(event));
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    const queue = await import('./recommendationQueue');
+
+    await queue.flushRecommendationEvents();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ events: [event] });
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
   it('keeps failures across reloads and removes only acknowledged events', async () => {
     vi.useFakeTimers();
     vi.resetModules();
