@@ -166,3 +166,20 @@
   height: 100%;
   border: 0;
 }
+
+/* The toolbar sits above the stage, so a narrow 16:9 stage needs no overlay clearance. */
+@media (max-width: 640px) {
+  .reader-card--youtube .reader-card__preview--player > .reader-card__media-error {
+    min-height: 0;
+    gap: 6px;
+    padding: 12px 16px;
+  }
+
+  .reader-card--youtube .reader-card__preview--player > .reader-card__media-error > span {
+    font-size: 0.9rem;
+  }
+
+  .reader-card--youtube .reader-card__preview--player > .reader-card__media-error > a {
+    margin-top: 0;
+  }
+}

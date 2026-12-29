@@ -36,6 +36,7 @@ describe('FeedPage', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('Feed source not found.');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'All feeds' }).getAttribute('href')).toBe('/');
     expect(vi.mocked(getFeedById)).not.toHaveBeenCalled();
   });
 

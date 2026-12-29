@@ -31,7 +31,7 @@
 .passkey-banner { width: min(1060px, 94%); margin: 16px auto; padding: 12px 16px; }
 .passkey-banner strong { flex: 1 1 260px; }
 .passkey-banner a { text-decoration: none; }
-.passkey-banner button { background: transparent; color: var(--color-accent); border: none; min-height: 44px; }
+.passkey-banner button { background: transparent; color: var(--color-muted); border: none; min-height: 44px; }
 .passkey-banner button:last-child { font-size: 1.5rem; min-width: 40px; }
 @media (max-width: 600px) {
   .passkey-banner { display: grid; grid-template-columns: 1fr auto; }
