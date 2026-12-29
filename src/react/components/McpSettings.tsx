@@ -73,7 +73,7 @@ function RevokeDialog({ target, close, revoked }: {
     revoked();
   }
 
-  return <dialog ref={dialog} className="settings-dialog" aria-labelledby="mcp-revoke-title"
+  return <dialog ref={dialog} className="settings-dialog settings-dialog--confirm" aria-labelledby="mcp-revoke-title"
     aria-describedby="mcp-revoke-warning" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <form onSubmit={event => { event.preventDefault(); void revoke(); }}>
       <h2 id="mcp-revoke-title">{t('mcp.confirm', { name: target.name })}</h2>

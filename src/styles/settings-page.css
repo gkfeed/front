@@ -160,6 +160,5 @@
   .mcp__row { grid-template-columns: minmax(0, 1fr); }
 }
 
-.mcp .settings-dialog :is(h2, p) { margin: 0; }
 .mcp :is(small, p)[role="alert"] { color: var(--color-danger); }
 .mcp .settings-dialog [aria-disabled="true"] { opacity: .55; cursor: wait; }
