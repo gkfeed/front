@@ -108,7 +108,7 @@
   cursor: pointer;
 }
 
-.plugin-settings__toggle input {
+.plugin-settings__toggle input:not([role="switch"]) {
   width: 20px;
   height: 20px;
   accent-color: var(--color-focus);

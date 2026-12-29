@@ -166,6 +166,7 @@ function PluginSettings() {
                 <span>{plugin.title}</span>
                 <input
                   type="checkbox"
+                  role="switch"
                   checked={enabled}
                   onChange={(event) => setPluginEnabled(plugin.id, event.target.checked)}
                 />
