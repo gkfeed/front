@@ -33,7 +33,7 @@
   line-height: 1.5;
   box-shadow: var(--shadow-card);
 }
-.settings-row input[role="switch"] {
+:is(.settings-row, .plugin-settings__toggle) input[role="switch"] {
   flex: none;
   appearance: none;
   width: 46px;
@@ -44,7 +44,7 @@
   background: var(--color-control-edge);
   cursor: pointer;
 }
-.settings-row input[role="switch"]::after {
+:is(.settings-row, .plugin-settings__toggle) input[role="switch"]::after {
   display: block;
   content: "";
   width: 18px;
@@ -52,8 +52,8 @@
   border-radius: 50%;
   background: white;
 }
-.settings-row input[role="switch"]:checked { background: var(--color-focus); }
-.settings-row input[role="switch"]:checked::after {
+:is(.settings-row, .plugin-settings__toggle) input[role="switch"]:checked { background: var(--color-focus); }
+:is(.settings-row, .plugin-settings__toggle) input[role="switch"]:checked::after {
   transform: translateX(20px);
   background: var(--color-on-focus);
 }

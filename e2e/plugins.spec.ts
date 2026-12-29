@@ -26,8 +26,19 @@ test('keeps standalone Settings readable in the dark theme on a narrow screen', 
     };
   })).toEqual({ noOverflow: true, textMatchesPageInk: true });
   await page.getByText('Plugins', { exact: true }).click();
-  await page.getByRole('checkbox', { name: 'TikTok', exact: true }).uncheck();
-  await expect(page.getByRole('radio', { name: 'Preview', exact: true })).toBeDisabled();
+  const tiktok = page.getByRole('switch', { name: 'TikTok', exact: true });
+  await tiktok.press('Space');
+  await expect(tiktok).toBeFocused();
+  await expect(tiktok).not.toBeChecked();
+  const preview = page.getByRole('radio', { name: 'Preview', exact: true });
+  await expect(preview).toBeDisabled();
+
+  await page.reload();
+  await page.getByText('Plugins', { exact: true }).click();
+  await expect(tiktok).not.toBeChecked();
+  await page.getByText('TikTok', { exact: true }).click();
+  await expect(tiktok).toBeChecked();
+  await expect(preview).toBeEnabled();
 });
 
 test('fits the settings cards on a laptop and keeps threshold help accessible', async ({ page }) => {
@@ -37,7 +48,7 @@ test('fits the settings cards on a laptop and keeps threshold help accessible', 
   await page.goto('/settings');
   const plugins = page.getByText('Plugins', { exact: true });
   await expect(plugins).toBeInViewport();
-  await expect(page.getByRole('checkbox', { name: 'TikTok' })).toBeHidden();
+  await expect(page.getByRole('switch', { name: 'TikTok' })).toBeHidden();
   await page.getByRole('button', { name: 'Viewing threshold (seconds)' }).click();
   const help = page.getByText('Delete before this time', { exact: false });
   await expect(help).toBeVisible();
@@ -86,7 +97,7 @@ test('syncs plugin and Reader preferences across tabs without retaining TikTok c
   await page.getByRole('radio', { name: 'Hide TikTok items', exact: true }).click();
   await expect(reader.locator('.reader-card')).toHaveCount(0);
   await expect(reader.getByRole('heading', { name: 'You’re all caught up' })).toBeVisible();
-  await page.getByRole('checkbox', { name: 'TikTok', exact: true }).uncheck();
+  await page.getByRole('switch', { name: 'TikTok', exact: true }).uncheck();
   await expect(reader.locator('.reader-card--short-video')).toHaveCount(0);
   await expect(reader.locator('iframe')).toHaveCount(0);
   await expect(reader.locator('html')).not.toHaveAttribute('data-reader-fullscreen', 'true');
@@ -135,7 +146,7 @@ test('prunes disabled Live candidates for every account from Settings without sc
   });
   await page.getByText('Plugins', { exact: true }).click();
   for (const provider of ['Twitch', 'HLTV', 'OneFootball']) {
-    await page.getByRole('checkbox', { name: provider, exact: true }).uncheck();
+    await page.getByRole('switch', { name: provider, exact: true }).uncheck();
   }
   await expect.poll(() => page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve) => {

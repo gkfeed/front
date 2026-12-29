@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -52,7 +52,7 @@ describe('SettingsPage', () => {
     renderSettings();
     fireEvent.click(screen.getByText('Plugins'));
     fireEvent.click(screen.getByRole('radio', { name: 'Preview' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'TikTok' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'TikTok' }));
     expect((screen.getByRole('radio', { name: 'Preview' }) as HTMLButtonElement).matches(':disabled')).toBe(true);
     expect(JSON.parse(storage.get(TIKTOK_PLUGIN_SETTINGS_STORAGE_KEY)!).playbackMode).toBe('preview');
     fireEvent.click(screen.getByRole('button', { name: 'Enable all' }));
@@ -65,9 +65,9 @@ describe('SettingsPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByText('Plugins'));
-    expect(screen.getAllByRole('checkbox')).toHaveLength(14);
+    expect(within(screen.getByText('Plugins').closest('details')!).getAllByRole('switch')).toHaveLength(14);
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Twitch' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Twitch' }));
 
     expect(JSON.parse(storage.get(DISABLED_PLUGINS_STORAGE_KEY)!)).toEqual(['twitch']);
     expect(screen.getByRole('button', { name: 'Enable all' })).toBeTruthy();
