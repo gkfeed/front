@@ -82,6 +82,18 @@ describe('LivePage', () => {
     expect(screen.getByText('Checking items: 300')).toBeTruthy();
   });
 
+  it('decorates the empty result only after a successful scan', () => {
+    useLivePageModel.mockReturnValue(model());
+    const { rerender } = render(<LivePage />);
+    const heading = screen.getByRole('heading', { name: 'No live events' });
+    expect(heading.previousElementSibling?.matches('svg[aria-hidden="true"]')).toBe(true);
+    expect(screen.getByText('Live events from your feeds will appear here.')).toBeTruthy();
+
+    useLivePageModel.mockReturnValue(model({ scanError: 'Scan failed' }));
+    rerender(<LivePage />);
+    expect(screen.getByRole('heading', { name: 'Nothing is live right now' }).previousElementSibling).toBeNull();
+  });
+
   it('shows one local check time and switches to progress, fallback or error', () => {
     const refresh = vi.fn();
     const time = new Date(2026, 0, 1, 14, 32);

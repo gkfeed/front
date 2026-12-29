@@ -45,6 +45,8 @@ export function LivePage() {
   const showEmpty = model.scanComplete
     && model.sections.every((section) => section.events.length === 0 && section.state === 'healthy');
 
+  const showNoEvents = showEmpty && enabledProviders.length > 0 && !model.scanError;
+
   return (
     <section className="live" aria-labelledby="live-page-title">
       <h1 id="live-page-title" className="sr-only">{t('pages.live')}</h1>
@@ -115,9 +117,23 @@ export function LivePage() {
         </div>
       ) : null}
 
-      {showEmpty ? (
+      {showNoEvents ? (
+        <div className="live__state live__state--empty">
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+            <path
+              d="M8 8a5.66 5.66 0 0 0 0 8m8-8a5.66 5.66 0 0 1 0 8M5 5a9.9 9.9 0 0 0 0 14M19 5a9.9 9.9 0 0 1 0 14"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+          </svg>
+          <h2>{t('live.noEvents')}</h2>
+          <p>{t('live.noEventsText')}</p>
+        </div>
+      ) : showEmpty ? (
         <div className="live__state">
-          <h2>{enabledProviders.length === 0 ? t('live.noProviders') : t('live.noEvents')}</h2>
+          <h2>{enabledProviders.length === 0 ? t('live.noProviders') : t('live.noEventsAfterError')}</h2>
           <p>{enabledProviders.length === 0 ? t('live.noProvidersText') : t('live.noEventsText')}</p>
           {enabledProviders.length === 0 ? <Link className="ui-button--secondary" to="/settings">{t('live.openSettings')}</Link> : null}
         </div>
