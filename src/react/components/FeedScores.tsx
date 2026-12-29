@@ -11,6 +11,7 @@ import { FeedScoreBar } from './FeedScoreBar';
 import { getFeedIcon } from './feedIcons';
 import { RefreshIcon } from './Icons';
 
+import '../../styles/feed-card.css';
 import '../../styles/feed-scores.css';
 
 export function FeedScores({ feeds }: { feeds: Feed[] }) {
@@ -169,15 +170,19 @@ function ScoreRow({ score, feed, percent }: { score: FeedRecommendationScore; fe
   const icon = feed ? getFeedIcon(feed) : null;
   return <li className="feed-scores__row">
     <div className="feed-scores__source">
-      <span className="feed-scores__icon" aria-hidden="true">{icon ? <svg viewBox="0 0 48 48"><path d={icon.path} fill="currentColor" /></svg> : '#'}</span>
-      <div className="feed-scores__identity"><Link to={`/feed/${score.feedId}`}>{title}</Link>
-        <span className="feed-scores__badge" data-category={score.category ?? 'mixed'}>{score.category ? t(`feedScores.categories.${score.category}`) : t('feedScores.mixed')}</span></div>
+      <span className="feed__type-logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="currentColor">
+          {icon ? <path d={icon.path} /> : <text x="24" y="38" textAnchor="middle" fontSize="40">#</text>}
+        </svg>
+      </span>
+      <Link className="feed__title" to={`/feed/${score.feedId}`} title={title}>{title}</Link>
+      <span className="sr-only">{score.category ? t(`feedScores.categories.${score.category}`) : t('feedScores.mixed')}</span>
     </div>
     <div className="feed-scores__distribution">
       <FeedScoreBar score={score} title={title} large />
       <div className="feed-scores__percentages" aria-hidden="true">{RECOMMENDATION_CATEGORIES.map((category) => <span key={category}><CategoryDot category={category} />{percent(score.probabilities[category])}</span>)}</div>
     </div>
-    <div className="feed-scores__sample"><strong>{new Intl.NumberFormat(i18n.language).format(score.itemCount)}</strong><span>{t('feedScores.sampleLabel', { count: score.itemCount })}</span></div>
+    <div className="feed-scores__sample">{t('feedScores.items', { count: score.itemCount, formatted: new Intl.NumberFormat(i18n.language).format(score.itemCount) })}</div>
   </li>;
 }
 
