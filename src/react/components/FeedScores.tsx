@@ -8,6 +8,7 @@ import type { Feed } from '../types';
 import { useFeedRecommendationScores } from '../hooks/useFeedRecommendationScores';
 import { FeedScoreBar } from './FeedScoreBar';
 import { getFeedIcon } from './feedIcons';
+import { RefreshIcon } from './Icons';
 
 import '../../styles/feed-scores.css';
 
@@ -26,17 +27,16 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
       || b.itemCount - a.itemCount || a.feedId - b.feedId);
 
   return (
-    <section className="feed-scores" aria-labelledby="feed-scores-title">
+    <section className="feed-scores" aria-label={t('feedScores.tab')}>
       <header className="feed-scores__header">
-        <div><p className="feed-scores__eyebrow">{t('feedScores.eyebrow')}</p>
-          <h2 id="feed-scores-title">{t('feedScores.title')}</h2>
-          <p className="feed-scores__description">{t('feedScores.description')}</p></div>
-        <button className="ui-button--secondary feed-scores__refresh" type="button" onClick={retry} disabled={isLoading}>{t('feedScores.refresh')}</button>
+        <p className="feed-scores__description">{t('feedScores.description')}</p>
+        <button className="feed-scores__refresh" type="button" aria-label={t('feedScores.refresh')} title={t('feedScores.refresh')}
+          onClick={retry} disabled={isLoading}><RefreshIcon /></button>
       </header>
       {isLoading ? <p role="status" className="feed-scores__state">{t('feedScores.loading')}</p> : error ? (
         <p role="alert" className="feed-scores__state">{t('feedScores.error')}</p>
       ) : !scores.length ? (
-        <div className="feed-scores__state"><h3>{t('feedScores.emptyTitle')}</h3><p>{t('feedScores.emptyDescription')}</p>
+        <div className="feed-scores__state"><h2>{t('feedScores.emptyTitle')}</h2><p>{t('feedScores.emptyDescription')}</p>
           <Link to="/reader?view=review">{t('feedScores.openReader')}</Link></div>
       ) : <>
         <div className="feed-scores__summary">
