@@ -14,7 +14,14 @@ for (const width of [320, 390, 1366]) {
     await page.goto('/');
     const search = page.getByRole('searchbox');
     await search.focus();
-    for (let i = 0; i <= types.length; i++) await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Add feed' })).toBeFocused();
+    const filters = page.getByRole('group', { name: 'Platforms' }).getByRole('button');
+    await expect(filters).toHaveCount(types.length + 1); // All plus one filter per platform
+    for (const filter of await filters.all()) {
+      await page.keyboard.press('Tab');
+      await expect(filter).toBeFocused();
+    }
     const last = page.getByRole('button', { name: 'Boosty 1' });
     await expect(last).toBeFocused();
     await expect(last).toBeInViewport();
