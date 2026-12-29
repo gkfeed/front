@@ -57,12 +57,12 @@ describe('feed score visualization', () => {
   });
 
   it.each([
-    [1, 'запись', 'оценённая'],
-    [2, 'записи', 'оценённые'],
-    [5, 'записей', 'оценённых'],
-    [11, 'записей', 'оценённых'],
-    [21, 'запись', 'оценённая'],
-  ] as const)('uses Russian score labels for %i entries', async (count, noun, adjective) => {
+    [1, 'запись'],
+    [2, 'записи'],
+    [5, 'записей'],
+    [11, 'записей'],
+    [21, 'запись'],
+  ] as const)('uses Russian score labels for %i entries', async (count, noun) => {
     await i18n.changeLanguage('ru');
     vi.mocked(getFeedRecommendationScores).mockResolvedValue({ ...data, feeds: [{
       ...data.feeds[0], itemCount: count,
@@ -70,7 +70,7 @@ describe('feed score visualization', () => {
       probabilities: { keep_for_later: 1, delete_immediately: 0, delete_after_viewing: 0 },
     }] });
     const { container } = renderScores();
-    expect(await screen.findByText(`1 фид · ${count} ${adjective} ${noun}`)).toBeTruthy();
+    expect(await screen.findByText(`1 лента · ${count} ${noun}`)).toBeTruthy();
     expect(screen.getByText(`${count} ${noun}`, { selector: '.feed-scores__summary-count' })).toBeTruthy();
     expect(screen.getByText(`${count} ${noun}`, { selector: '.feed-scores__sample' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Alpha' }).getAttribute('href')).toBe('/feed/1');
@@ -84,20 +84,20 @@ describe('feed score visualization', () => {
     renderScores();
     expect(screen.getByRole('status').textContent).toContain('Loading');
     expect(await screen.findByRole('img', { name: 'Alpha: keep for later 60%, delete immediately 30%, after viewing 10%' })).toBeTruthy();
-    expect(screen.getByText('2 feeds · 15 reviewed items')).toBeTruthy();
-    const trigger = screen.getByRole('button', { name: 'Sort scores' });
-    expect(trigger.title).toBe('Sort scores');
+    expect(screen.getByText('2 feeds · 15 items')).toBeTruthy();
+    const trigger = screen.getByRole('button', { name: 'Sort statistics' });
+    expect(trigger.title).toBe('Sort statistics');
     fireEvent.click(trigger);
-    const samples = screen.getByRole('menuitemradio', { name: 'Most observations', checked: true });
+    const samples = screen.getByRole('menuitemradio', { name: 'By item count', checked: true });
     expect(document.activeElement).toBe(samples);
     fireEvent.keyDown(samples, { key: 'ArrowDown' });
-    const viewed = screen.getByRole('menuitemradio', { name: 'Most watched', checked: false });
+    const viewed = screen.getByRole('menuitemradio', { name: 'By view percentage', checked: false });
     expect(document.activeElement).toBe(viewed);
     fireEvent.click(viewed);
     expect(document.activeElement).toBe(trigger);
     expect(screen.queryByRole('menu')).toBeNull();
     fireEvent.click(trigger);
-    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Most watched', checked: true }));
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'By view percentage', checked: true }));
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(document.activeElement).toBe(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -112,10 +112,25 @@ describe('feed score visualization', () => {
     vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
     renderScores();
     const search = await screen.findByPlaceholderText('Поиск лент');
-    fireEvent.click(screen.getByRole('button', { name: 'Сортировка оценок' }));
-    expect(screen.getByRole('menuitemradio', { name: 'Больше наблюдений', checked: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Сортировка статистики' }));
+    expect(screen.getByRole('menuitemradio', { name: 'По количеству записей', checked: true })).toBeTruthy();
+    expect(screen.getByRole('menuitemradio', { name: 'По доле просмотров' })).toBeTruthy();
     fireEvent.pointerDown(search);
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('places a single refresh button beside coverage once statistics load', async () => {
+    await i18n.changeLanguage('ru');
+    vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
+    renderScores();
+    const refresh = () => screen.getByRole('button', { name: 'Обновить' });
+    expect(refresh().hasAttribute('disabled')).toBe(true);
+    const coverage = await screen.findByText('2 ленты · 15 записей');
+    expect(refresh().parentElement).toBe(coverage.parentElement);
+    expect(screen.queryByText(i18n.t('feedScores.description'))).toBeNull();
+    fireEvent.click(refresh());
+    await screen.findByText('2 ленты · 15 записей');
+    expect(getFeedRecommendationScores).toHaveBeenCalledTimes(2);
   });
 
   it('shows an actionable empty state without made-up scores', async () => {
@@ -124,6 +139,7 @@ describe('feed score visualization', () => {
     expect(await screen.findByRole('heading', { name: 'Not enough data yet', level: 2 })).toBeTruthy();
     expect(screen.getByText('Keep or delete cards to see your stats')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open reader' }).getAttribute('href')).toBe('/reader?view=review');
+    expect(screen.getByRole('button', { name: 'Refresh' }).hasAttribute('disabled')).toBe(false);
     expect(screen.queryByRole('img')).toBeNull();
   });
 

@@ -17,5 +17,5 @@ it('describes the three probabilities and represents them in the reference order
 
 it('shows an empty track instead of inventing probabilities for an unreviewed feed', () => {
   render(<FeedScoreBar title="New feed" />);
-  expect(screen.getByRole('img', { name: 'New feed: no observations yet' }).children).toHaveLength(0);
+  expect(screen.getByRole('img', { name: 'New feed: no statistics yet' }).children).toHaveLength(0);
 });
