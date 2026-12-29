@@ -45,7 +45,8 @@ export function LivePage() {
   const showEmpty = model.scanComplete
     && model.sections.every((section) => section.events.length === 0 && section.state === 'healthy');
 
-  const showNoEvents = showEmpty && enabledProviders.length > 0 && !model.scanError;
+  const noProviders = enabledProviders.length === 0;
+  const showNoEvents = showEmpty && (noProviders || !model.scanError);
 
   return (
     <section className="live" aria-labelledby="live-page-title">
@@ -128,14 +129,14 @@ export function LivePage() {
               strokeLinecap="round"
             />
           </svg>
-          <h2>{t('live.noEvents')}</h2>
-          <p>{t('live.noEventsText')}</p>
+          <h2>{noProviders ? t('live.noProviders') : t('live.noEvents')}</h2>
+          <p>{noProviders ? t('live.noProvidersText') : t('live.noEventsText')}</p>
+          {noProviders ? <Link className="ui-button--secondary" to="/settings">{t('live.openSettings')}</Link> : null}
         </div>
       ) : showEmpty ? (
         <div className="live__state">
-          <h2>{enabledProviders.length === 0 ? t('live.noProviders') : t('live.noEventsAfterError')}</h2>
-          <p>{enabledProviders.length === 0 ? t('live.noProvidersText') : t('live.noEventsText')}</p>
-          {enabledProviders.length === 0 ? <Link className="ui-button--secondary" to="/settings">{t('live.openSettings')}</Link> : null}
+          <h2>{t('live.noEventsAfterError')}</h2>
+          <p>{t('live.noEventsText')}</p>
         </div>
       ) : null}
 
