@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
 
-test.use({ locale: 'ru-RU' });
+test.use({ locale: 'ru-RU', timezoneId: 'Europe/Berlin' });
 
 for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]] as const) {
   test(`manages MCP permissions at ${width}px`, async ({ page }) => {
@@ -36,7 +36,7 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
           || ['PATCH', 'DELETE'].includes(request.method()))) return;
       errors.push(request.url());
     });
-    const other = { id: '2', name: 'Desktop', read: true, write: false, delete: false, expiresAt: null, lastUsedAt: null };
+    const other = { id: '2', name: 'Desktop', read: true, write: false, delete: false, expiresAt: null, lastUsedAt: '2026-12-27T13:30:45Z' };
     let keys: Record<string, unknown>[] = [other];
     let patches = 0;
     let deletes = 0;
@@ -115,15 +115,19 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     const promptStatus = panel.locator('.mcp__actions').first().getByRole('status');
     const keyStatus = panel.locator('.mcp__card .mcp__actions').getByRole('status');
     await expect(promptStatus).toHaveText('Скопировано');
+    const successColor = await promptStatus.evaluate(el => getComputedStyle(el).color);
     await expect(keyStatus).toBeEmpty();
     await capture('prompt');
     await body.evaluate(el => { el.dataset.denyCopy = 'true'; });
     await copyKey.click();
     await expect(keyStatus).toContainText('Не удалось скопировать');
+    const errorColor = await keyStatus.evaluate(el => getComputedStyle(el).color);
+    expect(errorColor).not.toBe(successColor);
     await expect(promptStatus).toBeEmpty();
     await capture('key-denied');
     await copyPrompt.click();
     await expect(promptStatus).toContainText('Не удалось скопировать');
+    await expect(promptStatus).toHaveCSS('color', errorColor);
     await expect(keyStatus).toBeEmpty();
     await expect(body).toHaveAttribute('data-clipboard', prompt);
     await capture('denied');
@@ -136,11 +140,14 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(saved).toBeEnabled();
     await capture('edited');
     const desktop = panel.getByRole('group', { name: other.name });
+    await expect(saved.locator('.mcp__meta')).toHaveText(['Действует до 27 мар. 2027 г.', 'Ещё не использовался']);
+    await expect(desktop.locator('.mcp__meta')).toHaveText(['Бессрочно', 'Использован 27 дек. 2026 г. в 14:30']);
     const write = saved.getByRole('switch', { name: 'Добавление' });
     await write.press('Space');
     await expect(write).toBeChecked();
     await expect(write).toBeFocused();
     await expect(saved.getByRole('alert')).toHaveText('Оставьте хотя бы одно разрешение или отзовите ключ');
+    await expect(saved.getByRole('alert')).toHaveCSS('color', errorColor);
     await expect(desktop.getByRole('alert')).toHaveCount(0);
     await capture('minimum');
     await desktop.getByRole('switch', { name: 'Чтение' }).click();
@@ -184,6 +191,7 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(dialog).toBeVisible();
     release();
     await expect(dialog.getByRole('alert')).toContainText('Не удалось отозвать ключ');
+    await expect(dialog.getByRole('alert')).toHaveCSS('color', errorColor);
     await expect(confirm).toBeFocused();
     await captureDialog('error');
     expect(deletes).toBe(1);

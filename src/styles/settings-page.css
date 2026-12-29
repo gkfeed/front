@@ -138,6 +138,7 @@
   border: 1px solid var(--color-card-border);
   border-radius: 12px;
 }
+.mcp__meta { color: var(--color-muted); }
 .mcp__prompt { margin: 0 0 12px; user-select: text; line-height: 1.5; }
 .mcp__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .mcp__actions small { order: 1; }
@@ -159,6 +160,4 @@
   .mcp__row { grid-template-columns: minmax(0, 1fr); }
 }
 
-.mcp .settings-dialog :is(h2, p) { margin: 0; }
-.mcp :is(small, p)[role="alert"] { color: var(--color-danger); }
 .mcp .settings-dialog [aria-disabled="true"] { opacity: .55; cursor: wait; }
