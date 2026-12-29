@@ -71,7 +71,7 @@ test('shows Twitch and HLTV events from the signed-in feed history', async ({ pa
   await expect(page.getByRole('heading', { name: 'Esports' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tournament final' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Alpha versus Bravo/ })).toBeVisible();
-  await expect(page.getByText('Feed history checked: 2 items')).toBeVisible();
+  await expect(page.getByText(/^Updated at /)).toBeVisible();
 
   const thumbnail = page.getByRole('img', { name: 'some_channel: Tournament final' });
   await expect(thumbnail).toBeInViewport();

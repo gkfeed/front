@@ -68,6 +68,8 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     const baseline = needsFullScan(previous, providers, Date.now()) ? undefined : previous;
     const boundary = baseline?.newestItemId;
     if (!baseline) setScanComplete(false);
+    setScanError('');
+    setScannedItems(0);
     let offset = 0;
     try {
       const items = await getFeedItems(user, undefined, signal, (loaded) => {
@@ -92,7 +94,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
       catalogRef.current = next;
       commitCandidates(next.candidates);
       lastDiscoveryAtRef.current = Date.now();
-      setScanError('');
+      setLastSuccessfulAt(lastDiscoveryAtRef.current);
       markEmptyProvidersHealthy(next.candidates, providers, setProviderStates);
       return true;
     } catch (error) {

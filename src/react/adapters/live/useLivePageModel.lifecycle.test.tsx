@@ -36,6 +36,16 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 describe('Live plugin lifecycle', () => {
+  it('timestamps a successful scan even without provider candidates', async () => {
+    vi.mocked(readLiveCandidateCatalog).mockResolvedValue(undefined);
+    vi.mocked(getFeedItems).mockResolvedValue([]);
+    const started = Date.now();
+    const { result } = renderHook(() => useLivePageModel(t, enabled));
+    await waitFor(() => expect(result.current.scanComplete).toBe(true));
+    expect(result.current.lastSuccessfulAt).toBeGreaterThanOrEqual(started);
+    expect(check).not.toHaveBeenCalled();
+  });
+
   it('retains active events belonging to providers that stay enabled', async () => {
     check.mockResolvedValue({ failures: 0, updates: [{ key: candidate.key, status: 'live', data: { kind: 'twitch', channel: 'active', title: 'Active' } }] });
     const other: LiveProviderRuntime = { ...provider, id: 'other', recognize: () => null };
