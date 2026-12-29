@@ -171,7 +171,7 @@ describe('feed score visualization', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('groups refresh with search and sort and places coverage and view help after the list', async () => {
+  it('orders the toolbar, summary, feed list and coverage with view help', async () => {
     await i18n.changeLanguage('ru');
     vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
     renderScores();
@@ -181,7 +181,11 @@ describe('feed score visualization', () => {
     const toolbar = refresh().parentElement!;
     expect(toolbar.contains(screen.getByRole('searchbox'))).toBe(true);
     expect(toolbar.contains(screen.getByRole('button', { name: 'Сортировка статистики' }))).toBe(true);
-    expect(screen.getByRole('list').compareDocumentPosition(coverage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const summary = toolbar.nextElementSibling!;
+    expect(summary.classList.contains('feed-scores__summary')).toBe(true);
+    const list = screen.getByRole('list');
+    expect(summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list.compareDocumentPosition(coverage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const info = screen.getByRole('button', { name: 'Как учитываются просмотры' });
     expect(info.parentElement).toBe(coverage.parentElement);
     const note = screen.getByText(i18n.t('feedScores.note'));
