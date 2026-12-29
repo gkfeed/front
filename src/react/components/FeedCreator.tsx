@@ -88,7 +88,7 @@ export function FeedCreator({ drafts, presets }: {
                   aria-label={isAdded ? t('creator.presets.addedLabel', { title }) : title}
                   aria-pressed={isAdded ? undefined : isSelected}
                   disabled={isAdded || isSaving || presetsUnavailable}
-                  onClick={() => applyPreset({ type, url, title })}
+                  onClick={() => applyPreset(type === INBOX_FEED.type ? INBOX_FEED : { type, url, title })}
                 >
                   <span className="feed__type-logo" aria-hidden="true">
                     <svg viewBox="0 0 48 48">

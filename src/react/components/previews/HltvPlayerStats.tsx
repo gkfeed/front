@@ -22,7 +22,9 @@ export function HltvPlayerStats({
   roundHistory: HltvRoundPreview[] | null | undefined;
   isFinal?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const adr = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const rating = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const hasPlayerStats = playerStats?.some((team) => team.length > 0);
   const allPlayers = playerStats?.flat() ?? [];
   const bestAdrPlayer = allPlayers.reduce<typeof allPlayers[number] | null>(
@@ -72,8 +74,8 @@ export function HltvPlayerStats({
                   >
                     <th scope="row">{player.nickname}</th>
                     <td>{player.kills}–{player.deaths}</td>
-                    <td>{player.adr.toFixed(1)}</td>
-                    <td>{player.rating?.toFixed(2) ?? '—'}</td>
+                    <td>{adr.format(player.adr)}</td>
+                    <td>{player.rating === undefined ? '—' : rating.format(player.rating)}</td>
                   </tr>
                 ))}
               </tbody>

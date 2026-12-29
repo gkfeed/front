@@ -58,6 +58,19 @@ const en = {
         "delete_after_viewing": "After viewing"
     }
 },
+  feedTypes: {
+    web: 'Web',
+    website: 'Website',
+    shortVideo: 'Short video',
+    spotifyArtist: 'Spotify artist',
+    spotifyPlaylist: 'Spotify playlist',
+    instagramStories: 'Instagram stories',
+    rezkaCollection: 'Rezka collection',
+    shikiOngoing: 'Shiki ongoing',
+    steamWishlist: 'Steam Wishlist',
+    epicFreeGames: 'Epic Games Store free games',
+    gogGiveaways: 'GOG giveaways',
+  },
   feed: {
     search: 'Search feeds',
     loading: 'Loading feeds',
@@ -200,10 +213,13 @@ const en = {
     openOriginal: 'Open original',
     openEpicStore: 'Open in Epic Games Store',
     epicGiveawayStart: 'Free from',
+    gogEnd: 'Offer ends: {{date}}',
+    gogUnknown: 'Offer end date unknown',
     epicGiveawayEnd: 'Free until',
   },
   article: {
     summarize: 'Summary',
+    summarizingButton: 'Summarizing…',
     summarizing: 'Summarizing…',
     summaryTitle: 'Summary in Russian',
     summaryError: 'Could not generate a summary. Please try again.',
@@ -375,6 +391,7 @@ const en = {
     hide: 'Hide Twitch chat',
   },
   preview: {
+    adultLabel: 'NSFW',
     postDeleted: 'Post deleted',
     normalizeSound: 'Normalize audio',
     doubleSpeed: 'Double playback speed',
@@ -437,6 +454,7 @@ const en = {
     hidden: 'Hidden by settings',
   },
   hltv: {
+    dayUnit: 'd',
     versus: 'versus',
     live: 'Live',
     score: '{{status}} score {{first}} to {{second}}',

@@ -25,7 +25,7 @@ export function isCompletedHltvMapScore(score: [string, string]): boolean {
     && Math.abs(first - second) >= 2;
 }
 
-export function formatHltvCountdown(milliseconds: number): string {
+export function formatHltvCountdown(milliseconds: number, dayUnit = 'd'): string {
   const totalSeconds = Math.ceil(milliseconds / 1_000);
   const days = Math.floor(totalSeconds / 86_400);
   const hours = Math.floor(totalSeconds % 86_400 / 3_600);
@@ -34,5 +34,5 @@ export function formatHltvCountdown(milliseconds: number): string {
   const clock = [hours, minutes, seconds]
     .map((value) => value.toString().padStart(2, '0'))
     .join(':');
-  return days > 0 ? `${days}d ${clock}` : clock;
+  return days > 0 ? `${days}${dayUnit} ${clock}` : clock;
 }

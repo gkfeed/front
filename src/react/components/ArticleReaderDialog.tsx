@@ -86,7 +86,7 @@ export function ArticleReaderDialog({
               else setSummaryUrl(originalUrl);
             }}
           >
-            {t(summary.isLoading ? 'article.summarizing' : 'article.summarize')}
+            {t(summary.isLoading ? 'article.summarizingButton' : 'article.summarize')}
           </button>
           <a href={article?.url ?? originalUrl} target="_blank" rel="noreferrer">
             {t('article.original')} <span aria-hidden="true">↗</span>

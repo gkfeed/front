@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { feedDisplayTitle, feedTypeLabel } from '../presentation/feedLabels';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { countPlatforms, feedPlatform, filterFeeds } from '../features/feeds/feedsListViewModel';
 import type { Feed } from '../types';
@@ -28,9 +29,9 @@ export function FeedsList({ model }: { model: FeedsListModel }) {
   const query = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
   const platforms = useMemo(() => countPlatforms(feeds), [feeds]);
   const results = useMemo(() => {
-    const matches = filterFeeds(feeds, query.toLowerCase());
+    const matches = filterFeeds(feeds, query.toLowerCase(), feed => feedDisplayTitle(feed, t));
     return platform === null ? matches : matches.filter(feed => feedPlatform(feed) === platform);
-  }, [feeds, platform, query]);
+  }, [feeds, platform, query, t]);
   const loaded = !isLoading && !errorMessage;
   const hasFeeds = loaded && feeds.length > 0;
 
@@ -53,7 +54,7 @@ export function FeedsList({ model }: { model: FeedsListModel }) {
           </button>
           {platforms.map(([name, count]) => (
             <button key={name} type="button" aria-pressed={platform === name} onClick={() => setPlatform(name)}>
-              {name} <span>{count}</span>
+              {feedTypeLabel(name, t)} <span>{count}</span>
             </button>
           ))}
         </div>

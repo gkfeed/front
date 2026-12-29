@@ -1,8 +1,10 @@
 import { isRezkaProviderData, REZKA_DETAIL_LABELS } from '../../../../../shared/providerData/rezka';
 import { getFeedTypeLabel } from '../../../../../shared/feedTypes';
+import { getGogOfferDescription } from '../../../domain/feedItemDescription';
 import { isFeedErrorLink } from '../../../domain/feedItemUrls';
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { feedTypeLabel } from '../../../presentation/feedLabels';
 
 import type { FeedItemCardModel } from '../../useFeedItemCardModel';
 import type { LocalizedFeedItemPreview } from '../../previewLocalization';
@@ -84,11 +86,18 @@ export function FeedItemMediaPreview({
 }
 
 export function StandardCopy({ facts, displayHostname, sourceType, onOpenArticle }: FeedItemCardProviderRendererProps) {
-  const { t } = useTranslation();
-  const { item, description } = facts;
+  const { t, i18n } = useTranslation();
+  const { item } = facts;
+  let description = facts.description;
+  if (i18n.resolvedLanguage === 'ru' && description && getGogOfferDescription(description, facts.url)) {
+    const date = Date.parse(description.slice('Offer ends: '.length));
+    description = Number.isFinite(date)
+      ? t('reader.gogEnd', { date: new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(date) })
+      : t('reader.gogUnknown');
+  }
   const title = getCardTitle(facts, displayHostname);
   // One profile can have several feeds, so an error has to name the failing one.
-  const errorFeedType = sourceType && isFeedErrorLink(item.link) ? getFeedTypeLabel(sourceType) : null;
+  const errorFeedType = sourceType && isFeedErrorLink(item.link) ? feedTypeLabel(getFeedTypeLabel(sourceType), t) : null;
   if (facts.isEpicGiveaway) {
     return <EpicGiveawayCopy url={item.link} title={title} description={description} />;
   }

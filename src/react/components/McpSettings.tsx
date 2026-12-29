@@ -31,7 +31,7 @@ async function request(method: string, id = '', body?: object) {
 }
 
 export function McpSettings({ heading }: { heading: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [keys, setKeys] = useState<Key[]>([]);
   const [access, setAccess] = useState<Permissions>(defaultAccess);
   const [secret, setSecret] = useState('');
@@ -86,7 +86,7 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
           <input required maxLength={80} aria-label={t('mcp.name')} placeholder={t('mcp.name')}
             value={name} onChange={(event) => setName(event.target.value)} />
           <select aria-label={t('mcp.expiry')} value={days} onChange={(event) => setDays(Number(event.target.value))}>
-            {[7, 30, 90, 0].map((n) => <option key={n} value={n}>{n ? t('mcp.days', { n }) : t('mcp.forever')}</option>)}
+            {[7, 30, 90, 0].map((n) => <option key={n} value={n}>{n ? t('mcp.days', { n, count: n }) : t('mcp.forever')}</option>)}
           </select>
         </div>
         <Access value={access} change={setAccess} />
@@ -96,8 +96,8 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
     {keys.map((key) => (
       <fieldset className="mcp__card" key={key.id} disabled={busy}>
         <legend>{key.name}</legend>
-        <small>{t('mcp.expiry')} · {key.expiresAt ? new Date(key.expiresAt).toLocaleDateString() : t('mcp.forever')}</small>
-        <small>{t('mcp.used')} · {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString() : t('mcp.never')}</small>
+        <small>{t('mcp.expiry')} · {key.expiresAt ? new Date(key.expiresAt).toLocaleDateString(i18n.language) : t('mcp.forever')}</small>
+        <small>{t('mcp.used')} · {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleString(i18n.language) : t('mcp.never')}</small>
         <Access value={key} change={(next) => {
           if (!Object.values(next).some(Boolean)) return window.alert(t('mcp.minimum'));
           void refresh(async () => { await request('PATCH', key.id, next); });
