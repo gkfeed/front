@@ -435,7 +435,7 @@ const ru = {
     exitTheaterShort: 'Выйти из театрального режима',
     youtubePlayer: 'Видеоплеер YouTube',
     youtubeEmbedUnavailable: 'Предпросмотр YouTube недоступен',
-    youtubeEmbedError: 'YouTube заблокировал или не смог загрузить встроенный плеер.',
+    youtubeEmbedError: 'Плеер YouTube не загрузился. Возможно, мешает блокировщик рекламы.',
     watchOnYoutube: 'Смотреть на YouTube',
     twitchPlayer: 'Плеер Twitch: {{channel}}',
     twitchChat: 'Чат Twitch: {{channel}}',

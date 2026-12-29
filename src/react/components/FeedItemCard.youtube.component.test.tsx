@@ -187,6 +187,7 @@ describe('FeedItemCard YouTube and general states', () => {
     act(() => vi.advanceTimersByTime(10_000));
 
     expect(screen.getByRole('link', { name: /Watch on YouTube/ })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('ad blocker');
     vi.useRealTimers();
   });
 
