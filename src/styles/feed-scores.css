@@ -133,7 +133,7 @@
   .feed-scores__summary { gap: 8px; margin-bottom: 22px; }
   .feed-scores__summary-card { grid-template-columns: 1fr; padding: 14px 10px; gap: 12px; }
   .feed-scores__summary-label { font-size: 10px; min-height: 25px; }
-  .feed-scores__summary-card strong { font-size: 28px; }
+  .feed-scores__summary-card strong { font-size: min(28px, 9vw - 10px); }
   .feed-scores__summary-count { font-size: 10px; padding: 0; }
   .feed-scores__toolbar { align-items: stretch; flex-direction: column; gap: 12px; }
   .feed-scores__filters { width: 100%; }
