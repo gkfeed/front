@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { i18n } from '../i18n';
 import { getFeedRecommendationScores, type FeedScoresResponse } from '../services/feedRecommendationScores';
 import { FeedScores } from './FeedScores';
 
@@ -22,9 +23,34 @@ const data: FeedScoresResponse = { classificationVersion: 2, viewedThresholdMs: 
     probabilities: { keep_for_later: 0, delete_immediately: .2, delete_after_viewing: .8 } },
 ] };
 const renderScores = () => render(<MemoryRouter><FeedScores feeds={feeds} /></MemoryRouter>);
-afterEach(() => { cleanup(); vi.resetAllMocks(); });
+afterEach(async () => {
+  cleanup();
+  vi.resetAllMocks();
+  await i18n.changeLanguage('en');
+});
 
 describe('feed score visualization', () => {
+  it.each([
+    [1, 'запись', 'оценённая'],
+    [2, 'записи', 'оценённые'],
+    [5, 'записей', 'оценённых'],
+    [11, 'записей', 'оценённых'],
+    [21, 'запись', 'оценённая'],
+  ] as const)('uses Russian score labels for %i entries', async (count, noun, adjective) => {
+    await i18n.changeLanguage('ru');
+    vi.mocked(getFeedRecommendationScores).mockResolvedValue({ ...data, feeds: [{
+      ...data.feeds[0], itemCount: count,
+      counts: { keep_for_later: count, delete_immediately: 0, delete_after_viewing: 0 },
+      probabilities: { keep_for_later: 1, delete_immediately: 0, delete_after_viewing: 0 },
+    }] });
+    const { container } = renderScores();
+    expect(await screen.findByText(`1 фид · ${count} ${adjective} ${noun}`)).toBeTruthy();
+    expect(screen.getByText(`${count} ${noun}`)).toBeTruthy();
+    expect(screen.getByText(noun)).toBeTruthy();
+    expect(container.querySelector('.feed-scores__summary .feed-scores__dot')).toBeNull();
+    expect(container.querySelectorAll('.feed-scores__percentages .feed-scores__dot')).toHaveLength(3);
+  });
+
   it('shows named distributions and sample counts, and filters and sorts without refetching', async () => {
     vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
     renderScores();

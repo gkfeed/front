@@ -49,13 +49,17 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           {RECOMMENDATION_CATEGORIES.map((category) => {
             const count = scores.reduce((sum, score) => sum + score.counts[category], 0);
             return <div className="feed-scores__summary-card" data-category={category} key={category}>
-              <span className="feed-scores__summary-label"><CategoryDot category={category} />{t(`feedScores.categories.${category}`)}</span>
+              <span className="feed-scores__summary-label">{t(`feedScores.categories.${category}`)}</span>
               <strong>{percent(count / total)}</strong><span className="feed-scores__summary-count">{t('feedScores.items', { count, formatted: number.format(count) })}</span>
             </div>;
           })}
         </div>
         <div className="feed-scores__toolbar">
-          <p>{t('feedScores.coverage', { feeds: number.format(scores.length), items: number.format(total) })}</p>
+          <p>{t('feedScores.coverage', {
+            count: total,
+            feeds: t('feedScores.feedCount', { count: scores.length, formatted: number.format(scores.length) }),
+            items: number.format(total),
+          })}</p>
           <div className="feed-scores__filters">
             <input type="search" aria-label={t('feedScores.search')} placeholder={t('feedScores.search')} value={query} onChange={(event) => setQuery(event.target.value)} />
             <select aria-label={t('feedScores.sort')} value={sort} onChange={(event) => setSort(event.target.value)}>
