@@ -104,7 +104,40 @@ describe('feed score visualization', () => {
     expect(screen.getByRole('list').firstElementChild?.textContent).toContain('Beta');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search feeds' }), { target: { value: 'Alpha' } });
     expect(screen.queryByRole('link', { name: 'Beta' })).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('1 feed');
+    const search = screen.getByRole<HTMLInputElement>('searchbox');
+    fireEvent.change(search, { target: { value: 'missing' } });
+    expect(screen.getByRole('status').textContent).toBe('No feeds found');
+    expect(screen.queryByRole('list')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset search' }));
+    expect(search.value).toBe('');
+    expect(document.activeElement).toBe(search);
+    expect(screen.getByRole('status').textContent).toBe('2 feeds · 15 items');
+    expect(screen.getByRole('list').firstElementChild?.textContent).toContain('Beta');
     expect(getFeedRecommendationScores).toHaveBeenCalledOnce();
+  });
+
+  it('counts matching feeds and keeps global statistics and help available with no matches', async () => {
+    await i18n.changeLanguage('ru');
+    vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
+    const { container } = renderScores();
+    const search = await screen.findByRole('searchbox');
+    const summary = container.querySelector('.feed-scores__summary')!.textContent;
+    const filter = (value: string) => fireEvent.change(search, { target: { value } });
+    filter('   ');
+    expect(screen.getByRole('status').textContent).toBe('2 ленты · 15 записей');
+    filter(' a ');
+    expect(screen.getByRole('status').textContent).toBe('2 ленты');
+    filter('1');
+    expect(screen.getByRole('status').textContent).toBe('1 лента');
+    filter('нет');
+    expect(screen.getByRole('status').textContent).toBe('Ленты не найдены');
+    expect(container.querySelector('.feed-scores__table')).toBeNull();
+    expect(container.querySelector('.feed-scores__coverage p')).toBeNull();
+    expect(container.querySelector('.feed-scores__summary')!.textContent).toBe(summary);
+    expect(screen.getByRole('button', { name: 'Как учитываются просмотры' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Сбросить поиск' }));
+    expect(screen.getByText('2 ленты · 15 записей')).toBeTruthy();
   });
 
   it('localizes the toolbar and dismisses the menu on outside press', async () => {
