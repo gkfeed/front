@@ -24,6 +24,26 @@
   border-color: var(--color-accent-focus);
 }
 
+:is(.share-dialog, .settings-dialog--add) .field__label {
+  color: var(--color-muted);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+:is(.share-dialog, .settings-dialog--add) .field__control {
+  width: 100%;
+  padding-block: 11px;
+  border-color: var(--color-control-edge);
+  background: var(--color-input-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+:is(.share-dialog, .settings-dialog--add) .field__control:focus {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
 .field--invalid .field__control {
   border-color: color-mix(in oklch, var(--color-danger) 78%, var(--color-page));
   background: color-mix(in oklch, var(--color-field) 78%, var(--color-danger));
