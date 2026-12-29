@@ -31,6 +31,32 @@ afterEach(async () => {
 
 describe('feed score visualization', () => {
   it.each([
+    ['ru', [1, 1, 6], ['12,5%', '12,5%', '75%']],
+    ['en', [1, 1, 1], ['33.4%', '33.3%', '33.3%']],
+    ['en', [4, 1, 1], ['66.7%', '16.7%', '16.6%']],
+    ['en', [1, 2, 0], ['33%', '67%', '0%']],
+    ['en', [0, 1, 7], ['0%', '12.5%', '87.5%']],
+  ] as const)('matches summary, diagram and tooltips in %s for %j', async (locale, [keep, skip, viewed], expected) => {
+    await i18n.changeLanguage(locale);
+    const itemCount = keep + skip + viewed;
+    vi.mocked(getFeedRecommendationScores).mockResolvedValue({ ...data, feeds: [{
+      ...data.feeds[0], itemCount,
+      counts: { keep_for_later: keep, delete_immediately: skip, delete_after_viewing: viewed },
+      probabilities: { keep_for_later: keep / itemCount, delete_immediately: skip / itemCount, delete_after_viewing: viewed / itemCount },
+    }] });
+    const { container } = renderScores();
+    const bar = await screen.findByRole('img');
+    const labels = (selector: string) => [...container.querySelectorAll(selector)].map(el => el.textContent?.replace(/\s/g, ''));
+    expect(labels('.feed-scores__summary strong')).toEqual(expected);
+    expect(labels('.feed-scores__percentages > span')).toEqual(expected);
+    expect(bar.title).toBe(bar.getAttribute('aria-label'));
+    expect(bar.title.replace(/\s/g, '').match(/[\d.,]+%/g)).toEqual(expected);
+    expected.forEach((value, index) => {
+      expect(bar.children[index].getAttribute('title')?.replace(/\s/g, '')).toContain(value);
+    });
+  });
+
+  it.each([
     [1, 'запись', 'оценённая'],
     [2, 'записи', 'оценённые'],
     [5, 'записей', 'оценённых'],

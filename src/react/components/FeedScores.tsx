@@ -7,6 +7,7 @@ import type { RecommendationCategory } from '../../../shared/recommendationEvent
 import type { Feed } from '../types';
 import { useFeedRecommendationScores } from '../hooks/useFeedRecommendationScores';
 import { FeedSearch } from './FeedSearch';
+import { feedScorePercentages } from './feedScorePercentages';
 import { FeedScoreBar } from './FeedScoreBar';
 import { getFeedIcon } from './feedIcons';
 import { RefreshIcon } from './Icons';
@@ -23,7 +24,8 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
   const titles = useMemo(() => new Map(feeds.map((feed) => [feed.id, feed])), [feeds]);
   const total = scores.reduce((sum, score) => sum + score.itemCount, 0);
   const number = new Intl.NumberFormat(i18n.language);
-  const percent = (fraction: number) => new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 0 }).format(fraction);
+  const counts = RECOMMENDATION_CATEGORIES.map(category => scores.reduce((sum, score) => sum + score.counts[category], 0));
+  const summary = feedScorePercentages(counts, i18n.language);
   const rows = scores.filter((score) => `${titles.get(score.feedId)?.title ?? ''} ${score.feedId}`.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => (sort === 'viewed' ? b.probabilities.delete_after_viewing - a.probabilities.delete_after_viewing : 0)
       || b.itemCount - a.itemCount || a.feedId - b.feedId);
@@ -48,11 +50,11 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
         </div>
       ) : <>
         <div className="feed-scores__summary">
-          {RECOMMENDATION_CATEGORIES.map((category) => {
-            const count = scores.reduce((sum, score) => sum + score.counts[category], 0);
+          {RECOMMENDATION_CATEGORIES.map((category, index) => {
+            const count = counts[index];
             return <div className="feed-scores__summary-card" data-category={category} key={category}>
               <span className="feed-scores__summary-label">{t(`feedScores.categories.${category}`)}</span>
-              <strong>{percent(count / total)}</strong><span className="feed-scores__summary-count">{t('feedScores.items', { count, formatted: number.format(count) })}</span>
+              <strong>{summary[index]}</strong><span className="feed-scores__summary-count">{t('feedScores.items', { count, formatted: number.format(count) })}</span>
             </div>;
           })}
         </div>
@@ -70,7 +72,7 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
         <div className="feed-scores__table">
           <div className="feed-scores__columns" aria-hidden="true"><span>{t('feedScores.source')}</span><span>{t('feedScores.distribution')}</span><span>{t('feedScores.observations')}</span></div>
           <ul className="feed-scores__rows">
-            {rows.map((score) => <ScoreRow key={score.feedId} score={score} feed={titles.get(score.feedId)} percent={percent} />)}
+            {rows.map((score) => <ScoreRow key={score.feedId} score={score} feed={titles.get(score.feedId)} />)}
           </ul>
           {!rows.length ? <p className="feed-scores__state">{t('feed.noMatching')}</p> : null}
         </div>
@@ -164,9 +166,10 @@ function ScoreSortMenu({ value, onChange }: { value: ScoreSort; onChange: (value
   );
 }
 
-function ScoreRow({ score, feed, percent }: { score: FeedRecommendationScore; feed?: Feed; percent: (value: number) => string }) {
+function ScoreRow({ score, feed }: { score: FeedRecommendationScore; feed?: Feed }) {
   const { t, i18n } = useTranslation();
   const title = feed?.title || t('feedScores.unknownFeed', { id: score.feedId });
+  const percentages = feedScorePercentages(RECOMMENDATION_CATEGORIES.map(category => score.counts[category]), i18n.language);
   const icon = feed ? getFeedIcon(feed) : null;
   return <li className="feed-scores__row">
     <div className="feed-scores__source">
@@ -179,8 +182,8 @@ function ScoreRow({ score, feed, percent }: { score: FeedRecommendationScore; fe
       <span className="sr-only">{score.category ? t(`feedScores.categories.${score.category}`) : t('feedScores.mixed')}</span>
     </div>
     <div className="feed-scores__distribution">
-      <FeedScoreBar score={score} title={title} large />
-      <div className="feed-scores__percentages" aria-hidden="true">{RECOMMENDATION_CATEGORIES.map((category) => <span key={category}><CategoryDot category={category} />{percent(score.probabilities[category])}</span>)}</div>
+      <FeedScoreBar score={score} title={title} percentages={percentages} large />
+      <div className="feed-scores__percentages" aria-hidden="true">{RECOMMENDATION_CATEGORIES.map((category, index) => <span key={category}><CategoryDot category={category} />{percentages[index]}</span>)}</div>
     </div>
     <div className="feed-scores__sample">{t('feedScores.items', { count: score.itemCount, formatted: new Intl.NumberFormat(i18n.language).format(score.itemCount) })}</div>
   </li>;
