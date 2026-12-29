@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -89,7 +89,8 @@ it('keeps the account visible after a failed logout and lets the user retry', as
   fireEvent.click(screen.getByRole('button', { name: /^Log out$/ }));
   fireEvent.click(screen.getByRole('button', { name: /^Log out$/ }));
   expect((await screen.findByRole('alert')).textContent).toBe('Unable to log out. Try again.');
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Log out$/ }));
+  // The effect that moves focus can run after the alert appears.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Log out$/ })));
   expect(screen.getByText('alice')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: /^Log out$/ }));
