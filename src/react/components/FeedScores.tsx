@@ -19,6 +19,7 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
   const { t, i18n } = useTranslation();
   const noteId = useId();
   const [sort, setSort] = useState<ScoreSort>('samples');
+  const searchInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const { result, error, isLoading, retry } = useFeedRecommendationScores();
   const scores = result?.feeds ?? [];
@@ -27,10 +28,12 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
   const number = new Intl.NumberFormat(i18n.language);
   const counts = RECOMMENDATION_CATEGORIES.map(category => scores.reduce((sum, score) => sum + score.counts[category], 0));
   const summary = feedScorePercentages(counts, i18n.language);
-  const rows = scores.filter((score) => `${titles.get(score.feedId)?.title ?? ''} ${score.feedId}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const search = query.trim().toLowerCase();
+  const rows = scores.filter((score) => `${titles.get(score.feedId)?.title ?? ''} ${score.feedId}`.toLowerCase().includes(search))
     .sort((a, b) => (sort === 'viewed' ? b.probabilities.delete_after_viewing - a.probabilities.delete_after_viewing : 0)
       || b.itemCount - a.itemCount || a.feedId - b.feedId);
 
+  const feedCount = t('feedScores.feedCount', { count: rows.length, formatted: number.format(rows.length) });
   const refresh = (
     <button className="feed-scores__refresh" type="button" aria-label={t('feedScores.refresh')} title={t('feedScores.refresh')}
       onClick={retry} disabled={isLoading}><RefreshIcon /></button>
@@ -64,22 +67,35 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           })}
         </div>
         <div className="feed-scores__toolbar">
-          <FeedSearch value={query} onChange={setQuery} />
+          <FeedSearch inputRef={searchInput} value={query} onChange={setQuery} />
           <ScoreSortMenu value={sort} onChange={setSort} />
           {refresh}
         </div>
-        <div className="feed-scores__table">
-          <div className="feed-scores__columns" aria-hidden="true"><span>{t('feedScores.source')}</span><span>{t('feedScores.distribution')}</span><span>{t('feedScores.observations')}</span></div>
-          <ul className="feed-scores__rows">
-            {rows.map((score) => <ScoreRow key={score.feedId} score={score} feed={titles.get(score.feedId)} />)}
-          </ul>
-          {!rows.length ? <p className="feed-scores__state">{t('feed.noMatching')}</p> : null}
-        </div>
+        {rows.length ? (
+          <div className="feed-scores__table">
+            <div className="feed-scores__columns" aria-hidden="true"><span>{t('feedScores.source')}</span><span>{t('feedScores.distribution')}</span><span>{t('feedScores.observations')}</span></div>
+            <ul className="feed-scores__rows">
+              {rows.map((score) => <ScoreRow key={score.feedId} score={score} feed={titles.get(score.feedId)} />)}
+            </ul>
+          </div>
+        ) : (
+          <div className="feed-scores__empty feed-scores__no-results">
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+              <circle cx="10.5" cy="10.5" r="7.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <p role="status">{t('feedScores.noResults')}</p>
+            <button type="button" onClick={() => {
+              setQuery('');
+              searchInput.current?.focus();
+            }}>{t('feedScores.resetSearch')}</button>
+          </div>
+        )}
         <div className="feed-scores__coverage">
-          <p>{t('feedScores.coverage', {
-            feeds: t('feedScores.feedCount', { count: scores.length, formatted: number.format(scores.length) }),
+          {rows.length > 0 && <p role="status">{search ? feedCount : t('feedScores.coverage', {
+            feeds: feedCount,
             items: t('feedScores.items', { count: total, formatted: number.format(total) }),
-          })}</p>
+          })}</p>}
           <button type="button" className="feed-scores__info" aria-label={t('feedScores.viewInfo')} popoverTarget={noteId}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="12" cy="12" r="9" />

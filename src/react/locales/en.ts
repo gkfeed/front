@@ -38,6 +38,8 @@ const en = {
     "items": "{{formatted}} items",
     "feedCount_one": "{{formatted}} feed",
     "feedCount_other": "{{formatted}} feeds",
+    "noResults": "No feeds found",
+    "resetSearch": "Reset search",
     "coverage": "{{feeds}} · {{items}}",
     "sort": "Sort statistics",
     "sortSamples": "By item count",

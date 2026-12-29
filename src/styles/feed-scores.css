@@ -157,6 +157,18 @@
   font-weight: 600;
   text-decoration: none;
 }
+.feed-scores__no-results { min-height: 144px; }
+.feed-scores__no-results button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-focus);
+  font-weight: 600;
+}
+.feed-scores__no-results button:hover { text-decoration: underline; }
+.feed-scores__no-results button:focus-visible,
 .feed-scores__empty a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 :root[data-theme="latte"] .feed-scores__empty { color: color-mix(in srgb, var(--color-muted) 85%, var(--color-ink)); }
 :root[data-theme="latte"] .feed-scores__empty a { background: color-mix(in srgb, var(--color-focus) 85%, var(--color-ink)); }

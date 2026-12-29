@@ -42,6 +42,8 @@ const ru = {
     "feedCount_few": "{{formatted}} ленты",
     "feedCount_many": "{{formatted}} лент",
     "feedCount_other": "{{formatted}} ленты",
+    "noResults": "Ленты не найдены",
+    "resetSearch": "Сбросить поиск",
     "coverage": "{{feeds}} · {{items}}",
     "sort": "Сортировка статистики",
     "sortSamples": "По количеству записей",
