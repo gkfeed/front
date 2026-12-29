@@ -6,16 +6,20 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844]] as const) 
     await page.setViewportSize({ width, height });
     await mockSession(page);
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
+    await page.route('**/api/v1/auth/credentials', (route) => route.fulfill({ json: [] }));
     await page.addInitScript(() => localStorage.setItem('gkfeed.theme', 'mocha'));
     const secret = 'gkf_mcp_demo_only_' + '0'.repeat(54);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     page.on('requestfailed', (request) => {
-      // StrictMode cancels the first session check. Chromium can also discard
-      // the empty body after PATCH/DELETE return 204. Check both effects below.
+      // StrictMode cancels the first session check and the first passkeys load.
+      // Chromium can also discard the empty body after PATCH/DELETE return 204.
+      // Check both effects below.
       if (request.failure()?.errorText === 'net::ERR_ABORTED'
-        && (request.url().endsWith('/api/v2/me') || ['PATCH', 'DELETE'].includes(request.method()))) return;
+        && (request.url().endsWith('/api/v2/me')
+          || (request.method() === 'GET' && request.url().endsWith('/api/v1/auth/credentials'))
+          || ['PATCH', 'DELETE'].includes(request.method()))) return;
       errors.push(request.url());
     });
     let keys: Record<string, unknown>[] = [];
