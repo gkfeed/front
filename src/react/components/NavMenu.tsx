@@ -70,7 +70,7 @@ export function NavMenu() {
         <li>
           <NavLink className="nav-menu__link" to="/scores" onClick={close}>
             <MenuIcon><path d="M5 20v-7M12 20V4M19 20V9" /></MenuIcon>
-            <span>{t('nav.scores')}</span>
+            <span>{t('feedScores.tab')}</span>
           </NavLink>
         </li>
         <li className="nav-menu__group">
