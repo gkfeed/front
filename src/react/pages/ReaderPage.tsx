@@ -67,16 +67,23 @@ export function ReaderPage() {
         {isLoading ? <ReaderLoading /> : null}
         {loadFailed ? (
           <div className="reader__state" role="alert">
+            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7.5v5.5M12 16.5v.01" />
+            </svg>
             <p>{loadErrorMessage}</p>
-            <button type="button" className="ui-button--secondary" onClick={retryLoad}>{t('live.tryAgain')}</button>
+            <button type="button" className="ui-button--accent" onClick={retryLoad}>{t('live.tryAgain')}</button>
           </div>
         ) : null}
         {hasLoadedContent && items.length === 0 && !(mode === 'review' && currentItem) ? (
-          <div className="reader__state">
-            <span className="reader__done-mark" aria-hidden="true">✓</span>
+          <div className="reader__state reader__state--done">
+            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m8 12.5 2.75 2.75L16 9.5" />
+            </svg>
             <h2>{t('reader.caughtUp')}</h2>
             <p>{t('reader.noMore')}</p>
-            <button type="button" className="ui-button--secondary" onClick={retryLoad}>{t('reader.checkAgain')}</button>
+            <button type="button" className="ui-button--accent" onClick={retryLoad}>{t('reader.checkAgain')}</button>
           </div>
         ) : null}
         {mode === 'review' && currentItem ? (
@@ -98,7 +105,10 @@ export function ReaderPage() {
         ) : null}
         {mode === 'review' && hasLoadedContent && items.length > 0 && !currentItem ? (
           <div id="reader-review-panel" className="reader__state" role="region" aria-label="Review view">
-            <span className="reader__done-mark" aria-hidden="true">✓</span>
+            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m8 12.5 2.75 2.75L16 9.5" />
+            </svg>
             <h2>{t('reader.reviewedEverything')}</h2>
             <p>{t('reader.switchToScroll')}</p>
             <div className="reader__state-actions">
@@ -107,7 +117,7 @@ export function ReaderPage() {
                   {t('reader.reset')}
                 </button>
               ) : null}
-              <button type="button" className="ui-button--secondary" onClick={retryLoad}>
+              <button type="button" className="ui-button--accent" onClick={retryLoad}>
                 {t('reader.checkAgain')}
               </button>
             </div>

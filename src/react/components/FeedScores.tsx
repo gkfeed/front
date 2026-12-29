@@ -54,7 +54,7 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           </svg>
           <h2>{t('feedScores.emptyTitle')}</h2>
           <p>{t('feedScores.emptyDescription')}</p>
-          <Link to="/reader?view=review">{t('feedScores.openReader')}</Link>
+          <Link className="ui-button--accent" to="/reader?view=review">{t('feedScores.openReader')}</Link>
         </div>
       ) : <>
         <div className="feed-scores__toolbar">
