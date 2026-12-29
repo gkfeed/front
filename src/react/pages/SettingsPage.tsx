@@ -92,7 +92,7 @@ function CardTitle({ section }: { section: keyof typeof icons }) {
   const { t } = useTranslation();
   return (
     <h2>
-      <svg data-icon={section} viewBox="0 0 24 24" aria-hidden="true"><path d={icons[section]} /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[section]} /></svg>
       {section === 'mcp' ? 'MCP' : t(`settings.${section}`)}
     </h2>
   );

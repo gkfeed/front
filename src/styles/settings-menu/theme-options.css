@@ -18,7 +18,10 @@
   cursor: pointer;
 }
 .settings-menu__option:hover { background: var(--color-field-focus); }
-.settings-menu__option[aria-checked="true"] { border-color: var(--color-accent); }
+.settings-menu__option[aria-checked="true"] {
+  border-color: var(--color-focus);
+  box-shadow: inset 0 0 0 1px var(--color-focus);
+}
 .theme-swatch {
   width: 14px;
   height: 14px;
