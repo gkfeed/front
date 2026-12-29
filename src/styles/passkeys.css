@@ -1,4 +1,4 @@
-.passkeys { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.passkeys { overflow-wrap: anywhere; }
 .passkeys__row, .passkey-banner {
   display: flex;
   align-items: center;
@@ -18,7 +18,7 @@
 .passkeys__dialog { padding: 24px; width: min(420px, 92vw); margin: auto; }
 .passkeys__dialog::backdrop { background: rgb(0 0 0 / 55%); }
 .passkeys__dialog form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-.passkeys__dialog h2 { margin: 0; }
+.passkeys .passkeys__dialog h2 { margin: 0 0 10px; }
 .passkeys__dialog input {
   display: block;
   width: 100%;
