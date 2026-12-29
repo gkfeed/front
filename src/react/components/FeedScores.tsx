@@ -36,8 +36,14 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
       {isLoading ? <p role="status" className="feed-scores__state">{t('feedScores.loading')}</p> : error ? (
         <p role="alert" className="feed-scores__state">{t('feedScores.error')}</p>
       ) : !scores.length ? (
-        <div className="feed-scores__state"><h2>{t('feedScores.emptyTitle')}</h2><p>{t('feedScores.emptyDescription')}</p>
-          <Link to="/reader?view=review">{t('feedScores.openReader')}</Link></div>
+        <div className="feed-scores__empty">
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none">
+            <path d="M4 20h16M6 16v-5m6 5V4m6 12V8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+          </svg>
+          <h2>{t('feedScores.emptyTitle')}</h2>
+          <p>{t('feedScores.emptyDescription')}</p>
+          <Link to="/reader?view=review">{t('feedScores.openReader')}</Link>
+        </div>
       ) : <>
         <div className="feed-scores__summary">
           {RECOMMENDATION_CATEGORIES.map((category) => {

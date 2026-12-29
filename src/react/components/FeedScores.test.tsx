@@ -41,7 +41,8 @@ describe('feed score visualization', () => {
   it('shows an actionable empty state without made-up scores', async () => {
     vi.mocked(getFeedRecommendationScores).mockResolvedValue({ ...data, feeds: [] });
     renderScores();
-    expect(await screen.findByText('No observations yet')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Not enough data yet', level: 2 })).toBeTruthy();
+    expect(screen.getByText('Keep or delete cards to see your stats')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open reader' }).getAttribute('href')).toBe('/reader?view=review');
     expect(screen.queryByRole('img')).toBeNull();
   });
