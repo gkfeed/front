@@ -63,6 +63,15 @@ export function ShareIcon() {
   );
 }
 
+export function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M20 11a8 8 0 0 0-14.5-3.7L4 9m0-5v5h5M4 13a8 8 0 0 0 14.5 3.7L20 15m0 5v-5h-5" />
+    </svg>
+  );
+}
+
 export function BrandMark() {
   return (
     <svg
