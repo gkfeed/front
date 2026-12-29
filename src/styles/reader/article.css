@@ -33,7 +33,7 @@
   justify-content: space-between;
   gap: 16px;
   min-height: 64px;
-  padding: 10px clamp(16px, 5vw, 48px);
+  padding: 9px clamp(16px, 5vw, 48px);
   border-bottom: 1px solid var(--color-card-border);
   background: color-mix(in oklch, var(--color-card) 92%, transparent);
   backdrop-filter: blur(16px);
@@ -120,17 +120,6 @@
   text-align: center;
 }
 
-.article-reader__status button {
-  padding: 10px 18px;
-  border: 1px solid var(--color-card-border);
-  border-radius: 999px;
-  background: var(--color-surface-muted);
-  color: var(--color-ink-strong);
-  font: inherit;
-  font-weight: 800;
-}
-
-.article-reader__summary-button,
 .article-reader__summary button {
   padding: 8px 14px;
   border: 1px solid var(--color-card-border);
@@ -140,11 +129,6 @@
   font: inherit;
   font-weight: 750;
   cursor: pointer;
-}
-
-.article-reader__summary-button:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 
 .article-reader__summary {

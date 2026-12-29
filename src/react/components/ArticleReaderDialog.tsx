@@ -78,7 +78,7 @@ export function ArticleReaderDialog({
             <span aria-hidden="true">←</span> {t('article.close')}
           </button>
           <button
-            className="article-reader__summary-button"
+            className="article-reader__summary-button ui-button--secondary"
             type="button"
             disabled={!article || status !== 'success' || summary.isLoading || summary.status === 'success'}
             onClick={() => {
@@ -99,7 +99,7 @@ export function ArticleReaderDialog({
           {status === 'error' ? (
             <div className="article-reader__status" role="alert">
               <p>{t('article.error')}</p>
-              <button type="button" onClick={onRetry}>{t('article.retry')}</button>
+              <button className="ui-primary-button" type="button" onClick={onRetry}>{t('article.retry')}</button>
             </div>
           ) : null}
           {summary.status !== 'idle' ? (
