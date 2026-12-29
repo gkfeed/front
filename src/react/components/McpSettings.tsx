@@ -126,11 +126,14 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
   }
 
   function copyButton(target: CopyTarget) {
+    const message = feedback?.target === target ? feedback.message : undefined;
     return <>
       <button className="ui-button--secondary" type="button" onClick={() => void copy(target)}>
         {t(`mcp.${target}`)}
       </button>
-      <small role="status">{feedback?.target === target && feedback.message && t(`mcp.${feedback.message}`)}</small>
+      <small role="status" className={message === 'copyError' ? 'mcp__copy-error' : undefined}>
+        {message && t(`mcp.${message}`)}
+      </small>
     </>;
   }
 

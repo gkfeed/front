@@ -115,15 +115,19 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     const promptStatus = panel.locator('.mcp__actions').first().getByRole('status');
     const keyStatus = panel.locator('.mcp__card .mcp__actions').getByRole('status');
     await expect(promptStatus).toHaveText('Скопировано');
+    const successColor = await promptStatus.evaluate(el => getComputedStyle(el).color);
     await expect(keyStatus).toBeEmpty();
     await capture('prompt');
     await body.evaluate(el => { el.dataset.denyCopy = 'true'; });
     await copyKey.click();
     await expect(keyStatus).toContainText('Не удалось скопировать');
+    const errorColor = await keyStatus.evaluate(el => getComputedStyle(el).color);
+    expect(errorColor).not.toBe(successColor);
     await expect(promptStatus).toBeEmpty();
     await capture('key-denied');
     await copyPrompt.click();
     await expect(promptStatus).toContainText('Не удалось скопировать');
+    await expect(promptStatus).toHaveCSS('color', errorColor);
     await expect(keyStatus).toBeEmpty();
     await expect(body).toHaveAttribute('data-clipboard', prompt);
     await capture('denied');
@@ -143,6 +147,7 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(write).toBeChecked();
     await expect(write).toBeFocused();
     await expect(saved.getByRole('alert')).toHaveText('Оставьте хотя бы одно разрешение или отзовите ключ');
+    await expect(saved.getByRole('alert')).toHaveCSS('color', errorColor);
     await expect(desktop.getByRole('alert')).toHaveCount(0);
     await capture('minimum');
     await desktop.getByRole('switch', { name: 'Чтение' }).click();
@@ -186,6 +191,7 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(dialog).toBeVisible();
     release();
     await expect(dialog.getByRole('alert')).toContainText('Не удалось отозвать ключ');
+    await expect(dialog.getByRole('alert')).toHaveCSS('color', errorColor);
     await expect(confirm).toBeFocused();
     await captureDialog('error');
     expect(deletes).toBe(1);
