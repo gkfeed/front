@@ -25,15 +25,16 @@ export function createBffClientRegistry({
   const clients = new Map<string, BffClientState>();
   let lastPrunedAt = 0;
 
-  function prune(timestamp: number): void {
-    if (timestamp - lastPrunedAt < rateWindowMs && clients.size < maxTrackedClients) return;
+  function prune(timestamp: number, clientId: string): void {
+    const needsRoom = clients.size >= maxTrackedClients && !clients.has(clientId);
+    if (!needsRoom && timestamp - lastPrunedAt < rateWindowMs) return;
     lastPrunedAt = timestamp;
 
     for (const [id, state] of clients) {
       if (isInactive(state) && timestamp - state.lastSeenAt >= rateWindowMs) clients.delete(id);
     }
 
-    while (clients.size >= maxTrackedClients) {
+    while (needsRoom && clients.size >= maxTrackedClients) {
       const oldest = findOldestInactiveClient(clients);
       if (!oldest) break;
       clients.delete(oldest[0]);
@@ -43,7 +44,7 @@ export function createBffClientRegistry({
   return {
     get(clientId: string): BffClientState {
       const timestamp = now();
-      prune(timestamp);
+      prune(timestamp, clientId);
       let state = clients.get(clientId);
       if (!state) {
         state = createClientState(timestamp);

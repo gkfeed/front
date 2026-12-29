@@ -88,6 +88,16 @@ describe('BFF request gate', () => {
     await expect(gate.run('client-a', context, async () => 'reset')).resolves.toBe('reset');
   });
 
+  it('keeps the rate limit for an existing client when tracking is full', async () => {
+    const gate = createBffRequestGate({ rateLimit: 1, maxTrackedClients: 1, now: () => 1_000 });
+    const context = createDetachedRequestExecutionContext();
+
+    await gate.run('reader', context, async () => undefined);
+    await expect(gate.run('reader', context, async () => undefined)).rejects.toMatchObject({
+      kind: 'preview_rate_limited',
+    });
+  });
+
   it('bounds client tracking by pruning the oldest idle identities', async () => {
     let timestamp = 1_000;
     const gate = createBffRequestGate({
