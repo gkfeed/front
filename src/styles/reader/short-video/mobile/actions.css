@@ -49,9 +49,18 @@
   }
 
   .reader__mobile-decisions .reader__mobile-keep {
-    border-color: var(--color-accent-border);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
+    border-color: transparent;
+    background: var(--color-focus);
+    color: var(--reader-on-focus, var(--color-page));
+  }
+
+  .reader__mobile-decisions .reader__mobile-keep:hover {
+    border-color: var(--color-ink);
+  }
+
+  /* The page-coloured band keeps the ring visible against the fill and any video frame. */
+  .reader__mobile-decisions .reader__mobile-keep:focus-visible {
+    box-shadow: 0 0 0 6px var(--color-page);
   }
 
   .reader__mobile-decisions .reader__mobile-delete {
@@ -70,5 +79,11 @@
     border-color: transparent;
     background: var(--color-disabled);
     cursor: not-allowed;
+  }
+
+  .reader__mobile-decisions .reader__mobile-keep:disabled {
+    border-color: color-mix(in srgb, var(--color-focus) 60%, var(--color-page));
+    background: color-mix(in srgb, var(--color-focus) 30%, var(--color-page));
+    color: var(--color-ink);
   }
 }

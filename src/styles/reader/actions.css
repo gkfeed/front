@@ -36,24 +36,33 @@
   background: color-mix(in srgb, var(--color-danger) 18%, transparent);
 }
 
-.reader__keep {
-  padding: 11px 20px;
-  border: 1px solid var(--color-accent-border);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  transition: background-color var(--ease), transform var(--ease);
+/* Latte's accent needs text lighter than the page to reach 4.5:1. */
+:root[data-theme="latte"] .reader {
+  --reader-on-focus: var(--color-field-focus);
 }
 
-.reader__keep:hover {
-  background: color-mix(in oklch, var(--color-accent) 88%, var(--color-focus-light));
+.reader__keep {
+  padding: 11px 20px;
+  border: 1px solid transparent;
+  background: var(--color-focus);
+  color: var(--reader-on-focus, var(--color-page));
+  transition: border-color var(--ease), transform var(--ease);
+}
+
+.reader__keep:not(:disabled):hover {
+  border-color: var(--color-ink);
   transform: translateY(-1px);
 }
 
+.reader__keep:not(:disabled):active {
+  transform: translateY(0);
+}
+
 .reader__keep:disabled {
-  border-color: transparent;
-  background: var(--color-disabled);
+  border-color: color-mix(in srgb, var(--color-focus) 60%, var(--color-page));
+  background: color-mix(in srgb, var(--color-focus) 30%, var(--color-page));
+  color: var(--color-ink);
   cursor: not-allowed;
-  transform: none;
 }
 
 .reader__share {
@@ -103,7 +112,9 @@
   display: none;
 }
 
+/* The page-coloured band separates the ring from the fill and from media behind it. */
 .reader__keep:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--color-page);
 }
