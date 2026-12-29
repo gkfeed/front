@@ -23,8 +23,9 @@
   background: var(--color-field-focus);
 }
 .settings-menu__choice[data-selected] {
-  background: color-mix(in srgb, var(--color-accent) 20%, var(--color-control-well));
-  color: light-dark(#235820, var(--color-accent));
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--settings-control-edge);
+  color: var(--color-ink);
 }
 .settings-page__threshold input {
   appearance: textfield;

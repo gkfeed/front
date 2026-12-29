@@ -41,7 +41,7 @@
   padding: 4px;
   margin: 0;
   border-radius: 16px;
-  background: var(--color-border);
+  background: var(--settings-control-edge);
   cursor: pointer;
 }
 .settings-row input[role="switch"]::after {
@@ -52,10 +52,10 @@
   border-radius: 50%;
   background: white;
 }
-.settings-row input[role="switch"]:checked { background: var(--color-accent); }
+.settings-row input[role="switch"]:checked { background: var(--color-focus); }
 .settings-row input[role="switch"]:checked::after {
   transform: translateX(20px);
-  background: var(--color-on-accent);
+  background: var(--settings-on-focus);
 }
 
 @container (max-width: 445px) {
