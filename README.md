@@ -178,6 +178,7 @@ The browser mappings are heuristic. Use the full check for cross-cutting changes
 Run `npm run typecheck` to check the frontend and server without emitting JavaScript. TypeScript stores build information in `node_modules/.cache`. Use `npm run typecheck -- --force` for a full recheck after changing dependencies in place or restoring files with older timestamps.
 
 Run `npm run check` or `make check` to execute the test suite, lint, browser automation, and production build.
+GitHub runs the same check and a production image smoke test on every pull request and before each deployment.
 
 Run `npm run lint` to reuse ESLint results for unchanged file contents. Run `npx eslint .` for an uncached pass, for example after updating a lint plugin in place.
 
