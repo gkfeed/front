@@ -425,7 +425,7 @@ const en = {
     exitTheaterShort: 'Exit theater',
     youtubePlayer: 'YouTube video player',
     youtubeEmbedUnavailable: 'YouTube preview unavailable',
-    youtubeEmbedError: 'YouTube blocked or could not load the embedded player.',
+    youtubeEmbedError: 'The YouTube player did not load. An ad blocker may be the cause.',
     watchOnYoutube: 'Watch on YouTube',
     twitchPlayer: '{{channel}} Twitch player',
     twitchChat: '{{channel}} Twitch chat',
