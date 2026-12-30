@@ -227,10 +227,6 @@
   overflow-wrap: anywhere;
 }
 
-:root[data-theme="latte"] .feed-state {
-  color: color-mix(in srgb, var(--color-muted) 85%, var(--color-ink));
-}
-
 .feed-state h2 {
   margin: 0;
   color: var(--color-ink);
