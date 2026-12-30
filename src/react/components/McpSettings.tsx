@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type Permissions = { read: boolean; write: boolean; delete: boolean };
@@ -12,12 +12,20 @@ type CopyFeedback = { target: CopyTarget; message?: 'copied' | 'copyError' };
 function Access({ value, change, existing }: { existing?: boolean; value: Permissions; change: (next: Permissions) => void }) {
   const { t } = useTranslation();
   const [minimum, setMinimum] = useState(false);
+  const id = useId();
   const { read, write, delete: remove } = value;
-  return <div>
+  return <div {...(!existing && { role: 'group', 'aria-labelledby': `${id}-title` })}>
+    {!existing && <span className="field__label" id={`${id}-title`}>{t('mcp.permissions')}</span>}
     {(['read', 'write', 'delete'] as const).map((right) => (
       <label className="settings-row" key={right}>
-        {t(`mcp.${right}`)}
+        {existing || right === 'read' ? t(`mcp.${right}`) : <span>
+          <span id={`${id}-${right}`}>{t(`mcp.${right}`)}</span>
+          <small className="mcp__hint" id={`${id}-${right}-hint`}>{t(`mcp.${right}Hint`)}</small>
+        </span>}
         <input type="checkbox" role="switch" checked={value[right]}
+          {...(!existing && right !== 'read' && {
+            'aria-labelledby': `${id}-${right}`, 'aria-describedby': `${id}-${right}-hint`,
+          })}
           onChange={() => {
             const next = { read, write, delete: remove, [right]: !value[right] };
             if (existing && !Object.values(next).some(Boolean)) {
@@ -199,7 +207,6 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
           </label>
         </div>
         <Access value={access} change={setAccess} />
-        <small>{t('mcp.hint')}</small>
         <button className="ui-primary-button" type="submit" disabled={!name.trim() || !Object.values(access).some(Boolean)}>{t('mcp.create')}</button>
       </fieldset>
     </form>

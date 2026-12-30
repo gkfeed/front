@@ -103,12 +103,23 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
         expect(await field.evaluate(el => el.clientWidth >= el.closest('.mcp__row')!.clientWidth - 2)).toBe(true);
       }
     }
-    const read = form.getByRole('switch', { name: 'Чтение' });
+    const permissions = form.getByRole('group', { name: 'Разрешения', exact: true });
+    await expect(permissions.getByText('Разрешения', { exact: true })).toBeVisible();
+    await expect(permissions.getByRole('switch')).toHaveCount(3);
+    const read = permissions.getByRole('switch', { name: 'Чтение', exact: true });
+    const add = permissions.getByRole('switch', { name: 'Добавление', exact: true });
+    const remove = permissions.getByRole('switch', { name: 'Удаление', exact: true });
+    await expect(read).toHaveAccessibleDescription('');
+    await expect(add).toHaveAccessibleDescription('Нужно для импорта аккаунтов со скриншотов');
+    await expect(remove).toHaveAccessibleDescription('Вместе с лентой удаляются её записи');
+    await permissions.getByText('Вместе с лентой удаляются её записи').click();
+    await expect(remove).toBeChecked();
+    await remove.uncheck();
     await read.uncheck();
     await expect(form.getByRole('button', { name: 'Создать ключ' })).toBeDisabled();
     await expect(form.getByRole('alert')).toHaveCount(0);
     await read.check();
-    await form.getByRole('switch', { name: 'Добавление' }).check();
+    await add.check();
     const capture = async (state: string) => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (process.env.MCP_SCREENSHOTS) {
@@ -158,6 +169,13 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(saved).toBeEnabled();
     await capture('edited');
     const desktop = panel.getByRole('group', { name: other.name });
+    for (const card of [saved, desktop]) {
+      await expect(card.getByRole('group')).toHaveCount(0);
+      await expect(card.getByText('Разрешения')).toHaveCount(0);
+      for (const right of ['Чтение', 'Добавление', 'Удаление']) {
+        await expect(card.getByRole('switch', { name: right, exact: true })).toHaveAccessibleDescription('');
+      }
+    }
     await expect(saved.locator('.mcp__meta')).toHaveText(['Действует до 27 мар. 2027 г.', 'Ещё не использовался']);
     await expect(desktop.locator('.mcp__meta')).toHaveText(['Бессрочно', 'Использован 27 дек. 2026 г. в 14:30']);
     const write = saved.getByRole('switch', { name: 'Добавление' });
