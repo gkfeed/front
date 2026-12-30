@@ -10,13 +10,14 @@
 
 .youtube-timecodes__list li[data-past="true"] {
   filter: saturate(0.25);
-  opacity: 0.42;
+  opacity: 0.68;
 }
 
 .youtube-timecodes__list li[data-current="true"] .youtube-timecodes__seek {
-  border-color: color-mix(in oklch, var(--color-field) 62%, transparent);
-  background: color-mix(in oklch, var(--color-field) 18%, #18181b);
-  box-shadow: inset 3px 0 0 color-mix(in oklch, var(--color-field) 82%, white);
+  border-color: var(--player-pressed-edge);
+  background: var(--player-pressed);
+  box-shadow: inset 3px 0 0 var(--player-ink);
+  color: var(--player-ink-strong);
 }
 
 .youtube-timecodes__seek {
@@ -30,7 +31,7 @@
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
-  color: #f7f7f8;
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -41,7 +42,7 @@
 }
 
 .youtube-timecodes__seek:not(:disabled):hover {
-  background: rgb(255 255 255 / 15%);
+  background: var(--player-surface-hover);
 }
 
 .youtube-timecodes__seek img {
@@ -49,7 +50,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 7px;
   object-fit: cover;
-  background: #29292d;
+  background: var(--player-surface);
 }
 
 .youtube-timecodes__copy {
@@ -71,21 +72,21 @@
 .youtube-timecodes__copy time {
   padding: 3px 6px;
   border-radius: 3px;
-  background: color-mix(in oklch, var(--color-field) 30%, #18181b);
-  color: color-mix(in oklch, var(--color-field) 85%, white);
+  background: var(--player-pressed);
+  color: var(--player-ink);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   font-weight: 750;
 }
 
 .youtube-timecodes__list li[data-current="true"] .youtube-timecodes__copy time {
-  background: color-mix(in oklch, var(--color-field) 55%, #18181b);
-  color: #fff;
+  background: var(--player-page);
+  color: var(--player-ink-strong);
 }
 
 .youtube-timecodes button:focus-visible {
-  outline: 2px solid var(--color-focus-light);
-  outline-offset: 2px;
+  outline: 2px solid var(--player-focus);
+  outline-offset: -2px;
 }
 
 @media (max-width: 760px) {

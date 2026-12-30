@@ -455,7 +455,7 @@ const en = {
     enterTheater: 'Enter theater mode',
     exitTheater: 'Exit theater mode',
     theater: 'Theater mode',
-    exitTheaterShort: 'Exit theater',
+    exitTheaterShort: 'Exit',
     youtubePlayer: 'YouTube video player',
     youtubeEmbedUnavailable: 'YouTube preview unavailable',
     youtubeEmbedError: 'The YouTube player did not load. An ad blocker may be the cause.',

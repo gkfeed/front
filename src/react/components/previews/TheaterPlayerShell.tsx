@@ -40,7 +40,12 @@ export function TheaterPlayerShell({
             onClick={onToggleTheater}
             icon={isTheaterOpen ? '↙' : '↗'}
           >
-            {isTheaterOpen ? t('preview.exitTheaterShort') : t('preview.theater')}
+            {isTheaterOpen ? (
+              <>
+                <span className="reader-card__exit-theater-short">{t('preview.exitTheaterShort')}</span>
+                <span className="reader-card__exit-theater-full">{t('preview.exitTheater')}</span>
+              </>
+            ) : t('preview.theater')}
           </PlayerToggle>
         </div>
         <div className={`reader-card__player-content${aside ? ' reader-card__player-content--with-aside' : ''}`}>

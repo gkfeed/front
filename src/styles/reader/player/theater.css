@@ -1,7 +1,7 @@
 /* Theater is a viewport-level overlay layered on top of the shared player. */
 .reader-card__player-shell--theater {
   --theater-padding: clamp(10px, 3vw, 32px);
-  --toolbar-height: 44px;
+  --toolbar-height: 53px;
   --stage-border: 1px;
   position: fixed;
   z-index: 100;
@@ -14,44 +14,65 @@
 
 .reader-card__player-shell--theater .reader-card__player-stage {
   width: 100%;
-  border: var(--stage-border) solid rgb(255 255 255 / 16%);
+  border: var(--stage-border) solid var(--player-line);
   border-radius: 12px;
   background: #000;
   box-shadow: 0 28px 80px rgb(0 0 0 / 55%);
 }
 
 .reader-card__player-shell--theater .reader-card__player-toolbar {
+  container-type: inline-size;
   min-height: var(--toolbar-height);
-  border-bottom-color: rgb(255 255 255 / 14%);
-  background: #18181b;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-bottom-color: var(--player-line);
+  background: var(--player-page);
 }
 
-.reader-card__player-shell--theater :is(
-  .reader-card__speed-toggle,
-  .reader-card__resume-toggle,
-  .reader-card__timecodes-toggle,
-  .reader-card__comments-toggle,
-  .reader-card__theater-toggle
-) {
-  border-color: rgb(255 255 255 / 22%);
-  background: rgb(255 255 255 / 9%);
-  color: #f7f7f8;
+.reader-card__player-shell--theater .reader-card__player-toolbar > button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-color: var(--player-line);
+  border-radius: 12px;
+  background: var(--player-surface);
+  color: var(--player-ink);
+  white-space: nowrap;
 }
 
-.reader-card__player-shell--theater :is(
-  .reader-card__resume-toggle,
-  .reader-card__timecodes-toggle,
-  .reader-card__comments-toggle,
-  .reader-card__speed-toggle,
-  .reader-card__theater-toggle
-):hover {
-  border-color: rgb(255 255 255 / 32%);
-  background: rgb(255 255 255 / 16%);
+/* Buttons can wrap to another row here, so the label keeps its position. */
+.reader-card__player-shell--theater .reader-card__player-toolbar > .reader-card__resume-toggle {
+  max-width: 100%;
 }
 
-.reader-card__player-shell--theater .reader-card__speed-toggle[aria-pressed="true"] {
-  border-color: rgb(255 255 255 / 42%);
-  background: rgb(255 255 255 / 20%);
+.reader-card__player-shell--theater .reader-card__player-toolbar > button:hover {
+  background: var(--player-surface-hover);
+}
+
+.reader-card__player-shell--theater .reader-card__player-toolbar
+> button[aria-pressed="true"]:not(.reader-card__theater-toggle) {
+  border-color: var(--player-pressed-edge);
+  background: var(--player-pressed);
+  color: var(--player-ink-strong);
+}
+
+.reader-card__player-shell--theater .reader-card__player-toolbar > button:focus-visible {
+  outline-color: var(--player-focus);
+}
+
+.reader-card__exit-theater-full {
+  display: none;
+}
+
+/* The toolbar follows the video width, so short landscape screens need the
+   short label too. */
+@container (width >= 660px) {
+  .reader-card__exit-theater-full {
+    display: inline;
+  }
+
+  .reader-card__exit-theater-short {
+    display: none;
+  }
 }
 
 html.reader-theater-open {
