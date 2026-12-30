@@ -145,7 +145,6 @@
 .mcp__actions small { order: 1; }
 .mcp__actions small:empty { position: absolute; }
 .mcp__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
-.mcp .field__control { min-width: 0; color: inherit; font: inherit; }
 .mcp .settings-row { min-height: 44px; padding-block: 6px; cursor: pointer; }
 .mcp fieldset:disabled .settings-row { opacity: .55; }
 .mcp button { justify-self: start; }
