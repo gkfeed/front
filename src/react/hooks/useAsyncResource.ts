@@ -84,6 +84,13 @@ export function useAsyncResource<T>(
     setAttempt((value) => value + 1);
   }, [enabled, key]);
 
+  /** Applies a change the server has already confirmed without another request. */
+  const update = useCallback((change: (data: T) => T) => {
+    setInternal((current) => current.state.status === 'success'
+      ? { ...current, state: { ...current.state, data: change(current.state.data) } }
+      : current);
+  }, []);
+
   const state = Object.is(internal.key, key)
     ? internal.state
     : getInitialState<T>(enabled);
@@ -95,6 +102,7 @@ export function useAsyncResource<T>(
     error: state.error,
     isLoading: state.status === 'loading',
     retry,
+    update,
   };
 }
 

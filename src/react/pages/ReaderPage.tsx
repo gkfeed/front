@@ -7,6 +7,7 @@ import { ReaderReview } from '../components/ReaderReview';
 import { ReaderProviderPreloader } from '../components/ReaderProviderPreloader';
 import { ReaderScroll } from '../components/ReaderScroll';
 import { ReaderFullscreenButton } from '../components/ReaderFullscreenButton';
+import { FeedRenameContext } from '../components/feedRenameContext';
 import { StoryVideoContext } from '../components/previews/storyVideoContext';
 import {
   useReaderPageModel,
@@ -30,6 +31,7 @@ export function ReaderPage() {
     hasKeptItems,
     keepItem,
     deleteItem,
+    renameFeed,
     recoverDeletion,
     resetReview,
     retryLoad,
@@ -49,7 +51,7 @@ export function ReaderPage() {
   );
 
   return (
-    <>
+    <FeedRenameContext value={renameFeed}>
       <ReaderProviderPreloader enabled={mode === 'review'} upcoming={upcomingProviders} />
       <div className="reader__fullscreen-toolbar">
         <ReaderFullscreenButton enableKeyboardShortcut />
@@ -128,7 +130,7 @@ export function ReaderPage() {
           <ReaderScroll key={itemOrder} items={items} sources={sources} />
         ) : null}
       </section>
-    </>
+    </FeedRenameContext>
   );
 }
 

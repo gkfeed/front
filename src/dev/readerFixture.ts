@@ -116,6 +116,21 @@ export async function installReaderFixture(): Promise<string> {
         ...share, item_id: 9001, feed_id: 9000, created_at: new Date().toISOString(),
       }, { status: 201 });
     }
+    if (request.method === 'PATCH' && /^\/api\/v2\/feeds\/\d+$/.test(url.pathname)) {
+      const { url: nextUrl } = await request.json() as { url: string };
+      const nameOf = (value: string) => /^https:\/\/(?:www\.)?instagram\.com\/([^/?#]+)/i.exec(value)?.[1]?.toLowerCase();
+      const nextName = nameOf(nextUrl);
+      // New names ending in these suffixes show the API's refusals.
+      const refusal = /_(404|405|409)$/.exec(nextName ?? '')?.[1];
+      if (refusal) return Response.json({ error: 'refused', message: 'Fixture refusal' }, { status: Number(refusal) });
+      const oldName = nameOf(feeds.find((feed) => feed.id === Number(url.pathname.split('/').at(-1)))?.url ?? '');
+      if (!oldName || !nextName) return Response.json({ error: 'not_found', message: 'Resource not found' }, { status: 404 });
+      const updated = feeds.filter((feed) => nameOf(feed.url) === oldName).map((feed) => ({
+        ...feed, url: nextUrl, title: feed.title.toLowerCase() === oldName ? nextName : feed.title,
+      }));
+      feeds = feeds.map((feed) => updated.find(({ id }) => id === feed.id) ?? feed);
+      return json(updated);
+    }
     if (request.method === 'DELETE' && /^\/api\/v1\/items\/\d+$/.test(url.pathname)) {
       const id = Number(url.pathname.split('/').at(-1));
       items = items.filter((item) => isRecord(item) && item.id !== id);

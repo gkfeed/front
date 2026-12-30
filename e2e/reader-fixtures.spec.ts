@@ -109,6 +109,22 @@ test('keeps a Telegram caption aligned with its photo in review and fullscreen',
   }
 });
 
+test('replaces a renamed Instagram profile and removes its messages', async ({ page }) => {
+  await page.goto('/__verify/feed-renamed/reader?view=review');
+  await expect(page.getByRole('heading', { name: '🔁 old_name is now new_name' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open new profile' })).toHaveAttribute('href', 'https://www.instagram.com/new_name');
+  await page.getByRole('button', { name: 'Change name to new_name' }).click();
+  await expect(page.locator('.reader-card')).toHaveCount(0);
+  await page.getByRole('link', { name: 'List', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Open feed new_name', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open feed My stories', exact: true })).toBeVisible();
+
+  await page.goto('/__verify/feed-renamed-conflict/reader?view=review');
+  await page.getByRole('button', { name: 'Change name to new_name_409' }).click();
+  await expect(page.getByRole('alert')).toContainText('already have a subscription to new_name_409');
+  await expect(page.locator('.reader-card')).toBeVisible();
+});
+
 test('fails visibly for a missing fixture instead of loading real data', async ({ page }) => {
   await page.goto('/__verify/does-not-exist/reader');
   await expect(page.getByRole('alert')).toHaveText('Reader fixture "does-not-exist" was not found.');

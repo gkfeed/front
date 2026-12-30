@@ -7,6 +7,7 @@ import {
   getAllFeeds,
   getFeedById,
   getFeedItems,
+  updateFeedUrl,
 } from './feeds';
 import { getFeedItemChanges, syncFeedItems } from './feedItems';
 import type { Feed } from '../types';
@@ -151,6 +152,22 @@ describe('feed service', () => {
     expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(5_000);
     await assertion;
+  });
+
+  it('replaces a subscription URL and returns every changed subscription', async () => {
+    respondWith(FEEDS);
+    await expect(updateFeedUrl(2, 'https://www.instagram.com/new_name', USER)).resolves.toEqual(FEEDS);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/v2/feeds/2', {
+      ...BROWSER_REQUEST,
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'https://www.instagram.com/new_name' }),
+    });
+  });
+
+  it.each([404, 405, 409])('reports the status of a refused URL replacement: %s', async (status) => {
+    respondWith({ error: 'refused' }, status);
+    await expect(updateFeedUrl(2, 'https://www.instagram.com/new_name', USER)).rejects.toMatchObject({ status });
   });
 
   it('loads and normalizes items from the v2 sync endpoint', async () => {

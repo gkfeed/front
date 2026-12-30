@@ -415,6 +415,7 @@ function createPorts(): {
       }),
     },
     commandPort: {
+      updateFeedUrl: vi.fn().mockResolvedValue([]),
       deleteFeedItemById: vi.fn().mockResolvedValue(undefined),
       deleteFeedById: vi.fn().mockResolvedValue(undefined),
       createFeed: vi.fn().mockResolvedValue([]),

@@ -1,5 +1,5 @@
 import type { FeedItem } from '../../types';
-import { isFeedErrorLink } from '../../domain/feedItemUrls';
+import { isFeedNoticeLink } from '../../domain/feedItemUrls';
 import type { LiveCandidate, LiveCandidateCatalog, LiveEvent, LiveProviderRuntime } from '../../domain/liveEvents';
 
 export function catalogCandidates(
@@ -10,7 +10,7 @@ export function catalogCandidates(
   const candidates: LiveCandidate[] = [];
   const seen = new Set<string>();
   items.forEach((item, index) => {
-    if (isFeedErrorLink(item.link)) return;
+    if (isFeedNoticeLink(item.link)) return;
     for (const adapter of registry) {
       const candidate = adapter.recognize(item, startOrder + index);
       if (!candidate || seen.has(candidate.deduplicationKey)) continue;

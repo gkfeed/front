@@ -1,13 +1,14 @@
 import { isRezkaProviderData, REZKA_DETAIL_LABELS } from '../../../../../shared/providerData/rezka';
 import { getFeedTypeLabel } from '../../../../../shared/feedTypes';
 import { getGogOfferDescription } from '../../../domain/feedItemDescription';
-import { isFeedErrorLink } from '../../../domain/feedItemUrls';
+import { isFeedNoticeLink, isFeedRenamedLink } from '../../../domain/feedItemUrls';
 import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { feedTypeLabel } from '../../../presentation/feedLabels';
 
 import type { FeedItemCardModel } from '../../useFeedItemCardModel';
 import type { LocalizedFeedItemPreview } from '../../previewLocalization';
+import { FeedRenameAction } from '../../FeedRenameAction';
 import { RezkaFeedAction } from '../../RezkaFeedAction';
 import { ArticleReaderLink } from '../../ArticleReader';
 import { FeedItemMedia } from '../../previews/FeedItemMedia';
@@ -96,13 +97,14 @@ export function StandardCopy({ facts, displayHostname, sourceType, onOpenArticle
       : t('reader.gogUnknown');
   }
   const title = getCardTitle(facts, displayHostname);
-  // One profile can have several feeds, so an error has to name the failing one.
-  const errorFeedType = sourceType && isFeedErrorLink(item.link) ? feedTypeLabel(getFeedTypeLabel(sourceType), t) : null;
-  if (facts.isEpicGiveaway) {
+  const isRenamed = isFeedRenamedLink(item.link);
+  // One profile can have several feeds, so a notice has to name the affected one.
+  const noticeFeedType = sourceType && isFeedNoticeLink(item.link) ? feedTypeLabel(getFeedTypeLabel(sourceType), t) : null;
+  if (facts.isEpicGiveaway && !isRenamed) {
     return <EpicGiveawayCopy url={item.link} title={title} description={description} />;
   }
 
-  const linkTitle = facts.provider === 'generic'
+  const linkTitle = !isRenamed && facts.provider === 'generic'
     && (facts.hostname === 'soundcloud.com' || facts.hostname === 'boosty.to');
   const titleContent = linkTitle
     ? <a href={item.link} target="_blank" rel="noreferrer">{title}</a>
@@ -137,7 +139,7 @@ export function StandardCopy({ facts, displayHostname, sourceType, onOpenArticle
   return (
     <div className="reader-card__copy">
       <div className="reader-card__meta">
-        <span>{errorFeedType ? `${displayHostname} · ${errorFeedType}` : displayHostname}</span>
+        <span>{noticeFeedType ? `${displayHostname} · ${noticeFeedType}` : displayHostname}</span>
         <span>{t('feed.item')} #{item.feedId}</span>
       </div>
       <h2 className="reader-card__title">{titleContent}</h2>
@@ -150,11 +152,13 @@ export function StandardCopy({ facts, displayHostname, sourceType, onOpenArticle
           })}
         </time>
       ) : null}
-      <ArticleReaderLink
-        url={item.link}
-        enabled={facts.canReadArticle}
-        onOpen={onOpenArticle ?? (() => {})}
-      />
+      {isRenamed ? <FeedRenameAction item={item} /> : (
+        <ArticleReaderLink
+          url={item.link}
+          enabled={facts.canReadArticle}
+          onOpen={onOpenArticle ?? (() => {})}
+        />
+      )}
     </div>
   );
 }

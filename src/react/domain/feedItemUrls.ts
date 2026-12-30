@@ -72,9 +72,19 @@ export function isFeedErrorLink(link: string): boolean {
   return link.endsWith('#feed-error');
 }
 
+/** The parser marks an item that reports a renamed Instagram profile with this fragment only. */
+export function isFeedRenamedLink(link: string): boolean {
+  return link.endsWith('#feed-renamed');
+}
+
+/** Parser messages about a feed itself. Their links lead to the source, not to a post. */
+export function isFeedNoticeLink(link: string): boolean {
+  return isFeedErrorLink(link) || isFeedRenamedLink(link);
+}
+
 export function isTelegramPost(link: string): boolean {
   const url = parseUrl(link);
-  return !!url && !isFeedErrorLink(link) && (url.protocol === 'https:' || url.protocol === 'http:')
+  return !!url && !isFeedNoticeLink(link) && (url.protocol === 'https:' || url.protocol === 'http:')
     && url.hostname === 't.me' && !url.username && !url.password && !url.port
     && /^\/[a-z0-9_]+\/\d+\/?$/i.test(url.pathname);
 }

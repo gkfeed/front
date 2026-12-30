@@ -27,6 +27,7 @@ export type FeedItemsPort = {
 export type FeedCommandPort = {
   deleteFeedItemById: (id: number, user: SessionUser | null) => Promise<void>;
   deleteFeedById: (id: number, user: SessionUser | null) => Promise<void>;
+  updateFeedUrl: (id: number, url: string, user: SessionUser | null) => Promise<Feed[]>;
   createFeed: (feed: FeedCreationInput, user: SessionUser | null) => Promise<FeedCreationResult[]>;
   createInbox: (user: SessionUser | null) => Promise<FeedCreationResult>;
   shareItem: (input: ItemShareInput, idempotencyKey: string, user: SessionUser | null) => Promise<void>;
