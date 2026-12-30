@@ -186,11 +186,17 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
       <fieldset disabled={busy || Boolean(secret)} className="mcp__card" aria-label={t('mcp.new')}>
         <strong>{t('mcp.new')}</strong>
         <div className="mcp__row">
-          <input className="field__control" required maxLength={80} aria-label={t('mcp.name')} placeholder={t('mcp.name')}
-            value={name} onChange={(event) => setName(event.target.value)} />
-          <select className="field__control" aria-label={t('mcp.expiry')} value={days} onChange={(event) => setDays(Number(event.target.value))}>
-            {[7, 30, 90, 0].map((n) => <option key={n} value={n}>{n ? t('mcp.days', { n, count: n }) : t('mcp.forever')}</option>)}
-          </select>
+          <label className="field">
+            <span className="field__label">{t('mcp.name')}</span>
+            <input className="field__control" required maxLength={80} placeholder={t('mcp.nameExample')}
+              value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field__label">{t('mcp.expiry')}</span>
+            <select className="field__control" value={days} onChange={(event) => setDays(Number(event.target.value))}>
+              {[7, 30, 90, 0].map((n) => <option key={n} value={n}>{n ? t('mcp.days', { n, count: n }) : t('mcp.forever')}</option>)}
+            </select>
+          </label>
         </div>
         <Access value={access} change={setAccess} />
         <small>{t('mcp.hint')}</small>

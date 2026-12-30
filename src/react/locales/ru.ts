@@ -281,6 +281,7 @@ const ru = {
     delete: 'Удаление',
     new: 'Новый ключ',
     name: 'Название ключа',
+    nameExample: 'Например, Codex',
     expiry: 'Срок действия',
     days: '{{n}} дней',
     days_one: '{{n}} день',
