@@ -36,7 +36,7 @@ function FeedPageForId({ id }: { id: string | undefined }) {
   if (loadStatus === 'not-found') {
     return (
       <section className="feeds-page" aria-label={t('pages.feedDetails')}>
-        <FeedState kind="missing" title={t('pages.feedDetails')} message={t('feedDetails.notFound')}>
+        <FeedState kind="missing" announceTitle title={t('feedDetails.notFound')} message={t('feedDetails.notFoundHint')}>
           <Link className="ui-button--secondary" to="/">{t('feedDetails.back')}</Link>
         </FeedState>
       </section>
@@ -49,10 +49,9 @@ function FeedPageForId({ id }: { id: string | undefined }) {
     content = <p className="ui-status" aria-live="polite">{t('feedDetails.loading')}</p>;
   } else if (loadStatus === 'error') {
     content = (
-      <>
-        <p className="ui-status ui-status--error" role="alert">{loadErrorMessage}</p>
+      <FeedState kind="error" announceTitle title={t('feedDetails.loadError')} message={loadErrorMessage}>
         <button type="button" className="ui-button--secondary" onClick={retryLoad}>{t('live.tryAgain')}</button>
-      </>
+      </FeedState>
     );
   } else if (feed) {
     content = (

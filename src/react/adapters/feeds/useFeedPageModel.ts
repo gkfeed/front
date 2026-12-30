@@ -34,7 +34,7 @@ export function useFeedPageModel(
     ? 'not-found'
     : asyncLoadStatus === 'idle' ? 'loading' : asyncLoadStatus;
   const loadErrorMessage = loadStatus === 'error'
-    ? getRequestErrorMessage(loadError, t, 'feedDetails.loadError')
+    ? getRequestErrorMessage(loadError, t, 'feedDetails.loadErrorHint')
     : '';
   const isDeleting = deleteState === 'deleting';
 

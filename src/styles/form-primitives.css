@@ -77,7 +77,3 @@
   color: var(--color-danger-border);
   font-weight: 700;
 }
-
-.ui-status--error {
-  color: color-mix(in oklch, var(--color-danger) 58%, var(--color-focus-light));
-}

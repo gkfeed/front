@@ -159,8 +159,10 @@ const en = {
   },
   feedDetails: {
     loading: 'Loading feed source',
-    notFound: 'Feed source not found.',
-    loadError: 'Could not load this feed source.',
+    notFound: 'Feed not found',
+    notFoundHint: 'It may have been deleted, or the link is wrong.',
+    loadError: 'Could not load this feed',
+    loadErrorHint: 'Check your connection and try again.',
     deleteError: 'Could not delete this feed source. Try again.',
     back: 'All feeds',
     address: 'Source address',
