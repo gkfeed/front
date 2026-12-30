@@ -241,11 +241,16 @@
   margin: 0;
 }
 
-.feed-state:has([role="alert"]) svg {
+.feed-state__text {
+  display: grid;
+  gap: 8px;
+}
+
+.feed-state--error svg {
   color: var(--color-danger);
 }
 
-.feed-state [role="alert"] {
+.feed-state--error p {
   color: var(--color-ink);
 }
 

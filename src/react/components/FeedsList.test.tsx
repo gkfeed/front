@@ -96,7 +96,7 @@ describe('FeedListPage', () => {
       .mockResolvedValueOnce([]);
     render(<FeedListPage />, { wrapper });
 
-    expect(await screen.findByText('Your session has expired. Please sign in again.')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toBe('Your session has expired. Please sign in again.');
     expect(screen.getByRole('heading', { name: 'Loading error' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/No feeds yet/)).toBeTruthy();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,12 @@ import { FeedPage } from './FeedPage';
 vi.mock('../services/feeds');
 
 const NEWS = { id: 1, title: 'News', type: 'rss', url: 'https://example.com/feed.xml' };
+
+async function expectAnnounced(title: string, message: string) {
+  const alert = await screen.findByRole('alert');
+  expect(within(alert).getByRole('heading', { name: title })).toBeTruthy();
+  expect(within(alert).getByText(message)).toBeTruthy();
+}
 
 function renderFeedPage(path: string) {
   render(
@@ -34,7 +40,8 @@ describe('FeedPage', () => {
   it('does not offer retry for missing feed routes', async () => {
     renderFeedPage('/feed/0');
 
-    expect((await screen.findByRole('alert')).textContent).toBe('Feed source not found.');
+    await expectAnnounced('Feed not found', 'It may have been deleted, or the link is wrong.');
+    expect(document.querySelector('.feed-state--error')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByRole('link', { name: 'All feeds' }).getAttribute('href')).toBe('/');
     expect(vi.mocked(getFeedById)).not.toHaveBeenCalled();
@@ -47,7 +54,9 @@ describe('FeedPage', () => {
 
     renderFeedPage('/feed/1');
 
-    expect((await screen.findByRole('alert')).textContent).toBe('Could not load this feed source.');
+    await expectAnnounced('Could not load this feed', 'Check your connection and try again.');
+    expect(document.querySelector('.feed-state--error')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'All feeds' }).getAttribute('href')).toBe('/');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('News')).toBeTruthy();
     expect(vi.mocked(getFeedById)).toHaveBeenCalledTimes(2);
@@ -60,7 +69,7 @@ describe('FeedPage', () => {
 
     renderFeedPage('/feed/1');
 
-    expect((await screen.findByRole('alert')).textContent).toBe('Your session has expired. Please sign in again.');
+    await expectAnnounced('Could not load this feed', 'Your session has expired. Please sign in again.');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('News')).toBeTruthy();
     expect(vi.mocked(getFeedById)).toHaveBeenCalledTimes(2);
@@ -71,7 +80,7 @@ describe('FeedPage', () => {
 
     renderFeedPage('/feed/1');
 
-    expect((await screen.findByRole('alert')).textContent).toBe('Feed source not found.');
+    await expectAnnounced('Feed not found', 'It may have been deleted, or the link is wrong.');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 

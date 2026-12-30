@@ -91,6 +91,12 @@
   stroke-linejoin: round;
 }
 
+.feed-details .feed-state .ui-button--secondary {
+  justify-self: center;
+  padding: 9px 16px;
+  font-weight: 700;
+}
+
 .feed-details__actions .ui-button--secondary {
   border-color: var(--color-control-border);
   background: color-mix(in srgb, var(--color-field) 70%, var(--color-field-focus));
@@ -130,7 +136,7 @@
   font-weight: 600;
 }
 
-.feed-details [role="alert"] {
+:is(.feed-details__card, .feed-details__confirm) [role="alert"] {
   margin: 12px 0 0;
   color: var(--color-danger);
 }
