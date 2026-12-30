@@ -1,6 +1,7 @@
 import type { Feed, FeedCreationResult, FeedItem, ItemDelivery } from '../types';
 import type { ItemChangesPage } from '../domain/itemSync';
 import { getObjectProperty } from '../unknownObject';
+import { isFeedErrorLink } from '../domain/feedItemUrls';
 import { normalizeExternalText } from '../../../shared/text';
 import { normalizeShikimoriAnimeUrl, normalizeVkWallPostUrl } from '../../../shared/urlRules';
 
@@ -79,6 +80,7 @@ function normalizeItems(items: ApiFeedItem[]): FeedItem[] {
       link: normalizeVkWallPostUrl(normalizeShikimoriAnimeUrl(item.link)),
       title: normalizeExternalText(item.title),
       text: normalizeExternalText(item.text),
+      ...(isFeedErrorLink(item.link) && isDateString(item.date) ? { failedAt: item.date } : {}),
       ...(item.delivery ? { delivery: toItemDelivery(item.delivery) } : {}),
     }));
 }
@@ -118,8 +120,13 @@ type ApiFeedItem = {
   link: string;
   title: string;
   text: string;
+  date?: unknown;
   delivery?: ApiItemDelivery | null;
 };
+
+function isDateString(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}
 
 function isItemDelivery(value: unknown): value is ApiItemDelivery {
   const id = getObjectProperty(value, 'delivery_id');
@@ -129,7 +136,7 @@ function isItemDelivery(value: unknown): value is ApiItemDelivery {
   return typeof id === 'string' && id.length > 0
     && typeof senderId === 'number' && Number.isSafeInteger(senderId) && senderId > 0
     && (note === undefined || note === null || typeof note === 'string')
-    && typeof createdAt === 'string' && Number.isFinite(Date.parse(createdAt));
+    && isDateString(createdAt);
 }
 
 function isFeedItem(value: unknown): value is ApiFeedItem {

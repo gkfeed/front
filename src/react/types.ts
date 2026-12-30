@@ -27,6 +27,8 @@ export interface FeedItem {
   link: string;
   title: string;
   text: string;
+  /** When the parser reported the failure. Present only on feed errors. */
+  failedAt?: string;
   delivery?: ItemDelivery;
 }
 

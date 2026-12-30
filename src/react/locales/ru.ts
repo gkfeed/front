@@ -223,6 +223,7 @@ const ru = {
     openOriginal: 'Открыть оригинал',
     openEpicStore: 'Открыть в Epic Games Store',
     epicGiveawayStart: 'Бесплатно с',
+    failedAt: 'Сбой: {{date}}',
     gogEnd: 'Раздача до {{date}}',
     gogUnknown: 'Срок окончания раздачи неизвестен',
     epicGiveawayEnd: 'Бесплатно до',
