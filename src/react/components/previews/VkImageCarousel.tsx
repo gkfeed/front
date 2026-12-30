@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
@@ -29,7 +29,8 @@ export function VkImageCarousel({ href, preview, onPreviewError, hostname = 'VK'
   const images = preview.imageUrls ?? [preview.src];
   const [index, setIndex] = useState(0);
   const [metrics, setMetrics] = useState<ImagePresentationMetrics | null>(null);
-  const [failed, setFailed] = useState<string[]>([]);
+  const failed = useRef(new Set<string>());
+  const direction = useRef(1);
   const [remoteFirst, setRemoteFirst] = useState<'pending' | 'loaded' | 'failed'>('pending');
   const current = images[index] ?? images[0]!;
   const firstFallback = index === 0 && remoteFirst !== 'loaded' && preview.fallbackSrc;
@@ -37,9 +38,19 @@ export function VkImageCarousel({ href, preview, onPreviewError, hostname = 'VK'
   const presentation = createImagePresentationFacts('vk', metrics?.src === source ? metrics : null);
 
   const move = (offset: number) => {
-    setIndex((currentIndex) => (currentIndex + offset + images.length) % images.length);
+    direction.current = offset;
+    let next = index;
+    for (let step = 0; step < images.length; step++) {
+      next = (next + offset + images.length) % images.length;
+      if (!failed.current.has(images[next]!)) {
+        setIndex(next);
+        return;
+      }
+    }
+    onPreviewError();
   };
 
+  const moveByKey = useEffectEvent(move);
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -54,13 +65,11 @@ export function VkImageCarousel({ href, preview, onPreviewError, hostname = 'VK'
         || target instanceof HTMLTextAreaElement
         || target instanceof HTMLSelectElement)) return;
       event.preventDefault();
-      setIndex((currentIndex) => (
-        currentIndex + (event.key === 'ArrowLeft' ? -1 : 1) + images.length
-      ) % images.length);
+      moveByKey(event.key === 'ArrowLeft' ? -1 : 1);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [images.length]);
+  }, []);
 
   return (
     <div
@@ -82,16 +91,12 @@ export function VkImageCarousel({ href, preview, onPreviewError, hostname = 'VK'
             if (nextMetrics) setMetrics(nextMetrics);
           }}
           onError={() => {
-            if (firstFallback) {
-              if (remoteFirst === 'pending') setRemoteFirst('loaded');
-              else onPreviewError();
+            if (firstFallback && remoteFirst === 'pending') {
+              setRemoteFirst('loaded');
               return;
             }
-            const nextFailed = [...failed, current];
-            setFailed(nextFailed);
-            const next = images.findIndex((image) => !nextFailed.includes(image));
-            if (next >= 0) setIndex(next);
-            else onPreviewError();
+            failed.current.add(current);
+            move(direction.current);
           }}
         />
       </span>
