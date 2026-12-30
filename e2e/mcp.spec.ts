@@ -79,10 +79,24 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     const copyKey = panel.getByRole('button', { name: 'Скопировать ключ' });
     const form = panel.getByRole('group', { name: 'Новый ключ' });
     await expect(panel.getByText(prompt)).toBeVisible();
-    await form.getByPlaceholder('Название ключа').fill(name);
+    const keyName = form.getByRole('textbox', { name: 'Название ключа' });
+    const expiry = form.getByRole('combobox', { name: 'Срок действия' });
+    const nameLabel = form.getByText('Название ключа', { exact: true });
+    const expiryLabel = form.getByText('Срок действия', { exact: true });
+    await expect(keyName).toHaveAttribute('placeholder', 'Например, Codex');
+    await nameLabel.click();
+    await expect(keyName).toBeFocused();
+    await keyName.fill(name);
+    await expiryLabel.click();
+    await expect(expiry).toBeFocused();
+    await expect(expiry).toHaveValue('90');
+    await expiry.selectOption('30');
+    await expect(nameLabel).toBeVisible();
+    await expect(expiryLabel).toBeVisible();
+    await expiry.selectOption('90');
     if (width <= 390) {
       for (const field of await form.locator('.field__control').all()) {
-        expect(await field.evaluate(el => el.clientWidth >= el.parentElement!.clientWidth - 2)).toBe(true);
+        expect(await field.evaluate(el => el.clientWidth >= el.closest('.mcp__row')!.clientWidth - 2)).toBe(true);
       }
     }
     const read = form.getByRole('switch', { name: 'Чтение' });

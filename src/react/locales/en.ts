@@ -271,6 +271,7 @@ const en = {
     delete: 'Delete',
     new: 'New key',
     name: 'Key name',
+    nameExample: 'e.g., Codex',
     expiry: 'Expires',
     days: '{{n}} days',
     forever: 'No expiry',
