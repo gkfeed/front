@@ -142,6 +142,14 @@ export function StandardCopy({ facts, displayHostname, sourceType, onOpenArticle
       </div>
       <h2 className="reader-card__title">{titleContent}</h2>
       {description ? <p className="reader-card__description">{description}</p> : null}
+      {item.failedAt ? (
+        <time dateTime={item.failedAt}>
+          {t('reader.failedAt', {
+            date: new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
+              .format(new Date(item.failedAt)),
+          })}
+        </time>
+      ) : null}
       <ArticleReaderLink
         url={item.link}
         enabled={facts.canReadArticle}

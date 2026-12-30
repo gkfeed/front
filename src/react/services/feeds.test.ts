@@ -170,6 +170,23 @@ describe('feed service', () => {
     expect(fetch).toHaveBeenCalledWith('/api/v2/items/sync?limit=100', BROWSER_REQUEST);
   });
 
+  it('keeps the date of feed errors only', async () => {
+    const link = 'https://example.com/rss';
+    const date = '2026-12-28T11:20:00Z';
+    const fields = { feed_id: 2, title: 'Title', text: '' };
+    respondWith({
+      items: [
+        { ...fields, id: 12, link: `${link}#feed-error`, date },
+        { ...fields, id: 11, link: `${link}#feed-error`, date: 'invalid' },
+        { ...fields, id: 10, link, date },
+      ],
+      next_cursor: '', has_more: false, sync_cursor: 'sync-1',
+    });
+
+    const items = await getFeedItems(USER);
+    expect(items.map((item) => item.failedAt)).toEqual([date, undefined, undefined]);
+  });
+
   it('loads relative and legacy Shikimori anime links using the current host', async () => {
     respondWith({
       items: [

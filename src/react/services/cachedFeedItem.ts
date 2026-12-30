@@ -10,6 +10,8 @@ export function isCachedFeedItem(value: unknown): value is FeedItem {
     && typeof item.link === 'string'
     && typeof item.title === 'string'
     && typeof item.text === 'string'
+    && (item.failedAt === undefined
+      || (typeof item.failedAt === 'string' && Number.isFinite(Date.parse(item.failedAt))))
     && (item.delivery === undefined || isCachedDelivery(item.delivery));
 }
 

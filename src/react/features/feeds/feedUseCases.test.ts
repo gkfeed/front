@@ -58,6 +58,27 @@ describe('feed use cases', () => {
     expect(ports.itemsPort.getFeedItemChanges).toHaveBeenCalledWith(user, 'sync', undefined);
   });
 
+  it('refreshes cached feed errors without dates while keeping them visible', async () => {
+    const ports = createPorts();
+    const undated = { ...cachedItem, link: 'https://example.com/#feed-error' };
+    const dated = { ...undated, failedAt: '2026-12-28T11:20:00Z' };
+    vi.mocked(ports.cachePort.read).mockResolvedValue({ items: [undated], cursor: 'saved' });
+    vi.mocked(ports.itemsPort.syncFeedItems).mockResolvedValue({ items: [dated], cursor: 'sync' });
+    vi.mocked(ports.itemsPort.getFeedItemChanges)
+      .mockResolvedValue({ upserted: [], deletedIds: [], nextCursor: 'next', hasMore: false });
+    const onCached = vi.fn();
+    const onProgress = vi.fn();
+    const useCases = createFeedUseCases(ports);
+
+    await expect(useCases.loadFeedItems(user, { onCached, onProgress })).resolves.toEqual([dated]);
+    expect(onCached).toHaveBeenCalledWith([undated]);
+    expect(onProgress).toHaveBeenCalledExactlyOnceWith([dated], true);
+    expect(ports.cachePort.write).toHaveBeenCalledWith('reader', { items: [dated], cursor: 'next' });
+
+    await useCases.loadFeedItems(user);
+    expect(ports.itemsPort.syncFeedItems).toHaveBeenCalledOnce();
+  });
+
   it('publishes buffered records when a later initial page fails', async () => {
     const ports = createPorts();
     const first = Array.from({ length: 10 }, (_, id) => ({ ...cachedItem, id: id + 10 }));

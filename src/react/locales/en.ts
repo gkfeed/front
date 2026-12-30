@@ -213,6 +213,7 @@ const en = {
     openOriginal: 'Open original',
     openEpicStore: 'Open in Epic Games Store',
     epicGiveawayStart: 'Free from',
+    failedAt: 'Failed: {{date}}',
     gogEnd: 'Offer ends: {{date}}',
     gogUnknown: 'Offer end date unknown',
     epicGiveawayEnd: 'Free until',

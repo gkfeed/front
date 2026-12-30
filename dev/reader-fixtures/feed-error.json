@@ -1,0 +1,13 @@
+{
+  "feeds": [{ "id": 756, "title": "example", "type": "inst", "url": "https://www.instagram.com/example" }],
+  "items": [
+    {
+      "id": 1101,
+      "feed_id": 756,
+      "title": "⚠️ example is not updating",
+      "link": "https://www.instagram.com/example#feed-error",
+      "text": "The parser could not read the source.",
+      "date": "2026-12-28T11:20:00Z"
+    }
+  ]
+}

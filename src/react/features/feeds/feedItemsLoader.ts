@@ -1,6 +1,7 @@
 import type { SessionUser, FeedItem } from '../../types';
 import type { FeedItemsPort, FeedItemsCachePort } from '../featurePorts';
 import { createSnapshotProgress } from './snapshotProgress';
+import { isFeedErrorLink } from '../../domain/feedItemUrls';
 import { ItemCursorExpiredError, type ItemChangesPage, type ItemSnapshot } from '../../domain/itemSync';
 
 const INITIAL_PAGE_SIZE = 10;
@@ -52,6 +53,7 @@ export function createFeedItemsLoader(
     const username = user?.name;
     const revision = username ? getCacheRevision(username) : 0;
     let current = username ? snapshots.get(username) : undefined;
+    let isOutdated = false;
 
     if (username && !current) {
       await cacheOperations.get(username);
@@ -60,6 +62,8 @@ export function createFeedItemsLoader(
         if (cached.cursor) {
           current = { items: cached.items, cursor: cached.cursor };
           snapshots.set(username, current);
+          // Caches saved before failure dates existed never receive them through changes.
+          isOutdated = cached.items.some((item) => isFeedErrorLink(item.link) && !item.failedAt);
         }
         if (!bypassCache) onCached?.(cached.items);
       }
@@ -79,7 +83,7 @@ export function createFeedItemsLoader(
         signal?.throwIfAborted();
         await commitSnapshot(current);
       }
-      return (await drainChanges(current)).items;
+      if (!isOutdated) return (await drainChanges(current)).items;
     } catch (error) {
       signal?.throwIfAborted();
       // Keep supporting legacy 400 responses from changes after secret rotation.

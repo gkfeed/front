@@ -69,6 +69,14 @@ it.each([
   expect(screen.getByText(label)).toBeTruthy();
 });
 
+it('shows when the failure happened', () => {
+  const failedAt = '2026-12-28T11:20:00Z';
+  const { container } = renderFeedItem({ link: 'https://example.com/rss#feed-error', failedAt });
+  const time = container.querySelector('time');
+  expect(time?.dateTime).toBe(failedAt);
+  expect(time?.textContent).toMatch(/^Failed: Dec 28, 2026, /);
+});
+
 it('does not name the feed type on ordinary items', () => {
   render(<FeedItemCard item={item} sourceType="web" />);
   expect(screen.queryByText(/· Web/)).toBeNull();
