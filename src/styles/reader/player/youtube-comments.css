@@ -22,8 +22,8 @@
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   border-left: 1px solid rgb(255 255 255 / 14%);
-  background: #18181b;
-  color: #f7f7f8;
+  background: var(--player-page);
+  color: var(--player-ink-strong);
 }
 
 .youtube-comments {
@@ -92,8 +92,44 @@
   color: #ccc;
 }
 
-.youtube-comments__state :is(a, button) {
-  color: #fff;
+.youtube-comments__state button {
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--player-edge);
+  border-radius: 12px;
+  background: var(--player-surface);
+  color: var(--player-ink);
+  font-weight: 700;
+}
+
+.youtube-comments__state button:hover {
+  background: var(--player-surface-hover);
+}
+
+.youtube-comments__state a {
+  color: var(--player-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.youtube-comments__state :is(a, button):focus-visible {
+  outline: 2px solid var(--player-focus);
+  outline-offset: 2px;
+}
+
+.reader-card__player-shell--theater :is(.youtube-comments, .youtube-timecodes) {
+  border-color: var(--player-line);
+  color: var(--player-ink);
+}
+
+.reader-card__player-shell--theater :is(.youtube-comments__comment small, .youtube-comments__state) {
+  color: var(--player-muted);
+}
+
+.reader-card__player-shell--theater .youtube-comments__avatar {
+  background: var(--player-surface);
+  color: var(--player-muted);
 }
 
 @media (max-width: 760px) {

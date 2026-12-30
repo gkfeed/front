@@ -469,7 +469,7 @@ const ru = {
     enterTheater: 'Войти в театральный режим',
     exitTheater: 'Выйти из театрального режима',
     theater: 'Театральный режим',
-    exitTheaterShort: 'Выйти из театрального режима',
+    exitTheaterShort: 'Выйти',
     youtubePlayer: 'Видеоплеер YouTube',
     youtubeEmbedUnavailable: 'Предпросмотр YouTube недоступен',
     youtubeEmbedError: 'Плеер YouTube не загрузился. Возможно, мешает блокировщик рекламы.',

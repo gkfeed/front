@@ -9,6 +9,11 @@
   background: var(--color-card);
 }
 
+.reader-card__player-shell--theater .twitch-chat {
+  border-color: var(--player-line);
+  background: var(--player-page);
+}
+
 @media (max-width: 760px) {
   .twitch-chat {
     height: min(38dvh, 420px);

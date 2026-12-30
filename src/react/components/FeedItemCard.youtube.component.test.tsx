@@ -165,6 +165,15 @@ describe('FeedItemCard YouTube and general states', () => {
     expect(document.documentElement.classList.contains('reader-theater-open')).toBe(true);
   });
 
+  it('keeps both visible exit labels inside the accessible name', () => {
+    openYoutubeCard();
+
+    const name = 'Exit theater mode';
+    const exit = screen.getByRole('button', { name });
+    expect(exit.querySelector('.reader-card__exit-theater-short')?.textContent).toBe('Exit');
+    expect(exit.querySelector('.reader-card__exit-theater-full')?.textContent).toBe(name);
+  });
+
   it('replaces a blocked YouTube embed with a direct watch link', async () => {
     const player = makeYoutubePlayer(() => 0, () => 0);
     const playerEvents = installYoutubePlayer(player, { ready: false });

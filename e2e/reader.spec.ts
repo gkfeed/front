@@ -205,6 +205,60 @@ test.describe('Reader fullscreen with theater mode', () => {
     });
   }
 
+  for (const theme of ['mocha', 'latte']) {
+    test(`keeps the theater toolbar neutral and readable in ${theme}`, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem('gkfeed.theme', value), theme);
+      await page.route('**/bff/youtube-timecodes**', route => route.fulfill({
+        json: { timecodes: [{ title: 'Introduction', seconds: 0, thumbnailUrl: null }] },
+      }));
+      await page.route('**/bff/youtube-comments**', route => route.fulfill({ json: { comments: [] } }));
+      await page.goto('/reader');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.getByRole('button', { name: 'Play video Theater video' }).click();
+
+      for (const panel of ['YouTube comments', 'video timecodes']) {
+        await page.getByRole('button', { name: `Show ${panel}` }).click();
+        const pressed = page.getByRole('button', { name: `Hide ${panel}` });
+        await expect(pressed).toHaveCSS('color', 'rgb(247, 247, 248)');
+        await expect(pressed).toHaveCSS('background-color', 'rgb(61, 61, 67)');
+      }
+      const exit = page.getByRole('button', { name: 'Exit theater mode' });
+      await expect(exit).toHaveCSS('background-color', 'rgb(36, 36, 40)');
+      await expect(page.locator('.youtube-timecodes time')).toHaveCSS('color', 'rgb(247, 247, 248)');
+      await expect(page.locator('.youtube-timecodes time')).toHaveCSS('background-color', 'rgb(24, 24, 27)');
+    });
+  }
+
+  for (const [locale, width, label, name] of [
+    ['ru-RU', 390, 'Выйти', 'Выйти из театрального режима'],
+    ['ru-RU', 320, 'Выйти', 'Выйти из театрального режима'],
+    ['ru-RU', 1366, 'Выйти из театрального режима', 'Выйти из театрального режима'],
+    ['en-US', 390, 'Exit', 'Exit theater mode'],
+  ] as const) {
+    test.describe(`${locale} theater toolbar at ${width}px`, () => {
+      test.use({ locale, viewport: { width, height: 720 } });
+
+      test('keeps each button on one line inside the toolbar', async ({ page }) => {
+        await page.route('**/bff/youtube-timecodes**', route => route.fulfill({
+          json: { timecodes: [{ title: 'Introduction', seconds: 0, thumbnailUrl: null }] },
+        }));
+        await page.goto('/reader');
+        await page.locator('.reader-card__preview-trigger').click();
+        await expect(page.locator('.reader-card__timecodes-toggle')).toBeVisible();
+
+        const exit = page.getByRole('button', { name, exact: true });
+        await expect(exit.getByText(label, { exact: true })).toBeVisible();
+        const toolbar = await measureBox(page.locator('.reader-card__player-toolbar'));
+        for (const button of await page.locator('.reader-card__player-toolbar button').all()) {
+          const box = await measureBox(button);
+          expect(box.height).toBe(36);
+          expect(box.x).toBeGreaterThanOrEqual(toolbar.x);
+          expect(box.x + box.width).toBeLessThanOrEqual(toolbar.x + toolbar.width);
+        }
+      });
+    });
+  }
+
   test('hides the Reader fullscreen control while theater mode is open', async ({ page }) => {
     await page.goto('/reader');
     const playVideo = page.getByRole('button', { name: 'Play video Theater video' });
