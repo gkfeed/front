@@ -1,6 +1,5 @@
-/* Latte's muted and red text fall below 4.5:1 on the sheet. */
+/* Latte's red text falls below 4.5:1 on the sheet. */
 :root[data-theme="latte"] .share-dialog {
-  --color-muted: var(--color-ink);
   --share-error: var(--color-danger-border);
 }
 

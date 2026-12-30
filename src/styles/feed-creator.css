@@ -10,11 +10,6 @@
   background: var(--color-surface);
 }
 
-/* Latte's muted text falls below 4.5:1 on the wells and cards. */
-:root[data-theme="latte"] .creator {
-  --color-muted: var(--color-ink);
-}
-
 .creator {
   max-width: 496px;
   margin: 0 auto;

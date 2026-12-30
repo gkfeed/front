@@ -13,11 +13,6 @@
   padding-top: 52px;
 }
 
-/* Latte's muted text needs more ink to reach 4.5:1 on the page. */
-:root[data-theme="latte"] .reader__state {
-  color: color-mix(in srgb, var(--color-muted) 85%, var(--color-ink));
-}
-
 .reader__state h2,
 .reader__state p {
   margin: 0;
