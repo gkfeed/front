@@ -24,7 +24,7 @@
   border-color: var(--color-accent-focus);
 }
 
-:is(.share-dialog, .settings-dialog--add, .mcp__row) .field__label {
+:is(.share-dialog, .settings-dialog--add, .mcp) .field__label {
   color: var(--color-muted);
   letter-spacing: normal;
   text-transform: none;

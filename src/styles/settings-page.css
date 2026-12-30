@@ -139,6 +139,9 @@
   border-radius: 12px;
 }
 .mcp__meta { color: var(--color-muted); }
+.mcp__hint { display: block; margin-top: 2px; color: var(--color-muted); line-height: 1.35; }
+/* Latte's muted text falls below 4.5:1 on the card. */
+:root[data-theme="latte"] .mcp__hint { color: color-mix(in srgb, var(--color-muted) 70%, var(--color-ink)); }
 .mcp__prompt { margin: 0 0 12px; user-select: text; line-height: 1.5; }
 .mcp .settings-load-error { margin-top: 16px; }
 .mcp__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
