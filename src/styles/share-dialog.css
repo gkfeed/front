@@ -68,11 +68,6 @@
   gap: 16px;
 }
 
-.share-dialog .field__control::placeholder {
-  color: var(--color-muted);
-  opacity: 1;
-}
-
 .share-dialog .field--invalid .field__control {
   border-color: var(--color-danger);
   box-shadow: none;

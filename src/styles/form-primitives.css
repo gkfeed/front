@@ -30,7 +30,7 @@
   text-transform: none;
 }
 
-:is(.share-dialog, .settings-dialog--add) .field__control {
+:is(.share-dialog, .settings-dialog--add, .mcp__row) .field__control {
   width: 100%;
   padding-block: 11px;
   border-color: var(--color-control-edge);
@@ -39,9 +39,14 @@
   font: inherit;
 }
 
-:is(.share-dialog, .settings-dialog--add) .field__control:focus {
+:is(.share-dialog, .settings-dialog--add, .mcp__row) .field__control:focus {
   outline: 2px solid var(--color-focus);
   outline-offset: -1px;
+}
+
+:is(.share-dialog, .settings-dialog--add, .mcp__row) .field__control::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 
 .field--invalid .field__control {

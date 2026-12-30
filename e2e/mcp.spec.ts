@@ -86,9 +86,13 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(keyName).toHaveAttribute('placeholder', 'Например, Codex');
     await nameLabel.click();
     await expect(keyName).toBeFocused();
+    const placeholderColor = await keyName.evaluate(el => getComputedStyle(el, '::placeholder').color);
+    expect(placeholderColor).toBe('rgb(166, 173, 200)');
+    await expect(keyName).toHaveCSS('outline', 'rgb(180, 190, 254) solid 2px');
     await keyName.fill(name);
     await expiryLabel.click();
     await expect(expiry).toBeFocused();
+    await expect(expiry).toHaveCSS('outline', 'rgb(180, 190, 254) solid 2px');
     await expect(expiry).toHaveValue('90');
     await expiry.selectOption('30');
     await expect(nameLabel).toBeVisible();
