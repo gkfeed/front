@@ -70,6 +70,8 @@ test('keeps the revisited card when background changes add new pending items', a
     deletedIds.push(Number(new URL(route.request().url()).pathname.split('/').at(-1)));
     return route.fulfill({ status: 200, json: {} });
   });
+  // Cards wait for metadata, so do not depend on the real example.com.
+  await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 404, json: {} }));
   await mockSession(page);
 
   await page.goto('/reader');
@@ -81,6 +83,10 @@ test('keeps the revisited card when background changes add new pending items', a
 
   addItem = true;
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  // The count is 2 both before and after the refresh, so wait for the new item to reach the queue.
+  await expect.poll(() => page.evaluate(() => (
+    JSON.parse(localStorage.getItem('gkfeed.reader-review.v1.automation') ?? '{}').pendingIds
+  ))).toEqual([30]);
   await expect(page.getByText('2 remaining', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Item 30' })).toHaveCount(0);

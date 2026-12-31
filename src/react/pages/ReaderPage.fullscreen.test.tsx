@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { syncFeedItems } from '../services/feedItems';
@@ -39,9 +39,10 @@ describe('ReaderPage fullscreen', () => {
   ] as const)('automatically enters fullscreen for %s on mobile', async (_provider, item) => {
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([item]));
-    renderReaderInMain();
+    // Finish loading first: under load, polling by role can use up the whole findBy timeout.
+    await act(async () => { renderReaderInMain(); });
 
-    expect(await screen.findByRole('button', { name: 'Exit Reader fullscreen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Exit Reader fullscreen' })).toBeTruthy();
     expect(document.documentElement.dataset.readerFullscreen).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'Exit Reader fullscreen' }));
@@ -58,7 +59,7 @@ describe('ReaderPage fullscreen', () => {
       title: 'Short video',
       text: '',
     }]));
-    renderReaderInMain();
+    await act(async () => { renderReaderInMain(); });
 
     expect(await screen.findByTitle('Video preview for Short video')).toBeTruthy();
     expect(document.documentElement.dataset.readerFullscreen).toBeUndefined();
