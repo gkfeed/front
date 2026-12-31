@@ -86,13 +86,11 @@
 .feed-scores__sort-menu button:hover,
 .feed-scores__sort-menu button[aria-checked="true"] { background: var(--color-control-well); }
 .feed-scores__sort-menu svg { color: var(--color-focus); flex-shrink: 0; }
-.feed-scores__table { overflow: hidden; border: 1px solid var(--color-control-border); border-radius: 12px; background: color-mix(in srgb, var(--color-card) 28%, var(--color-page)); }
 .feed-scores__columns, .feed-scores__row { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(250px, 1.15fr) 144px; align-items: center; gap: 28px; padding: 0 24px; }
-.feed-scores__columns { min-height: 46px; border-bottom: 1px solid var(--color-control-border); color: var(--color-muted); font-size: 11px; }
+.feed-scores__columns { min-height: 46px; border-bottom: 1px solid var(--color-surface-muted); color: var(--color-muted); font-size: 11px; }
 .feed-scores__columns > :last-child { text-align: right; }
 .feed-scores__rows { padding: 0; margin: 0; list-style: none; }
 .feed-scores__row { padding-block: 14px; }
-.feed-scores__row + .feed-scores__row { border-top: 1px solid color-mix(in srgb, var(--color-control-border) 55%, transparent); }
 .feed-scores__source { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .feed-scores__source .feed__title {
   display: -webkit-box;

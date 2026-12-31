@@ -73,16 +73,6 @@
   color: var(--color-ink);
 }
 
-.creator .creator__presets {
-  border-color: var(--color-card-border);
-  border-radius: 12px;
-  background: var(--color-card);
-}
-
-.creator__presets > * + * {
-  border-color: var(--color-card-border);
-}
-
 .creator__preset .feed__type-logo svg {
   padding: 7px;
   border: 0;
@@ -104,13 +94,13 @@
 }
 
 .creator__preset:first-child {
-  border-top-left-radius: 11px;
-  border-top-right-radius: 11px;
+  border-top-left-radius: 15px;
+  border-top-right-radius: 15px;
 }
 
 .creator__preset:last-child {
-  border-bottom-left-radius: 11px;
-  border-bottom-right-radius: 11px;
+  border-bottom-left-radius: 15px;
+  border-bottom-right-radius: 15px;
 }
 
 .creator__preset:focus-visible {
