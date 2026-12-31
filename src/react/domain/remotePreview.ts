@@ -66,10 +66,10 @@ export function mergeHltvLiveData(
           : nextSnapshot.roundHistory?.length
             ? nextSnapshot.roundHistory
             : previousSnapshot.roundHistory,
-        playerStats: hasPlayerStats(nextSnapshot.playerStats)
+        playerStats: currentMapChanged || hasPlayerStats(nextSnapshot.playerStats)
           ? nextSnapshot.playerStats
           : previousSnapshot.playerStats,
-        teamSides: nextSnapshot.teamSides ?? previousSnapshot.teamSides,
+        teamSides: currentMapChanged ? nextSnapshot.teamSides : nextSnapshot.teamSides ?? previousSnapshot.teamSides,
       },
     },
   };

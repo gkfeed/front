@@ -120,13 +120,10 @@ export function requestHltvScorebotSnapshot({
       teamIds = parseHltvScorebotTeamIds(data, team1Id);
       if (isZeroMapScore(snapshot.currentMap.score)) {
         roundHistory = [];
-        latestSnapshot = { ...snapshot, roundHistory };
-      } else {
-        if (!roundHistory && snapshot.roundHistory) roundHistory = snapshot.roundHistory;
-        latestSnapshot = roundHistory?.length
-          ? { ...snapshot, roundHistory }
-          : snapshot;
+      } else if (latestSnapshot?.currentMap.name !== snapshot.currentMap.name || !roundHistory?.length) {
+        roundHistory = snapshot.roundHistory;
       }
+      latestSnapshot = { ...snapshot, roundHistory };
       flushPendingLogs();
       // Initial score/map updates can precede player rows. Keep listening so
       // an empty first update does not become the final snapshot.

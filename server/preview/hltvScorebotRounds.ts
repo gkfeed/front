@@ -1,14 +1,13 @@
-import type {
-  HltvRoundHalf,
-  HltvRoundPreview,
-} from '../../shared/previewContracts.js';
+import type { HltvRoundHalf, HltvRoundPreview } from '../../shared/previewContracts.js';
 import { isRecord } from '../../shared/valueGuards.js';
 import {
   parseScorebotRoundHalf,
   parseScorebotRoundOutcome,
   parseScorebotRoundTeam,
 } from './hltvScorebotRoundValues.js';
-import { firstDefined, parseFiniteNumber } from './hltvScorebotValues.js';
+import { firstDefined, parseCount } from './hltvScorebotValues.js';
+
+type Team = 0 | 1;
 
 export function parseHltvRoundHistory(
   value: unknown,
@@ -18,139 +17,83 @@ export function parseHltvRoundHistory(
 ): HltvRoundPreview[] | null {
   if (!isRecord(value)) return null;
   const rawHistory = [value.roundHistory, value.rounds, value.history].find(Array.isArray);
-  if (!Array.isArray(rawHistory)) return parseTeamRoundHistories(
-    value,
-    firstTeamId,
-    ctTeamId,
-    terroristTeamId,
-  );
-
-  const rounds = rawHistory.flatMap((entry, index) => {
-    if (!isRecord(entry)) return [];
-    const round = parseFiniteNumber(entry.round ?? entry.roundNumber ?? index + 1);
-    const team = parseScorebotRoundTeam(
-      entry.winner ?? entry.winnerTeam ?? entry.team ?? entry.winningTeam ?? entry.winnerSide,
-      firstTeamId,
-      ctTeamId,
-      terroristTeamId,
-    );
-    if (round === null || !Number.isInteger(round) || round < 1 || team === null) return [];
-    const half = parseScorebotRoundHalf(entry.half);
-    return [{
-      round,
-      teamIndex: team,
-      outcome: parseScorebotRoundOutcome(entry.outcome ?? entry.winType ?? entry.type ?? entry.reason),
-      ...(half ? { half } : {}),
-    }];
-  });
-  return rounds.length > 0 ? rounds : null;
-}
-
-function parseTeamRoundHistories(
-  value: Record<string, unknown>,
-  firstTeamId: number,
-  ctTeamId: number,
-  terroristTeamId: number,
-): HltvRoundPreview[] | null {
-  const startingCtTeamId = parseScorebotTeamReference(
-    value.startingCt,
-    firstTeamId,
-    ctTeamId,
-    terroristTeamId,
-  ) ?? ctTeamId;
-  const startingTerroristTeamId = parseScorebotTeamReference(
-    value.startingT,
-    firstTeamId,
-    ctTeamId,
-    terroristTeamId,
-  ) ?? terroristTeamId;
-  const candidates = [
-    ...getHalfHistoryCandidates(
-      value.ctMatchHistory ?? value.ctHistory ?? value.counterTerroristHistory,
-      teamIndexForSide(startingCtTeamId, firstTeamId, ctTeamId, terroristTeamId),
-      teamIndexForSide(startingTerroristTeamId, firstTeamId, ctTeamId, terroristTeamId),
-      'ct',
-    ),
-    ...getHalfHistoryCandidates(
-      value.terroristMatchHistory ?? value.tHistory ?? value.terroristHistory,
-      teamIndexForSide(startingTerroristTeamId, firstTeamId, ctTeamId, terroristTeamId),
-      teamIndexForSide(startingCtTeamId, firstTeamId, ctTeamId, terroristTeamId),
-      't',
-    ),
-  ];
-  const rounds = candidates.flatMap(({ value: history, team, side, half }) => {
-    return getHistoryEntries(history).flatMap((entry, index) => {
+  if (rawHistory) {
+    const rounds = rawHistory.flatMap((entry, index) => {
       if (!isRecord(entry)) return [];
-      const outcomeValue = firstDefined(entry.outcome, entry.winType, entry.type, entry.reason);
-      if (isLostRound(outcomeValue)) return [];
-      const round = parseFiniteNumber(
-        entry.round ?? entry.roundNumber ?? entry.roundOrdinal ?? index + 1,
-      );
-      if (round === null || !Number.isInteger(round) || round < 1) return [];
-      const parsedRound: HltvRoundPreview = {
-        round,
-        teamIndex: team,
-        outcome: parseScorebotRoundOutcome(
-          outcomeValue,
-          side === 'ct' ? 'CT' : 'T',
-          ctTeamId,
-          terroristTeamId,
-        ),
-      };
-      if (half) parsedRound.half = half;
-      return [parsedRound];
+      const winner = firstDefined(entry.winner, entry.winnerTeam, entry.team, entry.winningTeam, entry.winnerSide);
+      const team = parseScorebotRoundTeam(winner, firstTeamId, ctTeamId, terroristTeamId);
+      return team === null ? [] : parseRound(entry, index, team, parseScorebotRoundHalf(entry.half));
     });
-  });
-  return rounds.length > 0 ? rounds.sort((first, second) => first.round - second.round) : null;
-}
-
-function getHalfHistoryCandidates(
-  history: unknown,
-  firstHalfTeam: 0 | 1,
-  secondHalfTeam: 0 | 1,
-  side: 'ct' | 't',
-): Array<{ value: unknown; team: 0 | 1; side: 'ct' | 't'; half?: HltvRoundHalf }> {
-  if (!isRecord(history) || (!('firstHalf' in history) && !('secondHalf' in history))) {
-    return [{ value: history, team: firstHalfTeam, side }];
+    return unambiguousRounds(rounds);
   }
-  return [
-    { value: history.firstHalf, team: firstHalfTeam, side, half: 1 },
-    { value: history.secondHalf, team: secondHalfTeam, side, half: 2 },
+
+  // Starting sides are team IDs or positions in the match, not CT/T codes.
+  function startingTeam(reference: unknown): Team | null {
+    const id = parseCount(reference);
+    if (id === firstTeamId) return 0;
+    if (id === ctTeamId || id === terroristTeamId) return 1;
+    return id === 0 || id === 1 ? id : null;
+  }
+  const ct = startingTeam(value.startingCt);
+  const t = startingTeam(value.startingT);
+  if (ct !== null && ct === t) return null;
+  const firstCt = ct ?? (t !== null ? opposite(t) : firstTeamId === ctTeamId ? 0 : 1);
+  const rounds = [
+    ...parseSideHistory(value.ctMatchHistory ?? value.ctHistory ?? value.counterTerroristHistory, firstCt),
+    ...parseSideHistory(value.terroristMatchHistory ?? value.tHistory ?? value.terroristHistory, opposite(firstCt)),
   ];
+  return unambiguousRounds(rounds);
 }
 
-function parseScorebotTeamReference(
-  value: unknown,
-  firstTeamId: number,
-  ctTeamId: number,
-  terroristTeamId: number,
-): number | null {
-  const numeric = parseFiniteNumber(value);
-  if (numeric === null) return null;
-  if (numeric === firstTeamId || numeric === ctTeamId || numeric === terroristTeamId) return numeric;
-  if (numeric === 0) return firstTeamId;
-  if (numeric === 1) return firstTeamId === ctTeamId ? terroristTeamId : ctTeamId;
-  return null;
+function unambiguousRounds(rounds: HltvRoundPreview[]): HltvRoundPreview[] | null {
+  const unique = new Map<number, HltvRoundPreview | null>();
+  for (const result of rounds) {
+    const previous = unique.get(result.round);
+    if (previous === undefined) unique.set(result.round, result);
+    else if (previous && previous.teamIndex !== result.teamIndex) unique.set(result.round, null);
+  }
+  const history = [...unique.values()].filter((round) => round !== null);
+  return history.length ? history.sort((a, b) => a.round - b.round) : null;
+}
+
+function opposite(team: Team): Team {
+  return team === 0 ? 1 : 0;
+}
+
+function parseSideHistory(value: unknown, team: Team): HltvRoundPreview[] {
+  function rows(entries: unknown[], half: HltvRoundHalf | null, offset = 0) {
+    return entries.flatMap((entry, index) => isRecord(entry)
+      ? parseRound(entry, offset + index, half === 2 ? opposite(team) : team, half, true)
+      : []);
+  }
+
+  if (!isRecord(value) || !('firstHalf' in value || 'secondHalf' in value)) {
+    return rows(getHistoryEntries(value), null);
+  }
+  const first = getHistoryEntries(value.firstHalf);
+  return [...rows(first, 1), ...rows(getHistoryEntries(value.secondHalf), 2, first.length)];
 }
 
 function getHistoryEntries(value: unknown): unknown[] {
   if (Array.isArray(value)) return value.flatMap(getHistoryEntries);
   if (!isRecord(value)) return [];
-  const halves = [value.firstHalf, value.secondHalf].filter((half) => half !== undefined);
-  return halves.length > 0 ? halves.flatMap(getHistoryEntries) : [value];
+  return 'firstHalf' in value || 'secondHalf' in value
+    ? [value.firstHalf, value.secondHalf].flatMap(getHistoryEntries)
+    : [value];
 }
 
-function isLostRound(value: unknown): boolean {
-  return typeof value === 'string' && value.trim().toLowerCase() === 'lost';
-}
-
-function teamIndexForSide(
-  sideTeamId: number,
-  firstTeamId: number,
-  ctTeamId: number,
-  terroristTeamId: number,
-): 0 | 1 {
-  if (sideTeamId === firstTeamId) return 0;
-  if (sideTeamId === ctTeamId || sideTeamId === terroristTeamId) return 1;
-  return sideTeamId === ctTeamId ? 0 : 1;
+function parseRound(
+  entry: Record<string, unknown>,
+  index: number,
+  teamIndex: Team,
+  half: HltvRoundHalf | null,
+  requiresOutcome = false,
+): HltvRoundPreview[] {
+  const round = parseCount(firstDefined(entry.round, entry.roundNumber, entry.roundOrdinal, index + 1));
+  if (!round) return [];
+  const result = firstDefined(entry.outcome, entry.winType, entry.type, entry.reason);
+  const outcome = parseScorebotRoundOutcome(result);
+  if (requiresOutcome && outcome === 'unknown'
+    && !(typeof result === 'string' && /^(?:win|won)$/i.test(result.trim()))) return [];
+  return [{ round, teamIndex, outcome, ...(half ? { half } : {}) }];
 }

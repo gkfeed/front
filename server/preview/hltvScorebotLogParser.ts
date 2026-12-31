@@ -5,7 +5,7 @@ import {
   parseScorebotRoundOutcome,
   parseScorebotRoundTeam,
 } from './hltvScorebotRoundValues.js';
-import { firstDefined, parseFiniteNumber } from './hltvScorebotValues.js';
+import { firstDefined, parseCount } from './hltvScorebotValues.js';
 
 /** Parses RoundEnd events sent by the live HLTV Scorebot. */
 export function parseHltvScorebotLog(
@@ -33,13 +33,9 @@ export function parseHltvScorebotLog(
     );
     const teamIndex = parseScorebotRoundTeam(winner, firstTeamId, ctTeamId, terroristTeamId);
     if (teamIndex === null) return;
-    const explicitRound = parseFiniteNumber(
-      firstDefined(event.round, event.roundNumber, event.roundOrdinal, event.roundId, event.currentRound),
-    );
-    const scoreRound = getScorebotRoundNumber(event);
-    const round = [explicitRound, scoreRound].find((candidate) => (
-      candidate !== null && Number.isInteger(candidate) && candidate > 0
-    )) ?? nextRound + 1;
+    const ordinal = firstDefined(event.round, event.roundNumber, event.roundOrdinal, event.roundId, event.currentRound);
+    const round = ordinal === undefined ? getScorebotRoundNumber(event) ?? nextRound + 1 : parseCount(ordinal);
+    if (!round || !Number.isSafeInteger(round)) return;
     nextRound = Math.max(nextRound, round);
     const outcomeValue = firstDefined(
       event.outcome,
@@ -48,10 +44,13 @@ export function parseHltvScorebotLog(
       event.type,
       event.winnerType,
     );
+    const ctIndex = firstTeamId === ctTeamId ? 0 : 1;
     const parsedRound: HltvRoundPreview = {
       round,
       teamIndex,
-      outcome: parseScorebotRoundOutcome(outcomeValue, winner, ctTeamId, terroristTeamId),
+      outcome: outcomeValue === undefined
+        ? (teamIndex === ctIndex ? 'ct_win' : 't_win')
+        : parseScorebotRoundOutcome(outcomeValue),
     };
     const half = parseScorebotRoundHalf(event.half);
     if (half) parsedRound.half = half;
@@ -62,10 +61,10 @@ export function parseHltvScorebotLog(
 }
 
 function getScorebotRoundNumber(event: Record<string, unknown>): number | null {
-  const ctScore = parseFiniteNumber(
+  const ctScore = parseCount(
     firstDefined(event.counterTerroristScore, event.ctScore, event.ctTeamScore),
   );
-  const terroristScore = parseFiniteNumber(
+  const terroristScore = parseCount(
     firstDefined(event.terroristScore, event.tScore, event.tTeamScore),
   );
   if (ctScore === null || terroristScore === null) return null;

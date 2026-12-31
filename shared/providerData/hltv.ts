@@ -1,3 +1,4 @@
+import { isHltvScore } from '../hltvScore.js';
 import type { ProviderDataModule } from './contracts.js';
 import { isNullableString, isRecord, isStringPair } from '../valueGuards.js';
 
@@ -11,10 +12,7 @@ export interface HltvCurrentMapPreview {
   score: [string, string];
 }
 
-export interface HltvMapResultPreview {
-  name: string;
-  score: [string, string];
-}
+export type HltvMapResultPreview = HltvCurrentMapPreview;
 
 export interface HltvPlayerStatsPreview {
   nickname: string;
@@ -109,7 +107,7 @@ function isHltvMatchSnapshot(value: unknown): value is HltvMatchSnapshot {
     && (value.tournament === undefined || isNullableString(value.tournament))
     && isNullable(value.teams, isMatchTeams)
     && isNullable(value.status, isMatchStatus)
-    && isNullable(value.score, isStringPair)
+    && isNullable(value.score, isHltvScore)
     && isNullable(value.currentMap, isMap)
     && isNullable(
       value.completedMaps,
@@ -134,26 +132,32 @@ function isMatchStatus(value: unknown): boolean {
 
 function isPlayerStats(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const object = value;
-  return typeof object.nickname === 'string'
-    && [object.kills, object.deaths, object.adr]
-      .every((number) => typeof number === 'number' && Number.isFinite(number))
-    && (object.assists === undefined
-      || typeof object.assists === 'number' && Number.isFinite(object.assists))
-    && (object.rating === undefined
-      || typeof object.rating === 'number' && Number.isFinite(object.rating));
+  const { nickname, kills, deaths, assists, adr, rating } = value;
+  return typeof nickname === 'string' && nickname.trim().length > 0
+    && isCount(kills) && isCount(deaths)
+    && (assists === undefined || isCount(assists))
+    && isNonNegative(adr)
+    && (rating === undefined || isNonNegative(rating));
+}
+
+function isNonNegative(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isCount(value: unknown): boolean {
+  return isNonNegative(value) && Number.isSafeInteger(value);
 }
 
 function isMap(value: unknown): boolean {
   return isRecord(value)
-    && typeof value.name === 'string'
-    && isStringPair(value.score);
+    && typeof value.name === 'string' && value.name.trim().length > 0
+    && isHltvScore(value.score);
 }
 
 function isRound(value: unknown): boolean {
   if (!isRecord(value)) return false;
   return typeof value.round === 'number'
-    && Number.isInteger(value.round)
+    && Number.isSafeInteger(value.round)
     && value.round > 0
     && (value.teamIndex === 0 || value.teamIndex === 1)
     && typeof value.outcome === 'string'
@@ -162,7 +166,7 @@ function isRound(value: unknown): boolean {
 }
 
 function isMatchTeam(value: unknown): boolean {
-  return isRecord(value) && typeof value.name === 'string' && isNullableString(value.logo);
+  return isRecord(value) && typeof value.name === 'string' && value.name.trim().length > 0 && isNullableString(value.logo);
 }
 
 function isMatchTeams(value: unknown): value is NonNullable<HltvMatchSnapshot['teams']> {

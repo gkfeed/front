@@ -11,7 +11,7 @@ import {
   findHltvMapDisplayName,
 } from './hltvHtmlParser.js';
 import { parseHltvRoundHistory } from './hltvScorebotRounds.js';
-import { parseFiniteNumber } from './hltvScorebotValues.js';
+import { firstDefined, parseCount, parseFiniteNumber } from './hltvScorebotValues.js';
 
 export interface HltvScorebotSnapshot {
   currentMap: HltvCurrentMapPreview;
@@ -44,16 +44,17 @@ export function parseHltvScoreboardSnapshot(
   if (!isHltvScoreboard(value)) return null;
   const mapName = value.mapName.trim();
   const teamIds = parseHltvScorebotTeamIds(value, team1Id);
-  const ctScore = parseFiniteNumber(value.ctTeamScore ?? value.counterTerroristScore);
-  const terroristScore = parseFiniteNumber(value.tTeamScore ?? value.terroristScore);
+  const ctScore = parseCount(firstDefined(value.ctTeamScore, value.counterTerroristScore));
+  const terroristScore = parseCount(firstDefined(value.tTeamScore, value.terroristScore));
   if (!mapName || !teamIds || ctScore === null || terroristScore === null) return null;
 
-  const score: [string, string] = teamIds.firstTeamId === teamIds.ctTeamId
+  const firstIsCt = teamIds.firstTeamId === teamIds.ctTeamId;
+  const score: [string, string] = firstIsCt
     ? [String(ctScore), String(terroristScore)]
     : [String(terroristScore), String(ctScore)];
   const ctPlayers = parseHltvScoreboardPlayers(value.CT);
   const terroristPlayers = parseHltvScoreboardPlayers(value.TERRORIST);
-  const playerStats: HltvMatchPlayerStatsPreview = teamIds.firstTeamId === teamIds.ctTeamId
+  const playerStats: HltvMatchPlayerStatsPreview = firstIsCt
     ? [ctPlayers, terroristPlayers]
     : [terroristPlayers, ctPlayers];
   const roundHistory = parseHltvRoundHistory(
@@ -66,7 +67,7 @@ export function parseHltvScoreboardSnapshot(
   return {
     currentMap: { name: findHltvMapDisplayName(html, mapName), score },
     playerStats,
-    teamSides: teamIds.firstTeamId === teamIds.ctTeamId ? ['ct', 't'] : ['t', 'ct'],
+    teamSides: firstIsCt ? ['ct', 't'] : ['t', 'ct'],
     roundHistory: alignHltvRoundHistoryToScore(roundHistory, score),
   };
 }
@@ -76,14 +77,12 @@ export function parseHltvScorebotTeamIds(
   team1Id: string,
 ): HltvScorebotTeamIds | null {
   if (!isRecord(value)) return null;
-  const firstTeamId = parseFiniteNumber(team1Id);
-  const ctTeamId = parseFiniteNumber(value.ctTeamId);
-  const terroristTeamId = parseFiniteNumber(value.tTeamId);
+  const firstTeamId = parseCount(team1Id);
+  const ctTeamId = parseCount(value.ctTeamId);
+  const terroristTeamId = parseCount(value.tTeamId);
   if (
-    firstTeamId === null
-    || ctTeamId === null
-    || terroristTeamId === null
-    || ![ctTeamId, terroristTeamId].includes(firstTeamId)
+    !firstTeamId || !ctTeamId || !terroristTeamId || ctTeamId === terroristTeamId
+    || (firstTeamId !== ctTeamId && firstTeamId !== terroristTeamId)
   ) return null;
   return { firstTeamId, ctTeamId, terroristTeamId };
 }
@@ -95,11 +94,11 @@ function parseHltvScoreboardPlayers(value: unknown): HltvPlayerStatsPreview[] {
     const nickname = typeof entry.nick === 'string' && entry.nick.trim()
       ? entry.nick.trim()
       : typeof entry.name === 'string' ? entry.name.trim() : '';
-    const kills = parseFiniteNumber(entry.score);
-    const deaths = parseFiniteNumber(entry.deaths);
-    const assists = parseFiniteNumber(entry.assists);
+    const kills = parseCount(entry.score);
+    const deaths = parseCount(entry.deaths);
+    const assists = parseCount(entry.assists);
     const adr = parseFiniteNumber(entry.damagePrRound);
-    if (!nickname || kills === null || deaths === null || assists === null || adr === null) return [];
+    if (!nickname || kills === null || deaths === null || assists === null || adr === null || !Number.isFinite(adr * 10)) return [];
     return [{ nickname, kills, deaths, assists, adr: Math.round(adr * 10) / 10 }];
   });
 }
