@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockItemSnapshot, mockNoItemChanges } from './mockReader';
+import { measureBox, mockItemSnapshot, mockNoItemChanges, mockSolidImage } from './mockReader';
 import { mockSession } from './mockSession';
 
 const FEEDS = [{ id: 1, title: 'Example news', type: 'rss', url: 'https://example.com/feed.xml' }];
@@ -95,3 +95,31 @@ test('keeps the side spacing even around the breakpoints', async ({ page }) => {
     }
   }
 });
+
+for (const width of [390, 768, 1366]) {
+  test(`reserves the single-line Twitch card size while streams load at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await mockPages(page);
+    await mockSolidImage(page, 'https://static-cdn.jtvnw.net/**-1920x1080.jpg?**', 1920, 1080, '#9147ff');
+    let releaseSync!: () => void;
+    const pending = new Promise<void>(resolve => { releaseSync = resolve; });
+    await page.route('**/api/v2/items/sync?**', async route => {
+      await pending;
+      await route.fallback();
+    });
+
+    await page.goto('/live');
+    const streams = page.getByRole('region', { name: 'Streams' });
+    const skeleton = streams.locator('.live-event-skeleton').first();
+    await expect(skeleton).toBeVisible();
+    const loading = await measureBox(skeleton);
+    releaseSync();
+
+    const card = streams.locator('.live-event--twitch');
+    await expect(card.getByRole('heading', { name: 'Final' })).toBeVisible();
+    await card.locator('img').evaluate((image: HTMLImageElement) => image.decode());
+    const loaded = await measureBox(card);
+    expect(loading.width).toBeCloseTo(loaded.width, 0);
+    expect(loading.height).toBeCloseTo(loaded.height, 0);
+  });
+}

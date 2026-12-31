@@ -60,6 +60,9 @@ export function LivePage() {
 
       {visibleSections.map((section) => {
         const isExpanded = expanded[section.category.id] ?? false;
+        const skeletonClass = section.category.id === 'streams'
+          ? 'live-event-skeleton live-event-skeleton--stream'
+          : 'live-event-skeleton';
         const visibleEvents = isExpanded
           ? section.events
           : section.events.slice(0, COLLAPSED_EVENT_COUNT);
@@ -71,7 +74,7 @@ export function LivePage() {
             </div>
             {section.state === 'loading' && section.events.length === 0 ? (
               <div className={`live-section__items live-section__items--${section.category.layout}`} aria-label={t('live.loadingCategory')}>
-                {Array.from({ length: 3 }, (_, index) => <div className="live-event-skeleton" key={index} />)}
+                {Array.from({ length: 3 }, (_, index) => <div className={skeletonClass} key={index} />)}
               </div>
             ) : null}
             {section.state === 'error' && section.events.length === 0 ? (
