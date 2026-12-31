@@ -94,7 +94,7 @@ function TikTokCommentsEmpty({ as: Element = 'div', id, itemLink }: {
     <Element id={id} className="tiktok-comments__empty">
       <p>{t('comments.none')}</p>
       <a href={itemLink} target="_blank" rel="noreferrer">
-        {t('comments.viewOnTikTok')} <span aria-hidden="true">↗</span>
+        {t('comments.viewOnTikTok')}&nbsp;<span aria-hidden="true">↗</span>
       </a>
     </Element>
   );

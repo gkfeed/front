@@ -7,10 +7,12 @@ export function CopyLinkButton({
   url,
   className,
   compact = false,
+  copiedIcon,
 }: {
   url: string;
   className: string;
   compact?: boolean;
+  copiedIcon?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const [isCopied, setIsCopied] = useState(false);
@@ -37,7 +39,7 @@ export function CopyLinkButton({
 
   return (
     <button type="button" className={className} aria-label={compact ? label : undefined} onClick={copyLink}>
-      {compact ? <LinkIcon /> : null}
+      {compact && (isCopied && copiedIcon ? copiedIcon : <LinkIcon />)}
       <span className={compact ? 'sr-only' : undefined} aria-live="polite">{label}</span>
     </button>
   );
