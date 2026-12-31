@@ -30,12 +30,12 @@ function parseHltvPlayerStatsTable(
     const row = match[0] ?? '';
     const playerCell = getHltvStatsCell(row, 'players', 'st-player');
     const nickname = parseHltvPlayerNickname(playerCell);
-    const kdCell = getHltvStatsCell(row, 'kd');
+    const kd = parseHltvKillDeath(getHltvStatsCell(row, 'kd'));
     const kills = parseFirstHltvStatsNumber(getHltvStatsCell(row, 'st-kills'))
-      ?? parseHltvKillDeath(kdCell)?.[0]
+      ?? kd?.[0]
       ?? null;
     const deaths = parseFirstHltvStatsNumber(getHltvStatsCell(row, 'st-deaths'))
-      ?? parseHltvKillDeath(kdCell)?.[1]
+      ?? kd?.[1]
       ?? null;
     const assists = parseFirstHltvStatsNumber(getHltvStatsCell(row, 'st-assists'));
     const adr = parseFirstHltvStatsNumber(getHltvStatsCell(row, 'adr', 'st-adr'));
@@ -55,7 +55,7 @@ function parseHltvPlayerNickname(playerCell: string): string {
 }
 
 function parseHltvKillDeath(value: string): [number, number] | null {
-  const numbers = value.match(/\d+(?:\.\d+)?/g)?.slice(0, 2).map(Number) ?? [];
+  const numbers = htmlText(value).match(/\d+(?:\.\d+)?/g)?.slice(0, 2).map(Number) ?? [];
   return numbers.length === 2 && numbers.every(Number.isFinite)
     ? [numbers[0]!, numbers[1]!]
     : null;
@@ -75,7 +75,7 @@ function getHltvStatsCell(row: string, ...classNames: string[]): string {
 }
 
 function parseFirstHltvStatsNumber(value: string): number | null {
-  const number = value.match(/-?\d+(?:\.\d+)?/)?.[0];
+  const number = htmlText(value).match(/-?\d+(?:\.\d+)?/)?.[0];
   if (!number) return null;
   const parsed = Number(number);
   return Number.isFinite(parsed) ? parsed : null;
