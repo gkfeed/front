@@ -25,22 +25,14 @@ export interface HltvPage {
 
 export async function fetchHltvHtml(url: URL, context?: RequestExecutionContext): Promise<HltvPage> {
   try {
-    return await fetchHltvHtmlWithPublicHttp(url, context);
+    return await enrichHltvPage(await fetchHltvPageViaPublicHttp(url, context), context);
   } catch (error) {
     if (isHltvAccessDenied(error)) {
-      return fetchHltvHtmlWithAria2c(url, context);
+      return enrichHltvPage(await fetchHltvPageViaAria2c(url, context), context);
     }
     if (error instanceof PreviewError) throw error;
     throw new PreviewError('The HLTV page could not be fetched', 'fetch_failed');
   }
-}
-
-async function fetchHltvHtmlWithPublicHttp(url: URL, context?: RequestExecutionContext): Promise<HltvPage> {
-  return enrichHltvPage(await fetchHltvPageViaPublicHttp(url, context), context);
-}
-
-async function fetchHltvHtmlWithAria2c(url: URL, context?: RequestExecutionContext): Promise<HltvPage> {
-  return enrichHltvPage(await fetchHltvPageViaAria2c(url, context), context);
 }
 
 async function enrichHltvPage(page: HltvRawPage, context?: RequestExecutionContext): Promise<HltvPage> {

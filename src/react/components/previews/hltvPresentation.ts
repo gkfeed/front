@@ -1,3 +1,4 @@
+import { isCompletedHltvMapScore } from '../../../../shared/hltvScore';
 import type { HltvMatchSnapshot } from '../../../../shared/previewContracts';
 
 export function getHltvMapScoreClass(
@@ -16,14 +17,7 @@ export function getHltvMapScoreClass(
     : 'reader-card__hltv-current-map-score--loser';
 }
 
-export function isCompletedHltvMapScore(score: [string, string]): boolean {
-  const first = Number(score[0]);
-  const second = Number(score[1]);
-  return Number.isFinite(first)
-    && Number.isFinite(second)
-    && Math.max(first, second) >= 13
-    && Math.abs(first - second) >= 2;
-}
+export { isCompletedHltvMapScore };
 
 export function formatHltvCountdown(milliseconds: number, dayUnit = 'd'): string {
   const totalSeconds = Math.ceil(milliseconds / 1_000);

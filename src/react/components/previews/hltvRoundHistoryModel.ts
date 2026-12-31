@@ -3,6 +3,9 @@ import type {
   HltvRoundPreview,
 } from '../../../../shared/previewContracts';
 
+// Limit the number of DOM slots derived from a remote score or round ordinal.
+const MAX_DISPLAY_ROUNDS = 256;
+
 export type HltvRoundHistoryModel = {
   lastRound: number;
   roundNumbers: number[];
@@ -18,6 +21,7 @@ export function buildHltvRoundHistoryModel(
   if (rounds.length === 0) return null;
 
   const lastRound = roundCount ?? rounds.at(-1)!.round;
+  if (!Number.isInteger(lastRound) || lastRound < 1 || lastRound > MAX_DISPLAY_ROUNDS) return null;
   return {
     lastRound,
     roundNumbers: Array.from({ length: lastRound }, (_, index) => index + 1),
@@ -43,16 +47,9 @@ export function getHltvRoundSide(
 }
 
 function getSwapAfterRound(rounds: HltvRoundPreview[], lastRound: number): number | null {
-  const secondHalf = rounds
-    .filter((round) => round.half === 2)
-    .sort((first, second) => first.round - second.round)[0];
+  const secondHalf = rounds.find((round) => round.half === 2);
   if (secondHalf) {
-    const firstHalfRounds = rounds
-      .filter((round) => round.half === 1)
-      .map((round) => round.round);
-    return firstHalfRounds.length > 0
-      ? Math.max(...firstHalfRounds)
-      : Math.max(1, secondHalf.round - 1);
+    return rounds.filter((round) => round.half === 1).at(-1)?.round ?? Math.max(1, secondHalf.round - 1);
   }
   return lastRound > 12 ? 12 : null;
 }

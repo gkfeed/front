@@ -142,6 +142,15 @@ describe('mergeHltvLiveData', () => {
       .toEqual(previousSnapshot.playerStats);
   });
 
+  it('does not reuse player stats or team sides across maps at the same series score', () => {
+    const previous = createHltvPreview({ name: 'Dust2', score: ['13', '9'] }, []);
+    const next = createHltvPreview({ name: 'Nuke', score: ['0', '0'] }, []);
+    hltvSnapshotOf(previous)!.playerStats = [[{ nickname: 'A', kills: 12, deaths: 0, adr: 0 }], []];
+    hltvSnapshotOf(next)!.teamSides = null;
+
+    expect(hltvSnapshotOf(mergeHltvLiveData(next, previous))).toMatchObject({ playerStats: null, teamSides: null });
+  });
+
   it('clears the previous map round history when the next map starts at 0:0', () => {
     const previous = createHltvPreview(
       { name: 'Dust2', score: ['13', '9'] },

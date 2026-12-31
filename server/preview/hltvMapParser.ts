@@ -1,3 +1,4 @@
+import { isCompletedHltvMapScore, isHltvScore } from '../../shared/hltvScore.js';
 import type { HltvCurrentMapPreview, HltvMatchSnapshot } from '../../shared/previewContracts.js';
 import { htmlText, parseAttributes } from './html.js';
 
@@ -47,10 +48,9 @@ export function parseHltvMapNameAndScore(html: string): HltvCurrentMapPreview | 
   )?.[1];
   const scores = [...html.matchAll(
     /<div\b[^>]*class=(?:"[^"]*\bresults-team-score\b[^"]*"|'[^']*\bresults-team-score\b[^']*')[^>]*>([\s\S]*?)<\/div>/gi,
-  )].map((match) => htmlText(match[1] ?? ''));
+  )].slice(0, 2).map((match) => htmlText(match[1] ?? ''));
   const name = htmlText(nameMarkup ?? '');
-  if (!name || scores.length < 2 || !scores.slice(0, 2).every((score) => /^\d+$/.test(score))) return null;
-  return { name, score: [scores[0]!, scores[1]!] };
+  return name && isHltvScore(scores) ? { name, score: scores } : null;
 }
 
 export function getHltvMapSections(html: string): string[] {
@@ -66,12 +66,6 @@ export function getHltvMapSections(html: string): string[] {
 
 export function normalizeHltvMapName(mapName: string): string {
   return mapName.replace(/^de_/, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
-}
-
-function isCompletedHltvMapScore(score: [string, string]): boolean {
-  const first = Number(score[0]);
-  const second = Number(score[1]);
-  return Math.max(first, second) >= 13 && Math.abs(first - second) >= 2;
 }
 
 function hasHltvCompletedMap(html: string): boolean {

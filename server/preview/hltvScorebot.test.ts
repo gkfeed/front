@@ -132,6 +132,17 @@ describe('fetchHltvScorebotSnapshot', () => {
     ]);
   });
 
+  it('uses the new map history even if the first packet after the switch is not 0:0', async () => {
+    mockPublicEndpoint();
+    const players = { CT: [{ nick: 'A', score: 1, deaths: 0, assists: 0, damagePrRound: 100 }], TERRORIST: [] };
+    socketConnect.mockImplementation(() => createSocket([
+      { ...scoreboard(players), roundHistory: [{ winner: 'T', type: 'Target_Bombed' }] },
+      { ...scoreboard({ ...players, mapName: 'de_nuke' }), roundHistory: [{ winner: 'CT', type: 'Bomb_Defused' }] },
+    ]));
+
+    expect((await fetchScorebot())?.roundHistory).toEqual([{ round: 1, teamIndex: 0, outcome: 'bomb_defused' }]);
+  });
+
   it('does not apply an old log to a new map at 0:0', async () => {
     mockPublicEndpoint();
     socketConnect.mockImplementation(() => createSocket([
@@ -219,7 +230,7 @@ function scorebotHtml(url: string): string {
 }
 
 function createSocket(
-  scoreboards = [scoreboard({
+  scoreboards: unknown[] = [scoreboard({
   CT: [{ nick: 'rain', score: 1, deaths: 0, assists: 0, damagePrRound: 100 }],
   TERRORIST: [],
   })],

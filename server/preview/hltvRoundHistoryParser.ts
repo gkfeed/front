@@ -1,3 +1,4 @@
+import { isHltvScore } from '../../shared/hltvScore.js';
 import type { HltvRoundOutcome, HltvRoundPreview } from '../../shared/previewContracts.js';
 import { parseAttributes } from './html.js';
 import {
@@ -31,7 +32,7 @@ export function parseHltvRoundHistory(html: string): HltvRoundPreview[] | null {
     const secondIcon = secondTeam[index];
     const firstOutcome = parseHltvRoundOutcome(firstIcon);
     const secondOutcome = parseHltvRoundOutcome(secondIcon);
-    if (!firstOutcome && !secondOutcome) return [];
+    if (Boolean(firstOutcome) === Boolean(secondOutcome)) return [];
     return [{
       round: index + 1,
       teamIndex: (firstOutcome ? 0 : 1) as 0 | 1,
@@ -47,10 +48,11 @@ export function alignHltvRoundHistoryToScore(
   history: HltvRoundPreview[] | null,
   score: [string, string],
 ): HltvRoundPreview[] | null {
-  if (!history || history.length === 0) return history;
+  if (!history?.length || !isHltvScore(score)) return history;
   const expected = score.map(Number);
   const totalRounds = expected[0]! + expected[1]!;
-  if (!expected.every(Number.isInteger) || totalRounds !== history.length) return history;
+  if (totalRounds === 0) return [];
+  if (totalRounds !== history.length || history.some(({ round }, i) => round !== i + 1)) return history;
 
   const wins = [0, 0];
   history.forEach((round) => { wins[round.teamIndex] += 1; });
@@ -83,7 +85,6 @@ function parseHltvRoundOutcome(value: string | undefined): HltvRoundOutcome | nu
     case 'bomb_defused': return 'bomb_defused';
     case 'bomb_exploded': return 'bomb_exploded';
     case 'stopwatch': return 'stopwatch';
-    case 'emptyhistory': return null;
-    default: return value ? 'unknown' : null;
+    default: return null;
   }
 }

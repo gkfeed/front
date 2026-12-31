@@ -1,3 +1,4 @@
+import { parseCount } from './hltvScorebotValues.js';
 import { parseAttributes } from './html.js';
 
 export type HltvScorebotEndpoint = {
@@ -13,10 +14,10 @@ export function parseHltvScorebotEndpoint(html: string): HltvScorebotEndpoint | 
   if (!scoreboardTag) return null;
 
   const attributes = parseAttributes(scoreboardTag);
-  const scorebotId = attributes['data-scorebot-id'];
-  const team1Id = attributes['data-team1-id'];
+  const scorebotId = attributes['data-scorebot-id']?.trim();
+  const team1Id = attributes['data-team1-id']?.trim();
   const rawUrl = attributes['data-scorebot-url']?.split(',').at(-1)?.trim();
-  if (!scorebotId || !team1Id || !rawUrl) return null;
+  if (!scorebotId || !team1Id || !parseCount(team1Id) || !rawUrl) return null;
 
   try {
     const url = new URL(rawUrl);
