@@ -121,3 +121,9 @@
 .reader-card__spotify-actions :disabled {
   opacity: 0.6;
 }
+
+:root[data-theme="latte"] .reader-card__spotify-actions > :disabled {
+  opacity: 1;
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+}

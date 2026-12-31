@@ -130,6 +130,11 @@
 }
 
 .reader-card__rezka-feed-button:disabled { opacity: 0.65; cursor: wait; }
+:root[data-theme="latte"] .reader-card__rezka-feed-button:disabled {
+  opacity: 1;
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+}
 .reader-card__rezka-feed-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 
 .reader-card__rezka-badge--tnt {

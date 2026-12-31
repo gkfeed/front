@@ -5,6 +5,10 @@
 }
 
 :root[data-theme="latte"] {
+  /* Text on tinted surfaces needs deeper shades than focus rings and fills. */
+  --color-score-viewed: var(--color-accent-border);
+  --color-focus-text: #174eba;
+  --color-danger-text: var(--color-danger-border);
   --color-page: #eff1f5;
   --color-surface: #e6e9ef;
   --color-surface-muted: #dce0e8;

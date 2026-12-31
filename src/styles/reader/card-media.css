@@ -117,6 +117,10 @@
   line-height: 1.45;
 }
 
+:root[data-theme="latte"] .reader-card__media-error > span {
+  color: var(--color-ink);
+}
+
 .reader-card__media-error > a {
   margin-top: 6px;
   color: var(--color-link, var(--color-ink-strong));

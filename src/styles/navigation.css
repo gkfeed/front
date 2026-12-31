@@ -52,6 +52,10 @@
   transition: background-color var(--ease), color var(--ease);
 }
 
+:root[data-theme="latte"] .nav__link:not(.active, :hover) {
+  color: var(--color-muted);
+}
+
 .nav__link:hover,
 .nav__link.active {
   color: var(--color-ink-inverse);

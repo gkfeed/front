@@ -154,6 +154,10 @@
   white-space: nowrap;
 }
 
+:root[data-theme="latte"] .creator__preset-status {
+  color: color-mix(in srgb, var(--color-accent-border) 85%, var(--color-ink-strong));
+}
+
 .creator__presets + .creator__fields {
   padding-top: 15px;
   border-top: 1px solid var(--color-control-border);
