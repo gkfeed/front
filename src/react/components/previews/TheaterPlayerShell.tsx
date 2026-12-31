@@ -45,7 +45,7 @@ export function TheaterPlayerShell({
                 <span className="reader-card__exit-theater-short">{t('preview.exitTheaterShort')}</span>
                 <span className="reader-card__exit-theater-full">{t('preview.exitTheater')}</span>
               </>
-            ) : t('preview.theater')}
+            ) : <span className="reader-card__enter-theater-label">{t('preview.theater')}</span>}
           </PlayerToggle>
         </div>
         <div className={`reader-card__player-content${aside ? ' reader-card__player-content--with-aside' : ''}`}>

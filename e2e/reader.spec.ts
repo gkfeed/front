@@ -259,6 +259,40 @@ test.describe('Reader fullscreen with theater mode', () => {
     });
   }
 
+  test.describe('Russian YouTube card at 320px', () => {
+    test.use({ locale: 'ru-RU', viewport: { width: 320, height: 760 } });
+
+    for (const withTimecodes of [true, false]) {
+      test(`fits one row after exiting theater ${withTimecodes ? 'with' : 'without'} timecodes`, async ({ page }) => {
+        const timecodes = withTimecodes ? [{ title: 'Начало', seconds: 0, thumbnailUrl: null }] : [];
+        await page.route('**/bff/youtube-timecodes**', route => route.fulfill({ json: { timecodes } }));
+        await page.goto('/reader');
+        const loaded = page.waitForResponse('**/bff/youtube-timecodes**');
+        await page.locator('.reader-card__preview-trigger').click();
+        await loaded;
+        await page.getByRole('button', { name: 'Выйти из театрального режима' }).click();
+
+        const toolbar = page.locator('.reader-card__player-toolbar');
+        const buttons = toolbar.getByRole('button');
+        const enter = toolbar.getByRole('button', { name: 'Войти в театральный режим' });
+        await expect(enter).toBeVisible();
+        await expect(buttons).toHaveText(withTimecodes
+          ? ['Таймкоды', '2x', 'Комментарии', '↗']
+          : ['2x', 'Комментарии', '↗'], { useInnerText: true });
+        const bounds = await measureBox(toolbar);
+        const row = await measureBox(enter);
+        for (const button of await buttons.all()) {
+          const box = await measureBox(button);
+          expect(box.y).toBe(row.y);
+          expect(box.height).toBe(40);
+          expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+          expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+          expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        }
+      });
+    }
+  });
+
   test('hides the Reader fullscreen control while theater mode is open', async ({ page }) => {
     await page.goto('/reader');
     const playVideo = page.getByRole('button', { name: 'Play video Theater video' });

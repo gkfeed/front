@@ -182,6 +182,44 @@
 
 /* The toolbar sits above the stage, so a narrow 16:9 stage needs no overlay clearance. */
 @media (max-width: 640px) {
+  .reader-card--youtube .reader-card__player-shell:not(.reader-card__player-shell--theater)
+  .reader-card__player-toolbar {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px;
+
+    & > button {
+      min-width: 40px;
+      min-height: 40px;
+      justify-content: center;
+      padding: 2px;
+      font-size: 12px;
+    }
+
+    & > :is(.reader-card__timecodes-toggle, .reader-card__comments-toggle) {
+      flex: 1;
+      min-width: max-content;
+    }
+
+    & > .reader-card__comments-toggle {
+      flex-grow: 1.24;
+    }
+
+    & > .reader-card__resume-toggle {
+      flex-basis: 100%;
+      max-width: 100%;
+    }
+
+    & > .reader-card__theater-toggle {
+      font-size: 18px;
+    }
+
+    & .reader-card__enter-theater-label,
+    & :is(.reader-card__timecodes-toggle, .reader-card__comments-toggle) > [aria-hidden] {
+      display: none;
+    }
+  }
+
   .reader-card--youtube .reader-card__preview--player > .reader-card__media-error {
     min-height: 0;
     gap: 6px;
