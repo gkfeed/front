@@ -184,11 +184,13 @@
 }
 
 .mcp button { justify-self: start; }
+.passkeys .passkeys__remove,
 .mcp .mcp__revoke {
   color: var(--color-danger-text, var(--color-danger));
   border-color: color-mix(in srgb, var(--color-danger) 34%, transparent);
   background: color-mix(in srgb, var(--color-danger) 7%, transparent);
 }
+.passkeys .passkeys__remove:not(:disabled):hover,
 .mcp .mcp__revoke:not(:disabled):hover {
   background: color-mix(in srgb, var(--color-danger) 16%, transparent);
 }
