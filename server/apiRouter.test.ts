@@ -320,6 +320,31 @@ describe('BFF HTTP router', () => {
     expect(useCases.openGraph).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ['article', 'Invalid preview contract'],
+    ['article-summary', 'Invalid article contract'],
+  ])('keeps invalid results from %s out of the shared article cache', async (route, error) => {
+    const cache = createBffResultCache();
+    const useCases = createPreviewUseCaseMocks();
+    vi.mocked(useCases.article).mockResolvedValueOnce({
+      url: 'https://example.com/story', title: 'Story', byline: null, excerpt: null, blocks: [],
+    });
+    const request = (path: string) => handleBffRequest(
+      new URL(`http://localhost/bff/${path}?url=https://example.com/story`),
+      createResponse(), undefined, useCases, 'test', undefined, cache,
+    );
+
+    vi.stubEnv('OPENROUTER_API_KEY', 'test-key');
+    try {
+      await expect(request(route)).rejects.toThrow(error);
+      await expect(request('article')).resolves.toBe(true);
+      await expect(request('article')).resolves.toBe(true);
+      expect(useCases.article).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('expires ordinary previews after one minute and articles after five minutes', async () => {
     let timestamp = 1_000;
     const cache = createBffResultCache({ now: () => timestamp });
