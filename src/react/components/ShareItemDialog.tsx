@@ -6,6 +6,7 @@ import { useShareItem } from '../adapters/reader/useShareItem';
 import { SHARE_NOTE_MAX_LENGTH } from '../domain/inbox';
 import { trapFocus } from '../platform/focusTrap';
 import type { FeedItem } from '../types';
+import { CheckIcon } from './Icons';
 
 const NOTE_COUNTER_THRESHOLD = 100;
 
@@ -76,8 +77,8 @@ export function ShareItemDialog({ item, onClose }: { item: FeedItem; onClose: ()
         <p className="share-dialog__item">{item.title || item.link}</p>
         {isSent ? (
           <>
-            <p className="share-dialog__sent" role="status">
-              <span aria-hidden="true">✓</span> {t('share.sent', { id: recipientId })}
+            <p className="share-dialog__sent ui-check-label" role="status">
+              <CheckIcon size={18} strokeWidth={2.3} />{t('share.sent', { id: recipientId })}
             </p>
             <div className="share-dialog__actions">
               <button ref={doneRef} type="button" className="ui-primary-button" onClick={onClose}>{t('share.done')}</button>

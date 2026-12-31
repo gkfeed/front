@@ -8,6 +8,7 @@ import { useTikTokComments } from '../../hooks/useTikTokComments';
 import { useTikTokCommentsPreference } from '../../hooks/useTikTokCommentsPreference';
 import { trapFocus } from '../../platform/focusTrap';
 import { CopyLinkButton } from '../CopyLinkButton';
+import { CheckIcon } from '../Icons';
 import { TikTokCommentsContent } from './TikTokCommentsContent';
 
 export function TikTokComments({ item }: { item: FeedItem }) {
@@ -86,7 +87,7 @@ export function TikTokComments({ item }: { item: FeedItem }) {
           <CopyLinkButton
             url={item.link}
             compact={isDialogOpen}
-            copiedIcon={<span aria-hidden="true">✓</span>}
+            copiedIcon={<CheckIcon size={22} strokeWidth={2.3} />}
             className="tiktok-comments__copy-link"
           />
           <button

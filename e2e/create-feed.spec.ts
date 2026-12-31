@@ -355,6 +355,7 @@ test(`fills and saves the ${preset.title} preset without a typed URL`, async ({ 
 
   await addFeed(page);
   await expect(shortcuts.getByRole('button', { name: `${preset.title}, already added`, exact: true })).toBeDisabled();
+  await expect(shortcuts.locator('.creator__preset-status', { hasText: /^Already added$/ }).first().locator('svg')).toBeVisible();
   await expect(url).toHaveCount(0);
   expect(saved).toEqual([preset]);
 });

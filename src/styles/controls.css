@@ -40,6 +40,20 @@
   cursor: not-allowed;
 }
 
+/* Text led by an icon that stays centred on the first line when the text wraps. */
+.ui-check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.28em;
+}
+
+.ui-check-label > svg {
+  flex: none;
+  height: 1lh;
+  /* Offset the empty space inside the icon. */
+  margin-inline-start: -0.2em;
+}
+
 /* Compact primary action used by empty and error states. */
 .ui-button--accent {
   padding: 8px 16px;

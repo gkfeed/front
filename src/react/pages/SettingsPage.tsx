@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import '../../styles/settings-page.css';
 
 import { FeedPriorityPicker } from '../components/FeedPriorityPicker';
+import { CheckIcon } from '../components/Icons';
 import { PasskeySettings } from '../components/PasskeySettings';
 import { McpSettings } from '../components/McpSettings';
 import { InboxPicker } from '../components/InboxPicker';
@@ -32,7 +33,7 @@ export function SettingsPage() {
     <section className="settings-page" aria-labelledby="settings-page-title">
       <header className="settings-page__header">
         <h1 id="settings-page-title">{t('pages.settings')}</h1>
-        <span>✓ {t('settings.autosave')}</span>
+        <span className="ui-check-label"><CheckIcon size={16} strokeWidth={2.3} />{t('settings.autosave')}</span>
       </header>
 
       <SettingsSection section="general">

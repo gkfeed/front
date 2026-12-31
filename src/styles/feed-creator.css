@@ -141,6 +141,7 @@
 .creator__preset-status {
   color: var(--color-accent-border);
   font-size: 0.81rem;
+  gap: 0.12em;
   white-space: nowrap;
 }
 
