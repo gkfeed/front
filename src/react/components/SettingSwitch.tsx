@@ -1,11 +1,14 @@
 import { useId } from 'react';
+import { InfoIcon } from './Icons';
 
 export function SettingLabel({ title, description }: { title: string; description: string }) {
   const id = useId();
   return (
     <span className="setting-label">
       {title}
-      <button type="button" aria-label={title} popoverTarget={id}>i</button>
+      <button type="button" aria-label={title} popoverTarget={id}>
+        <InfoIcon />
+      </button>
       <span id={id} popover="auto">{description}</span>
     </span>
   );
