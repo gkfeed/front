@@ -107,7 +107,7 @@ describe('feed score visualization', () => {
     expect(screen.getByRole('status').textContent).toBe('1 feed');
     const search = screen.getByRole<HTMLInputElement>('searchbox');
     fireEvent.change(search, { target: { value: 'missing' } });
-    expect(screen.getByRole('status').textContent).toBe('No feeds found');
+    expect(screen.getByRole('status').textContent).toBe('No feeds foundTry another search.');
     expect(screen.queryByRole('list')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reset search' }));
     expect(search.value).toBe('');
@@ -147,7 +147,7 @@ describe('feed score visualization', () => {
     expect(screen.getByRole('status').textContent).toBe('2 ленты · 15 записей');
     filter('нет');
     expect(document.activeElement).toBe(search);
-    expect(screen.getByRole('status').textContent).toBe('Ленты не найдены');
+    expect(screen.getByRole('status').textContent).toBe('Ленты не найденыПопробуйте изменить запрос.');
     expect(container.querySelector('.feed-scores__table')).toBeNull();
     expect(container.querySelector('.feed-scores__coverage')).toBeNull();
     expect(container.querySelector('.feed-scores__summary')).toBeNull();
@@ -201,6 +201,7 @@ describe('feed score visualization', () => {
     vi.mocked(getFeedRecommendationScores).mockResolvedValue({ ...data, feeds: [] });
     renderScores();
     expect(await screen.findByRole('heading', { name: 'Not enough data yet', level: 2 })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Keep or delete cards to see your stats')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open reader' }).getAttribute('href')).toBe('/reader?view=review');
     expect(screen.getByRole('button', { name: 'Refresh' }).hasAttribute('disabled')).toBe(false);

@@ -56,14 +56,10 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           <button type="button" className="ui-button--secondary" onClick={retry}>{t('live.tryAgain')}</button>
         </StateMessage>
       ) : !scores.length ? (
-        <div className="feed-scores__empty">
-          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none">
-            <path d="M4 20h16M6 16v-5m6 5V4m6 12V8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-          </svg>
-          <h2>{t('feedScores.emptyTitle')}</h2>
-          <p>{t('feedScores.emptyDescription')}</p>
+        <StateMessage kind="empty" title={t('feedScores.emptyTitle')} message={t('feedScores.emptyDescription')}
+          icon={<path d="M4 20h16M6 16v-5m6 5V4m6 12V8" />}>
           <Link className="ui-button--accent" to="/reader?view=review">{t('feedScores.openReader')}</Link>
-        </div>
+        </StateMessage>
       ) : <>
         <div className="feed-scores__toolbar">
           <FeedSearch inputRef={searchInput} value={query} onChange={setQuery} />
@@ -87,17 +83,12 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
             </ul>
           </div>
         ) : (
-          <div className="feed-scores__empty feed-scores__no-results">
-            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
-              <circle cx="10.5" cy="10.5" r="7.5" />
-              <path d="m16 16 4 4" />
-            </svg>
-            <p role="status">{t('feedScores.noResults')}</p>
-            <button type="button" onClick={() => {
+          <StateMessage kind="search" announce title={t('feedScores.noResults')} message={t('feedScores.noResultsHint')}>
+            <button type="button" className="ui-button--secondary" onClick={() => {
               setQuery('');
               searchInput.current?.focus();
             }}>{t('feedScores.resetSearch')}</button>
-          </div>
+          </StateMessage>
         )}
         {rows.length > 0 && <div className="feed-scores__coverage">
           <p role="status">{search ? feedCount : t('feedScores.coverage', {

@@ -51,6 +51,12 @@
   justify-self: center;
 }
 
+.state-message .ui-button--accent {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* The message stands in for a whole page that would set its own padding. */
 main > .state-message {
   padding: 84px 16px 12px;

@@ -5,18 +5,24 @@ import '../../styles/state-message.css';
 type StateMessageProps = {
   title: string;
   message: string;
-  kind: 'search' | 'error' | 'missing';
   /** Take less room next to other content. */
   compact?: boolean;
   headingLevel?: 2 | 3;
-  children: ReactNode;
-};
+  children?: ReactNode;
+} & (
+  | { kind: 'error' | 'missing'; icon?: never; announce?: never }
+  /** Set `announce` when the page has no other live region for the search results. */
+  | { kind: 'search'; icon?: never; announce?: boolean }
+  /** `icon` holds the shapes of a 24 by 24 outline icon. */
+  | { kind: 'empty'; icon: ReactNode; announce?: never }
+);
 
 /** The element that took focus from a button that went away on retry. */
 let focusHolder: Element | null = null;
 
-export function StateMessage({ title, message, kind, compact = false, headingLevel = 2, children }: StateMessageProps) {
+export function StateMessage({ title, message, kind, icon, announce = false, compact = false, headingLevel = 2, children }: StateMessageProps) {
   const root = useRef<HTMLDivElement>(null);
+  const isProblem = kind === 'error' || kind === 'missing';
   const Heading = `h${headingLevel}` as const;
 
   // A retry replaces this message with a loading state. Keep the focus nearby
@@ -42,7 +48,7 @@ export function StateMessage({ title, message, kind, compact = false, headingLev
   return (
     <div ref={root} className={`state-message state-message--${kind}${compact ? ' state-message--compact' : ''}`}>
       <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
-        {kind === 'error' ? (
+        {kind === 'empty' ? icon : kind === 'error' ? (
           <>
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7.5v5.5M12 16.5v.01" />
@@ -54,7 +60,7 @@ export function StateMessage({ title, message, kind, compact = false, headingLev
           </>
         )}
       </svg>
-      <div className="state-message__text" role={kind === 'search' ? undefined : 'alert'}>
+      <div className="state-message__text" role={isProblem ? 'alert' : announce ? 'status' : undefined}>
         <Heading className="state-message__title">{title}</Heading>
         <p className="state-message__message">{message}</p>
       </div>

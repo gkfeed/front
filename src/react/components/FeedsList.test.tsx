@@ -36,7 +36,7 @@ describe('FeedListPage', () => {
     expect(card.querySelector('svg.feed__chevron[aria-hidden="true"]')).toBeTruthy();
     expect(screen.getByText('Showing 1 feed.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search feeds'), { target: { value: 'missing' } });
-    await waitFor(() => expect(screen.getByText('No matching feeds.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('No matching feeds')).toBeTruthy());
     expect(screen.getByText('No feeds found for search term missing.')).toBeTruthy();
   });
 
@@ -100,8 +100,9 @@ describe('FeedListPage', () => {
     expect(within(alert).getByRole('heading', { name: 'Could not load your feeds' })).toBeTruthy();
     expect(within(alert).getByText('Your session has expired. Please sign in again.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText(/No feeds yet/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'No feeds yet' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Add feed' }).getAttribute('href')).toBe('/create');
+    expect(screen.getAllByRole('link', { name: 'Add feed' }).map(link => link.getAttribute('href'))).toEqual(['/create', '/create']);
   });
 });
