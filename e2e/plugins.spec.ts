@@ -2,6 +2,33 @@ import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
 import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './mockReader';
 
+test.describe('settings choices', () => {
+  test.use({ locale: 'ru-RU' });
+
+  test('keeps equal columns or stacks the entire group when labels no longer fit', async ({ page }) => {
+    await mockSession(page);
+    await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
+    await page.goto('/settings');
+    await page.locator('.settings-page__plugins summary').click();
+    const groups = page.locator('.settings-menu__choices');
+    await expect(groups).toHaveCount(5);
+
+    for (const width of [390, 320, 375, 980, 1366]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => groups.evaluateAll((elements) => elements.map((group) => {
+        const buttons = Array.from(group.querySelectorAll('button'));
+        const first = buttons[0];
+        if (group.parentElement!.scrollWidth > group.parentElement!.clientWidth) return 'overflow';
+        if (buttons.some((button) => Math.abs(button.offsetWidth - first.offsetWidth) > 1
+          || button.scrollWidth > button.clientWidth)) return 'uneven or overflowing';
+        if (buttons.every((button) => button.offsetTop === first.offsetTop)) return 'row';
+        if (buttons.every((button) => button.offsetLeft === first.offsetLeft)) return 'column';
+        return 'partial row';
+      }))).toEqual(['row', 'row', width === 320 ? 'column' : 'row', 'row', 'row']);
+    }
+  });
+});
+
 test('protects the standalone settings route', async ({ page }) => {
   await page.route('**/api/v2/me', (route) => route.fulfill({ status: 401 }));
   await page.goto('/settings');
