@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { feedDisplayTitle, feedTypeLabel } from '../presentation/feedLabels';
@@ -6,8 +5,10 @@ import { getFeedTypeLabel, STEAM_WISHLIST_FEED } from '../../../shared/feedTypes
 import { parseUrl } from '../domain/feedItemUrls';
 import { feedSourceLabel } from '../domain/feedSourceLabel';
 import { isInboxFeed } from '../domain/inbox';
+import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import type { Feed } from '../types';
 import { getFeedIcon } from './feedIcons';
+import { CheckIcon } from './Icons';
 import { InboxDetails } from './InboxDetails';
 
 function sourceAddress(feed: Feed) {
@@ -59,22 +60,9 @@ export function FeedDetails({ feed }: { feed: Feed }) {
 
 function SourceActions({ address }: { address: string }) {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-
-  useEffect(() => {
-    if (status !== 'copied') return;
-    const timer = window.setTimeout(() => setStatus('idle'), 2000);
-    return () => window.clearTimeout(timer);
-  }, [status]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(address);
-      setStatus('copied');
-    } catch {
-      setStatus('error');
-    }
-  }
+  const { copy, resultFor } = useCopyFeedback();
+  const result = resultFor(address);
+  const isCopied = result === 'copied';
 
   return (
     <>
@@ -86,17 +74,19 @@ function SourceActions({ address }: { address: string }) {
           </svg>
           {t('feedDetails.open')}
         </a>
-        <button type="button" className="ui-button--secondary" onClick={copy}>
-          {status !== 'copied' && (
+        <button type="button" className="ui-button--secondary" aria-label={t('feedDetails.copy')}
+          onClick={() => void copy(address)}>
+          {isCopied ? <CheckIcon /> : (
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="8" y="8" width="12" height="13" rx="2" />
               <path d="M15 5V3H4v13h1" />
             </svg>
           )}
-          <span aria-live="polite">{status === 'copied' ? t('feedDetails.copied') : t('feedDetails.copy')}</span>
+          {t(isCopied ? 'feedDetails.copied' : 'feedDetails.copy')}
         </button>
+        <span className="sr-only" role="status">{isCopied && t('feedDetails.copied')}</span>
       </div>
-      {status === 'error' && <p className="field__error" role="alert">{t('feedDetails.copyError')}</p>}
+      {result === 'error' && <p className="field__error" role="alert">{t('feedDetails.copyError')}</p>}
     </>
   );
 }
