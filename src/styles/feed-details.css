@@ -141,6 +141,23 @@
   color: var(--color-danger-text, var(--color-danger));
 }
 
+.feed-details__skeleton-icon {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+}
+
+.feed-details__card header .feed-details__skeleton-icon + div {
+  flex: 1;
+  min-width: 0;
+}
+
+.feed-details__skeleton-button {
+  height: 44px;
+  border-radius: 12px;
+}
+
 @media (max-width: 760px) {
   .feeds-page.feed-details {
     padding-inline: 12px;

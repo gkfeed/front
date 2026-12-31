@@ -158,6 +158,12 @@
   color: color-mix(in srgb, var(--color-accent-border) 85%, var(--color-ink-strong));
 }
 
+.creator__loading {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
 .creator__presets + .creator__fields {
   padding-top: 15px;
   border-top: 1px solid var(--color-control-border);

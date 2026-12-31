@@ -113,7 +113,7 @@ export function FeedCreator({ drafts, presets }: {
             })}
           </div>
         )}
-        {mode === 'preset' && presets.isLoading && <div role="status">{t('feed.loadingPeriod')}</div>}
+        {mode === 'preset' && presets.isLoading && <p className="creator__loading" role="status">{t('feed.loadingPeriod')}</p>}
         {mode === 'preset' && presets.errorMessage && (
           <StateMessage kind="error" compact title={t('feed.errorTitle')} message={presets.errorMessage}>
             <button type="button" className="ui-button--secondary" onClick={presets.retry}>{t('live.tryAgain')}</button>

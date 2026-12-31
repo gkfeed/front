@@ -47,6 +47,21 @@ describe('FeedPage', () => {
     expect(vi.mocked(getFeedById)).not.toHaveBeenCalled();
   });
 
+  it('announces loading once and hides the placeholder from screen readers', async () => {
+    let resolve!: (feed: typeof NEWS) => void;
+    vi.mocked(getFeedById).mockReturnValue(new Promise((done) => { resolve = done; }));
+    renderFeedPage('/feed/1');
+
+    expect((await screen.findByRole('status')).textContent).toBe('Loading feed source');
+    expect(screen.getByRole('link', { name: 'All feeds' })).toBeTruthy();
+    expect(document.querySelector('.feed-details__card')?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.queryByRole('heading')).toBeNull();
+
+    resolve(NEWS);
+    expect(await screen.findByRole('heading', { name: 'News' })).toBeTruthy();
+    expect(document.querySelector('.ui-skeleton')).toBeNull();
+  });
+
   it('offers retry for load failures', async () => {
     vi.mocked(getFeedById)
       .mockRejectedValueOnce(new Error('offline'))
