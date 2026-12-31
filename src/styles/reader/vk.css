@@ -199,17 +199,20 @@
   aspect-ratio: 16 / 9;
   place-content: center;
   justify-items: center;
-  gap: 14px;
-  color: var(--color-muted);
+  gap: 8px;
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .reader-card__vk-deleted-icon {
   position: relative;
   display: block;
-  width: 48px;
-  height: 48px;
-  border: 3px solid currentColor;
+  width: 32px;
+  height: 32px;
+  color: var(--color-muted);
+  border: 2px solid currentColor;
   border-radius: 50%;
 }
 
@@ -217,8 +220,8 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 37px;
-  height: 3px;
+  width: 25px;
+  height: 2px;
   border-radius: 999px;
   background: currentColor;
   content: '';
