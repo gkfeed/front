@@ -244,13 +244,39 @@ test('keeps existing keys manageable without browser registration support', asyn
   await security.locator('summary').click();
   await expect(security.getByText('Add passkey')).toBeDisabled();
   await expect(security.getByText(/This browser can’t create passkeys/)).toBeVisible();
-  await expect(security.getByText(/Last used/)).toHaveCount(2);
+  await expect(security.getByText(/^Used .+ at /)).toHaveCount(2);
   await security.getByText('Delete').first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Phone');
   await expect(dialog).not.toContainText('last passkey');
   await dialog.getByText('Cancel').click();
   await expect(dialog).toHaveCount(0);
+});
+
+test('aligns passkey actions and identifies unnamed keys by creation date on removal', async ({ context, page, baseURL }) => {
+  await mockCookieSession(context);
+  await context.addCookies([{ name: 'gkfeed.session', value: 'fixture-session', url: baseURL!, httpOnly: true }]);
+  const key = { id: 'AQ', name: 'Laptop'.repeat(12), created_at: '2026-03-20T12:00:00Z', last_used_at: null };
+  await page.route('**/api/v1/auth/credentials', (route) => route.fulfill({ json: [key, { ...key, id: 'Ag', name: '' }] }));
+  await page.goto('/settings#security');
+  const security = page.locator('#security');
+  await expect(security.getByText('Unnamed')).toBeVisible();
+  const buttons = security.getByRole('button', { name: 'Delete' });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const positions = await buttons.evaluateAll((elements, width) => elements.map((button) => {
+      const row = button.parentElement!.getBoundingClientRect();
+      const text = button.previousElementSibling!.getBoundingClientRect();
+      const action = button.getBoundingClientRect();
+      return width === 390
+        ? action.right === row.right && action.left >= text.right
+        : action.left === row.left && action.top >= text.bottom;
+    }), width);
+    expect(positions).toEqual([true, true]);
+  }
+  const created = await security.getByText(/^Created /).last().innerText();
+  await buttons.last().click();
+  await expect(page.getByRole('dialog')).toHaveAccessibleName(`Delete “${created.slice('Created '.length)}”?`);
 });
 
 test('keeps the security card closed until it is opened by keyboard', async ({ context, page, baseURL }) => {

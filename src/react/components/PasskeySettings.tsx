@@ -31,12 +31,17 @@ export function PasskeySettings({ heading }: { heading: ReactNode }) {
     </StateMessage>}
     {keys?.length === 0 && <p>{t('passkeys.empty')}</p>}
     {keys?.map((key) => {
-      const name = key.name || date(key.created);
+      const created = date(key.created);
+      const name = key.name || created;
+      const used = key.used ? new Date(key.used) : null;
       return <div className="passkeys__row" key={key.id}>
         <div>
-          <strong>{name}</strong>
-          <small>{t('passkeys.created', { date: date(key.created) })}</small>
-          <small>{key.used ? t('passkeys.used', { date: date(key.used) }) : t('passkeys.never')}</small>
+          <strong>{key.name || t('passkeys.unnamed')}</strong>
+          <small>{t('passkeys.created', { date: created })}</small>
+          <small>{used ? t('passkeys.used', {
+            date: used.toLocaleDateString(i18n.language, { dateStyle: 'medium' }),
+            time: used.toLocaleTimeString(i18n.language, { timeStyle: 'short' }),
+          }) : t('passkeys.never')}</small>
         </div>
         <button className="ui-button--secondary passkeys__remove" onClick={() => setAction({ id: key.id, name })}>{t('passkeys.remove')}</button>
       </div>;
