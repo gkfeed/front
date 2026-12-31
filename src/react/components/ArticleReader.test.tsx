@@ -10,6 +10,7 @@ import { FeatureUseCasesContext } from '../state/featureUseCasesContext';
 import { ArticleReaderDialog } from './ArticleReaderDialog';
 import { ArticleReaderLink, ArticleReaderOverlay } from './ArticleReader';
 import { useArticleReader } from '../hooks/useArticleReader';
+import { createStatusError } from '../testUtils';
 
 afterEach(cleanup);
 
@@ -139,6 +140,13 @@ describe('article summary', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Первое предложение. Второе предложение.')).toBeTruthy();
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('explains that a missing server key disables summaries', async () => {
+    mount(vi.fn().mockRejectedValue(createStatusError('unavailable', 503)));
+    fireEvent.click(screen.getByRole('button', { name: 'Summary' }));
+    expect((await screen.findByRole('alert')).textContent)
+      .toBe('Summaries are unavailableAn OpenRouter key is required on the server.');
   });
 
   it('aborts a pending summary when the dialog unmounts', async () => {

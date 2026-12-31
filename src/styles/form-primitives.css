@@ -74,6 +74,6 @@
 }
 
 .field__error {
-  color: var(--color-danger-border);
+  color: var(--color-danger-text, var(--color-danger));
   font-weight: 700;
 }

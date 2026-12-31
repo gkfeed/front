@@ -13,6 +13,11 @@
   padding-top: 52px;
 }
 
+.reader__state .state-message {
+  width: 100%;
+  padding: 0;
+}
+
 .reader__state h2,
 .reader__state p {
   margin: 0;
@@ -23,20 +28,12 @@
   font-size: 18px;
 }
 
-.reader__state[role="alert"] p {
-  color: var(--color-ink);
-}
-
 .reader__state--done > svg {
   color: var(--color-accent);
 }
 
 :root[data-theme="latte"] .reader__state--done > svg {
   color: var(--color-accent-border);
-}
-
-.reader__state[role="alert"] > svg {
-  color: var(--color-danger);
 }
 
 .reader__state button {

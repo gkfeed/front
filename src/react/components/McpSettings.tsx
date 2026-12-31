@@ -1,6 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { StateMessage } from './StateMessage';
+
 type Permissions = { read: boolean; write: boolean; delete: boolean };
 type Key = Permissions & { id: string; name: string; expiresAt: string | null; lastUsedAt: string | null };
 const defaultAccess = { read: true, write: false, delete: false };
@@ -37,7 +39,7 @@ function Access({ value, change, existing }: { existing?: boolean; value: Permis
           }} />
       </label>
     ))}
-    {minimum && <small role="alert">{t('mcp.minimum')}</small>}
+    {minimum && <small className="field__error" role="alert">{t('mcp.minimum')}</small>}
   </div>;
 }
 
@@ -86,7 +88,7 @@ function RevokeDialog({ target, close, revoked }: {
     <form onSubmit={event => { event.preventDefault(); void revoke(); }}>
       <h2 id="mcp-revoke-title">{t('mcp.confirm', { name: target.name })}</h2>
       <p id="mcp-revoke-warning">{t('mcp.warning')}</p>
-      {failed && <p role="alert">{t('mcp.revokeError')}</p>}
+      {failed && <p className="field__error" role="alert">{t('mcp.revokeError')}</p>}
       <div className="ui-actions__confirm">
         <button type="button" className="ui-button--secondary" disabled={busy} onClick={close}>{t('mcp.cancel')}</button>
         <button type="submit" className="ui-button--danger" aria-disabled={busy}>{t('mcp.revoke')}</button>
@@ -111,7 +113,7 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
   const [access, setAccess] = useState<Permissions>(defaultAccess);
   const [secret, setSecretValue] = useState('');
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<'load' | 'update'>();
   const [name, setName] = useState('');
   const [days, setDays] = useState(90);
 
@@ -139,7 +141,7 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
       <button className="ui-button--secondary" type="button" onClick={() => void copy(target)}>
         {t(`mcp.${target}`)}
       </button>
-      <small role="status" className={message === 'copyError' ? 'mcp__copy-error' : undefined}>
+      <small role="status" className={message === 'copyError' ? 'field__error' : undefined}>
         {message && t(`mcp.${message}`)}
       </small>
     </>;
@@ -147,13 +149,15 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
 
   async function refresh(action?: () => Promise<void>) {
     setBusy(true);
-    setFailed(false);
+    setFailure(undefined);
+    let step: 'update' | 'load' = 'update';
     try {
       await action?.();
+      step = 'load';
       const response = await request('GET');
       setKeys(await response.json() as Key[]);
     } catch {
-      setFailed(true);
+      setFailure(step);
     } finally {
       setBusy(false);
     }
@@ -168,10 +172,10 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
     <div className="mcp__actions">
       {copyButton('copyPrompt')}
     </div>
-    {failed && <div className="settings-load-error" role="alert">
-      {t('mcp.error')}
-      <button className="ui-button--secondary" type="button" onClick={() => void refresh()}>{t('mcp.retry')}</button>
-    </div>}
+    {failure === 'load' && <StateMessage kind="error" compact headingLevel={3} title={t('mcp.loadError')} message={t('app.loadErrorHint')}>
+      <button type="button" className="ui-button--secondary" onClick={() => void refresh()}>{t('live.tryAgain')}</button>
+    </StateMessage>}
+    {failure === 'update' && <p className="field__error" role="alert">{t('mcp.error')}</p>}
     {secret && <div className="mcp__card">
       <strong role="status">{t('mcp.once')}</strong>
       <code>{secret}</code>

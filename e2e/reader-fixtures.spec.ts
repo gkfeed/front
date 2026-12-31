@@ -111,7 +111,7 @@ test('keeps a Telegram caption aligned with its photo in review and fullscreen',
 
 test('fails visibly for a missing fixture instead of loading real data', async ({ page }) => {
   await page.goto('/__verify/does-not-exist/reader');
-  await expect(page.getByRole('alert')).toHaveText('Reader fixture "does-not-exist" was not found.');
+  await expect(page.getByRole('alert')).toContainText('Reader fixture "does-not-exist" was not found.');
   await expect(page.getByRole('heading', { name: 'Reader', exact: true })).toHaveCount(0);
 });
 

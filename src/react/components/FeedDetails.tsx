@@ -96,7 +96,7 @@ function SourceActions({ address }: { address: string }) {
           <span aria-live="polite">{status === 'copied' ? t('feedDetails.copied') : t('feedDetails.copy')}</span>
         </button>
       </div>
-      {status === 'error' && <p role="alert">{t('feedDetails.copyError')}</p>}
+      {status === 'error' && <p className="field__error" role="alert">{t('feedDetails.copyError')}</p>}
     </>
   );
 }

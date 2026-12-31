@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import './styles.css';
 import { App } from './App';
+import { StateMessage } from './react/components/StateMessage';
 import { getInitialLanguage, i18n, i18nReady } from './react/i18n';
 import { applyTheme, getInitialTheme } from './react/theme';
 import { I18nextProvider } from 'react-i18next';
@@ -28,13 +29,22 @@ void prepareDevelopmentFixture().then(async (options) => {
     </StrictMode>,
   );
 }).catch((error: unknown) => {
-  const message = document.createElement('p');
-  message.setAttribute('role', 'alert');
   // Startup can fail before the translation bundle is available.
-  message.lang = getInitialLanguage();
-  message.textContent = message.lang === 'ru'
-    ? 'Не удалось запустить приложение. Обновите страницу.'
-    : error instanceof Error ? error.message : 'Application startup failed';
-  document.getElementById('root')!.replaceChildren(message);
+  const isRussian = getInitialLanguage() === 'ru';
+  createRoot(document.getElementById('root')!).render(
+    <main lang={isRussian ? 'ru' : 'en'}>
+      <StateMessage
+        kind="error"
+        title={isRussian ? 'Не удалось запустить приложение' : 'Could not start the app'}
+        message={import.meta.env.DEV && error instanceof Error
+          ? error.message
+          : isRussian ? 'Проверьте соединение и повторите попытку.' : 'Check your connection and try again.'}
+      >
+        <button type="button" className="ui-button--secondary" onClick={() => window.location.reload()}>
+          {isRussian ? 'Повторить попытку' : 'Try again'}
+        </button>
+      </StateMessage>
+    </main>,
+  );
   console.error(error);
 });

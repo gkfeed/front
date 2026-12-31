@@ -5,8 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import '../../styles/feeds.css';
 import '../../styles/feed-details.css';
-import { FeedState } from '../components/FeedState';
 import { FeedDetails } from '../components/FeedDetails';
+import { StateMessage } from '../components/StateMessage';
 import { isInboxFeed } from '../domain/inbox';
 import {
   useFeedPageModel,
@@ -36,9 +36,9 @@ function FeedPageForId({ id }: { id: string | undefined }) {
   if (loadStatus === 'not-found') {
     return (
       <section className="feeds-page" aria-label={t('pages.feedDetails')}>
-        <FeedState kind="missing" announceTitle title={t('feedDetails.notFound')} message={t('feedDetails.notFoundHint')}>
+        <StateMessage kind="missing" title={t('feedDetails.notFound')} message={t('feedDetails.notFoundHint')}>
           <Link className="ui-button--secondary" to="/">{t('feedDetails.back')}</Link>
-        </FeedState>
+        </StateMessage>
       </section>
     );
   }
@@ -49,9 +49,9 @@ function FeedPageForId({ id }: { id: string | undefined }) {
     content = <p className="ui-status" aria-live="polite">{t('feedDetails.loading')}</p>;
   } else if (loadStatus === 'error') {
     content = (
-      <FeedState kind="error" announceTitle title={t('feedDetails.loadError')} message={loadErrorMessage}>
+      <StateMessage kind="error" title={t('feedDetails.loadError')} message={loadErrorMessage}>
         <button type="button" className="ui-button--secondary" onClick={retryLoad}>{t('live.tryAgain')}</button>
-      </FeedState>
+      </StateMessage>
     );
   } else if (feed) {
     content = (
@@ -143,7 +143,7 @@ function DeleteActions({
         </button>
       </div>
       {deleteStatus === 'error' ? (
-        <p role="alert">{t('feedDetails.deleteError')}</p>
+        <p className="field__error" role="alert">{t('feedDetails.deleteError')}</p>
       ) : isDeleting ? (
         <p className="sr-only" aria-live="polite">{t('feedDetails.deletingSource')}</p>
       ) : null}

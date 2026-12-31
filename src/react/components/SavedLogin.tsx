@@ -59,7 +59,7 @@ export function SavedLogin({ username, onLogout }: { username: string; onLogout:
       {isConfirmingLogout ? (
         <div className="login__logout-confirmation" role="group" aria-labelledby="logout-confirmation">
           <p id="logout-confirmation">{t('auth.logoutQuestion')}</p>
-          {logoutFailed ? <p role="alert">{t('auth.logoutError')}</p> : null}
+          {logoutFailed ? <p className="field__error" role="alert">{t('auth.logoutError')}</p> : null}
           <div className="login__actions">
             <button type="button" className="ui-button--secondary" autoFocus disabled={isLoggingOut} onClick={() => { setIsConfirmingLogout(false); setLogoutFailed(false); }}>{t('auth.cancel')}</button>
             <button ref={confirm} type="button" className="ui-button--danger login__danger" disabled={isLoggingOut} onClick={() => void logout()}>{t('auth.logout')}</button>

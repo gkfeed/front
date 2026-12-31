@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -207,12 +207,17 @@ describe('feed score visualization', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
-  it('allows refreshing after a failed score request', async () => {
+  it('replaces the refresh row with a retry after a failed score request', async () => {
     vi.mocked(getFeedRecommendationScores).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(data);
     renderScores();
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('heading', { name: 'Could not load statistics' })).toBeTruthy();
+    expect(alert.textContent).toContain('Check your connection and try again.');
+    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
+    expect(screen.queryByText(i18n.t('feedScores.description'))).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByRole('link', { name: 'Alpha' })).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeTruthy();
     expect(getFeedRecommendationScores).toHaveBeenCalledTimes(2);
   });
 });

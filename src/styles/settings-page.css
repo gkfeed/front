@@ -160,7 +160,6 @@
 .mcp__meta { color: var(--color-muted); }
 .mcp__hint { display: block; margin-top: 2px; color: var(--color-muted); line-height: 1.35; }
 .mcp__prompt { margin: 0 0 12px; user-select: text; line-height: 1.5; }
-.mcp .settings-load-error { margin-top: 16px; }
 .mcp__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .mcp__actions small { order: 1; }
 .mcp__actions small:empty { position: absolute; }
@@ -198,10 +197,3 @@
 }
 
 .mcp .settings-dialog [aria-disabled="true"] { opacity: .55; cursor: wait; }
-
-.settings-page .settings-load-error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}

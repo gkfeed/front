@@ -41,7 +41,7 @@ describe('FeedPage', () => {
     renderFeedPage('/feed/0');
 
     await expectAnnounced('Feed not found', 'It may have been deleted, or the link is wrong.');
-    expect(document.querySelector('.feed-state--error')).toBeNull();
+    expect(document.querySelector('.state-message--error')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByRole('link', { name: 'All feeds' }).getAttribute('href')).toBe('/');
     expect(vi.mocked(getFeedById)).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ describe('FeedPage', () => {
     renderFeedPage('/feed/1');
 
     await expectAnnounced('Could not load this feed', 'Check your connection and try again.');
-    expect(document.querySelector('.feed-state--error')).toBeTruthy();
+    expect(document.querySelector('.state-message--error')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'All feeds' }).getAttribute('href')).toBe('/');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('News')).toBeTruthy();

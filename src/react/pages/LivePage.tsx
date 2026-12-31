@@ -9,6 +9,7 @@ import { liveProviderRegistry, type LiveProviderAdapter } from '../components/li
 import { RefreshIcon } from '../components/Icons';
 import { usePluginPreferences } from '../state/pluginPreferencesContext';
 import { PluginRenderBoundary } from '../components/PluginRenderBoundary';
+import { StateMessage } from '../components/StateMessage';
 
 const COLLAPSED_EVENT_COUNT = 6;
 
@@ -46,6 +47,9 @@ export function LivePage() {
     && model.sections.every((section) => section.events.length === 0 && section.state === 'healthy');
 
   const noProviders = enabledProviders.length === 0;
+  // Nothing is known about the feeds yet, so "no live events" would be a guess.
+  const loadFailed = showEmpty && !noProviders && Boolean(model.scanError)
+    && model.candidates.length === 0 && model.lastSuccessfulAt == null;
   const showNoEvents = showEmpty && (noProviders || !model.scanError);
 
   return (
@@ -72,10 +76,9 @@ export function LivePage() {
               </div>
             ) : null}
             {section.state === 'error' && section.events.length === 0 ? (
-              <div className="live-section__error" role="alert">
-                <span>{t('live.providerError')}</span>
+              <StateMessage kind="error" compact headingLevel={3} title={t('live.providerError')} message={t('app.loadErrorHint')}>
                 <button type="button" className="ui-button--secondary" onClick={model.refresh}>{t('live.tryAgain')}</button>
-              </div>
+              </StateMessage>
             ) : null}
             {visibleEvents.length > 0 ? (
               <div className={`live-section__items live-section__items--${section.category.layout}`}>
@@ -118,7 +121,11 @@ export function LivePage() {
         </div>
       ) : null}
 
-      {showNoEvents ? (
+      {loadFailed ? (
+        <StateMessage kind="error" title={t('live.loadError')} message={model.scanErrorHint}>
+          <button type="button" className="ui-button--secondary" onClick={model.refresh}>{t('live.tryAgain')}</button>
+        </StateMessage>
+      ) : showNoEvents ? (
         <div className="live__state live__state--empty">
           <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="2" fill="currentColor" />
@@ -140,7 +147,7 @@ export function LivePage() {
         </div>
       ) : null}
 
-      {enabledProviders.length > 0 ? (
+      {enabledProviders.length > 0 && !loadFailed ? (
         <div className="live__status-row">
           <span role="status" className={model.scanError ? 'live__warning' : undefined}>
             {model.scanError || status}

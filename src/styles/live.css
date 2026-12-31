@@ -84,13 +84,6 @@
   margin-top: 16px;
 }
 
-.live-section__error {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--color-ink);
-}
-
 .live-event-skeleton {
   min-height: 190px;
   border-radius: 20px;

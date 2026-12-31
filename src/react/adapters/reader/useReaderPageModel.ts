@@ -49,7 +49,7 @@ export function useReaderPageModel(t: Translator) {
       ? reader.isSyncComplete && !reader.loadFailed
       : !reader.loadFailed || reader.items.length > 0),
     loadErrorMessage: reader.loadFailed
-      ? getRequestErrorMessage(reader.loadError, t, 'reader.loadError')
+      ? getRequestErrorMessage(reader.loadError, t, 'app.loadErrorHint')
       : '',
   };
 }

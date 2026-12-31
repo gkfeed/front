@@ -1,11 +1,13 @@
-import { lazy, Profiler, Suspense, useEffect } from 'react';
+import { lazy, Profiler, Suspense, useEffect, type ReactNode } from 'react';
 import { readerDiagnostic } from './react/services/readerDiagnostics';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import { PasskeyReminder } from './react/components/PasskeyReminder';
 import { Navbar } from './react/components/Navbar';
+import { PageErrorBoundary } from './react/components/PageErrorBoundary';
 import { RequireAuth } from './react/components/RequireAuth';
+import { StateMessage } from './react/components/StateMessage';
 import { AppProviders } from './react/state/AppProviders';
 import { useAuth } from './react/state/useAuth';
 import { usePluginCatalogPolicy } from './react/hooks/usePluginCatalogPolicy';
@@ -41,6 +43,22 @@ function RouteEffects() {
   return null;
 }
 
+function PageFailure({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+
+  return (
+    <PageErrorBoundary pathname={pathname} fallback={(
+      <StateMessage kind="error" title={t('app.pageError')} message={t('app.loadErrorHint')}>
+        {/* React and the browser keep a failed module import, so only a reload requests it again. */}
+        <button type="button" className="ui-button--secondary" onClick={() => window.location.reload()}>{t('live.tryAgain')}</button>
+      </StateMessage>
+    )}>
+      {children}
+    </PageErrorBoundary>
+  );
+}
+
 export function App({ basename }: { basename?: string } = {}) {
   const { i18n, t } = useTranslation();
 
@@ -71,23 +89,25 @@ export function App({ basename }: { basename?: string } = {}) {
         <Navbar />
         <main id="main" tabIndex={-1}>
           <PasskeyReminder />
-          <Suspense fallback={<p className="ui-status" role="status">{t('app.loading')}</p>}>
-            <Routes>
-              <Route path="/" element={<RequireAuth><FeedListPage /></RequireAuth>} />
-              <Route path="/scores" element={<RequireAuth><FeedScoresPage /></RequireAuth>} />
-              <Route path="/create" element={<RequireAuth><CreateFeedPage /></RequireAuth>} />
-              <Route path="/reader" element={<RequireAuth>{import.meta.env.DEV ? (
-                <Profiler id="reader" onRender={(_id, phase, actualDuration, baseDuration) => {
-                  readerDiagnostic('reader-render', 'unknown', `${phase}:actual=${Math.round(actualDuration)}:base=${Math.round(baseDuration)}`);
-                }}><ReaderPage /></Profiler>
-              ) : <ReaderPage />}</RequireAuth>} />
-              <Route path="/live" element={<RequireAuth><LivePage /></RequireAuth>} />
-              <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/feed/:id" element={<RequireAuth><FeedPage /></RequireAuth>} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
+          <PageFailure>
+            <Suspense fallback={<p className="ui-status" role="status">{t('app.loading')}</p>}>
+              <Routes>
+                <Route path="/" element={<RequireAuth><FeedListPage /></RequireAuth>} />
+                <Route path="/scores" element={<RequireAuth><FeedScoresPage /></RequireAuth>} />
+                <Route path="/create" element={<RequireAuth><CreateFeedPage /></RequireAuth>} />
+                <Route path="/reader" element={<RequireAuth>{import.meta.env.DEV ? (
+                  <Profiler id="reader" onRender={(_id, phase, actualDuration, baseDuration) => {
+                    readerDiagnostic('reader-render', 'unknown', `${phase}:actual=${Math.round(actualDuration)}:base=${Math.round(baseDuration)}`);
+                  }}><ReaderPage /></Profiler>
+                ) : <ReaderPage />}</RequireAuth>} />
+                <Route path="/live" element={<RequireAuth><LivePage /></RequireAuth>} />
+                <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/feed/:id" element={<RequireAuth><FeedPage /></RequireAuth>} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </PageFailure>
         </main>
       </AppProviders>
     </BrowserRouter>

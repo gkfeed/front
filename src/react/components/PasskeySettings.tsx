@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePasskeys } from '../hooks/usePasskeys';
+import { StateMessage } from './StateMessage';
 
 type Action = { id: string; name: string } | 'add';
 
@@ -25,10 +26,9 @@ export function PasskeySettings({ heading }: { heading: ReactNode }) {
     </div>
     {!supported && <p>{t('passkeys.unsupported')}</p>}
     {keys === undefined && <p role="status">{t('app.loading')}</p>}
-    {keys === null && <p className="settings-load-error" role="alert">
-      {t('passkeys.loadError')}
-      <button className="ui-button--secondary" onClick={reload}>{t('passkeys.retry')}</button>
-    </p>}
+    {keys === null && <StateMessage kind="error" compact headingLevel={3} title={t('passkeys.loadError')} message={t('app.loadErrorHint')}>
+      <button type="button" className="ui-button--secondary" onClick={reload}>{t('live.tryAgain')}</button>
+    </StateMessage>}
     {keys?.length === 0 && <p>{t('passkeys.empty')}</p>}
     {keys?.map((key) => {
       const name = key.name || date(key.created);
@@ -84,7 +84,7 @@ function PasskeyDialog({ action, last, save, close }: {
         <span className="field__label">{t('passkeys.name')}</span>
         <input className="field__control" value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
       </label> : last && <p>{t('passkeys.last')}</p>}
-      {failed && <p role="alert">{t('passkeys.error')}</p>}
+      {failed && <p className="field__error" role="alert">{t('passkeys.error')}</p>}
       <div className="ui-actions__confirm">
         <button type="button" className="ui-button--secondary" disabled={busy} onClick={close}>{t('passkeys.cancel')}</button>
         <button type="submit" className={action === 'add' ? 'ui-primary-button' : 'ui-button--danger'} disabled={busy}>

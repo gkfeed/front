@@ -58,7 +58,8 @@ describe('RequireAuth', () => {
 
     renderProtectedRoute('/create?draft=1', <LoginPage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Check session again' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Could not check your sessionCheck your connection and try again.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Protected content')).toBeTruthy();
     expect(restoreLogin).toHaveBeenCalledTimes(2);
   });

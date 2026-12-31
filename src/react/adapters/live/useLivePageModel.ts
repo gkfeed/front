@@ -29,7 +29,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
   const [providerStates, setProviderStates] = useState<Record<string, ProviderState>>({});
   const [scannedItems, setScannedItems] = useState(0);
   const [scanComplete, setScanComplete] = useState(false);
-  const [scanError, setScanError] = useState('');
+  const [scanFailure, setScanFailure] = useState<unknown>(null);
   const [lastSuccessfulAt, setLastSuccessfulAt] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [clock, setClock] = useState(Date.now());
@@ -68,7 +68,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     const baseline = needsFullScan(previous, providers, Date.now()) ? undefined : previous;
     const boundary = baseline?.newestItemId;
     if (!baseline) setScanComplete(false);
-    setScanError('');
+    setScanFailure(null);
     setScannedItems(0);
     let offset = 0;
     try {
@@ -99,12 +99,12 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
       return true;
     } catch (error) {
       if (signal.aborted) return;
-      setScanError(getRequestErrorMessage(error, t, 'live.indexError'));
+      setScanFailure(error);
       if (initial) markEmptyProvidersHealthy(candidatesRef.current, providers, setProviderStates);
     } finally {
       if (!signal.aborted) setScanComplete(true);
     }
-  }, [commitCandidates, providers, setCandidateState, t, user, username]);
+  }, [commitCandidates, providers, setCandidateState, user, username]);
 
   const runCycle = useCallback(async (signal: AbortSignal) => {
     if (cycleRunning.current === signal || signal.aborted) return;
@@ -200,7 +200,7 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     ])));
     setScannedItems(0);
     setScanComplete(false);
-    setScanError('');
+    setScanFailure(null);
     setLastSuccessfulAt(null);
     if (!sameAccount) {
       activePlayback.current.clear();
@@ -336,7 +336,8 @@ export function useLivePageModel<Provider extends LiveProviderRuntime>(
     adapters: providers,
     scannedItems,
     scanComplete,
-    scanError,
+    scanError: scanFailure ? getRequestErrorMessage(scanFailure, t, 'live.indexError') : '',
+    scanErrorHint: scanFailure ? getRequestErrorMessage(scanFailure, t, 'app.loadErrorHint') : '',
     lastSuccessfulAt,
     refreshing,
     refresh: () => {

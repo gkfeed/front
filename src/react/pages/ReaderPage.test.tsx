@@ -304,7 +304,7 @@ describe('ReaderPage', () => {
     await act(async () => sync.fail(new Error('Later page failed')));
 
     expect(screen.getByText('First story')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('Could not load your feed items.');
+    expect(screen.getByRole('alert').textContent).toContain('Could not load your feed items');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
