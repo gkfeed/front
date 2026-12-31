@@ -1,11 +1,12 @@
-.feed-scores-page { padding-top: 32px; }
+.feed-scores-page { padding-top: 20px; }
 .feed-scores {
   --score-keep: var(--color-focus-light);
   --score-skip: var(--color-danger);
   --score-viewed: var(--color-score-viewed, var(--color-accent));
   width: min(1040px, 100%);
   margin: 0 auto 48px;
-  padding: 0 20px;
+  /* Grows from 12px on phones without a jump. */
+  padding: 0 clamp(12px, 50% - 368px, 20px);
   color: var(--color-ink-inverse);
 }
 .feed-scores [data-category="keep_for_later"] { --category-color: var(--score-keep); }
@@ -144,7 +145,6 @@
 .feed-scores__skeleton-bar { height: 8px; border-radius: 4px; }
 .feed-scores__source .feed-scores__skeleton-icon + .feed__title { flex: 1; }
 @media (max-width: 760px) {
-  .feed-scores { padding: 0 16px; }
   .feed-scores__header { gap: 12px; margin-bottom: 12px; }
   .feed-scores__description { font-size: 12px; }
   .feed-scores__summary { gap: 8px; margin-bottom: 8px; }

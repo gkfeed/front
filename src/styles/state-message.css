@@ -61,3 +61,9 @@
 main > .state-message {
   padding: 84px 16px 12px;
 }
+
+/* Alone below the 20px page padding, so it starts level with the message above. */
+.live > .state-message,
+.feed-scores > .state-message--error {
+  padding-top: 64px;
+}
