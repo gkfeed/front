@@ -300,3 +300,20 @@ test('mobile review icons activate Keep and Delete at the icon center', async ({
     }
   }
 });
+
+test('keeps the sent icon on the first line when the text wraps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/__verify/vk-gallery/reader?view=review');
+  await page.getByRole('button', { name: 'Send item to a user' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Send item' });
+  await dialog.getByLabel('Recipient user ID').fill('123456789012');
+  await dialog.getByRole('button', { name: 'Send', exact: true }).click();
+
+  const status = dialog.getByRole('status');
+  await expect(status).toHaveText('Sent to user #123456789012.');
+  const statusBox = await measureBox(status);
+  const iconBox = await measureBox(status.locator('svg'));
+  expect(iconBox.width).toBe(18);
+  expect(iconBox.y).toBeCloseTo(statusBox.y, 1);
+  expect(iconBox.height).toBeCloseTo(statusBox.height / 2, 0);
+});

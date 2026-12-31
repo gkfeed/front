@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router';
 import { usePasskeys } from '../hooks/usePasskeys';
 import { readStored, writeStored } from '../platform/storage';
 import { useAuth } from '../state/useAuth';
+import { CrossIcon } from './Icons';
 import '../../styles/passkeys.css';
 
 export function PasskeyReminder() {
@@ -30,6 +31,6 @@ function Banner({ onClose, onHide }: { onClose: () => void; onHide: () => void }
     <strong>{t('passkeys.reminder')}</strong>
     <Link className="ui-primary-button" to="/settings#security" onClick={onClose}>{t('passkeys.add')}</Link>
     <button onClick={onHide}>{t('passkeys.hide')}</button>
-    <button onClick={onClose} aria-label={t('passkeys.close')}>×</button>
+    <button onClick={onClose} aria-label={t('passkeys.close')}><CrossIcon size={20} strokeWidth={2.3} /></button>
   </aside>;
 }

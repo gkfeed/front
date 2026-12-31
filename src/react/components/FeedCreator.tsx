@@ -10,6 +10,7 @@ import { useInboxPreferences } from '../state/inboxPreferencesContext';
 import { FeedCreatorActions } from './FeedCreatorActions';
 import { FeedCreatorFields } from './FeedCreatorFields';
 import { getFeedTypeIcon } from './feedIcons';
+import { CheckIcon } from './Icons';
 import type { FeedCreatorModel } from './feedCreatorTypes';
 import { StateMessage } from './StateMessage';
 
@@ -99,7 +100,11 @@ export function FeedCreator({ drafts, presets }: {
                   <span className="feed__title">{t(`creator.presets.${copyKey}.name`)}</span>
                   <span className="feed__url">{t(`creator.presets.${copyKey}.description`)}</span>
                   {isAdded
-                    ? <span className="creator__preset-status" aria-hidden="true">✓ {t('creator.alreadyAdded')}</span>
+                    ? (
+                      <span className="creator__preset-status ui-check-label" aria-hidden="true">
+                        <CheckIcon size={16} strokeWidth={2.3} />{t('creator.alreadyAdded')}
+                      </span>
+                    )
                     : (
                       <span className="creator__preset-action" aria-hidden="true">
                         <svg width="22" height="22" viewBox="0 0 24 24">

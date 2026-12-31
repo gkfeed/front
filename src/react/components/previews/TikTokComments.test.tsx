@@ -117,6 +117,29 @@ describe('TikTokComments', () => {
     expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
   });
 
+  it('keeps the icon size when the compact link is copied', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+      language: window.navigator.language,
+    });
+    vi.mocked(fetchTikTokComments).mockResolvedValue(emptyComments);
+    render(<div className="reader__item--tiktok"><TikTokComments item={item} /></div>);
+    fireEvent.click(screen.getByRole('button', { name: 'Show comments' }));
+    await screen.findByRole('dialog');
+
+    const button = screen.getByRole('button', { name: 'Copy link' });
+    const linkIcon = button.querySelector('svg')!;
+    fireEvent.click(button);
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBe(button);
+    const checkIcon = button.querySelector('svg')!;
+    expect(checkIcon.innerHTML).not.toBe(linkIcon.innerHTML);
+    for (const name of ['width', 'height', 'aria-hidden']) {
+      expect(checkIcon.getAttribute(name)).toBe(linkIcon.getAttribute(name));
+    }
+    expect(button.textContent).toBe('Copied');
+  });
+
   it('loads comments only after the expanded card becomes visible', async () => {
     window.sessionStorage.setItem('gkfeed:tiktok-comments-expanded', 'true');
     const callbacks: IntersectionObserverCallback[] = [];

@@ -29,7 +29,6 @@
     padding: 0;
     place-items: center;
     border-radius: 12px;
-    font-size: 1.25rem;
   }
 
   .reader__item--tiktok .tiktok-comments__copy-link svg {

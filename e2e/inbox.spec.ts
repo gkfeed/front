@@ -85,7 +85,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
     await expect(dialog.getByRole('alert')).toHaveText('Could not send the item. Try again.');
     await expect(dialog.getByLabel('Recipient user ID')).toBeFocused();
     await dialog.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(dialog.getByRole('status')).toContainText('Sent to user #7.');
+    await expect(dialog.getByRole('status')).toHaveText('Sent to user #7.');
     expect(shares[0]?.key).toBeTruthy();
     expect(shares[1]).toEqual(shares[0]);
     expect(shares[0]?.body).toEqual({ item_id: 20, recipient_user_id: 7, note: 'add' });

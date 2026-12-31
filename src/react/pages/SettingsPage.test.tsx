@@ -27,6 +27,14 @@ afterEach(() => {
 });
 
 describe('SettingsPage', () => {
+  it('marks autosave with a decorative icon', () => {
+    stubLocalStorage();
+    renderSettings();
+    const label = screen.getByText('Autosave');
+    expect(label.textContent).toBe('Autosave');
+    expect(label.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('persists positive whole seconds and restores the last valid threshold on blur', () => {
     stubLocalStorage();
     renderSettings();

@@ -282,7 +282,13 @@ test('dismisses the reminder until sign-in or permanently for this browser accou
   }
   const link = page.getByRole('link', { name: 'Add passkey' });
   await signIn();
-  await page.getByLabel('Dismiss reminder').click();
+  const dismiss = page.getByRole('button', { name: 'Dismiss reminder' });
+  const button = await measureBox(dismiss);
+  const icon = await measureBox(dismiss.locator('svg'));
+  expect([button.width, button.height, icon.width, icon.height]).toEqual([40, 44, 20, 20]);
+  expect(icon.x + icon.width / 2).toBeCloseTo(button.x + button.width / 2, 1);
+  expect(icon.y + icon.height / 2).toBeCloseTo(button.y + button.height / 2, 1);
+  await page.mouse.click(icon.x + icon.width / 2, icon.y + icon.height / 2);
   await expect(link).toHaveCount(0);
   await context.clearCookies();
   await signIn();
