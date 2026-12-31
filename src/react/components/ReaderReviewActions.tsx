@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { CheckIcon, CrossIcon } from './Icons';
+
 export type ReviewActionProps = {
   isDeleting: boolean;
   onKeep: () => void;
@@ -30,6 +32,7 @@ export function ReviewDecisionButtons({
   onDelete,
 }: ReviewActionProps & { compact?: boolean }) {
   const { t } = useTranslation();
+  const iconProps = compact ? { size: 26, strokeWidth: 2.3 } : undefined;
 
   return (
     <>
@@ -40,14 +43,8 @@ export function ReviewDecisionButtons({
         onClick={onKeep}
         disabled={isDeleting}
       >
-        {compact ? <span aria-hidden="true">✓</span> : (
-          <>
-            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12l4 4L19 6" />
-            </svg>
-            {t('reader.keep')}
-          </>
-        )}
+        <CheckIcon {...iconProps} />
+        {compact ? null : t('reader.keep')}
       </button>
       <button
         type="button"
@@ -56,14 +53,8 @@ export function ReviewDecisionButtons({
         onClick={onDelete}
         disabled={isDeleting}
       >
-        {compact ? <span aria-hidden="true">×</span> : (
-          <>
-            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 6l12 12M6 18L18 6" />
-            </svg>
-            {isDeleting ? t('reader.deleting') : t('reader.delete')}
-          </>
-        )}
+        <CrossIcon {...iconProps} />
+        {compact ? null : (isDeleting ? t('reader.deleting') : t('reader.delete'))}
       </button>
     </>
   );
