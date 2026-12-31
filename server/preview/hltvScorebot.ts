@@ -14,6 +14,7 @@ import { TWITTERBOT_USER_AGENT } from './previewFetchers.js';
 import type { RequestExecutionContext } from '../application/requestExecutionContext.js';
 
 const SCOREBOT_CACHE_TTL_MS = 5 * 60_000;
+const SCOREBOT_CACHE_LIMIT = 128;
 const SCOREBOT_ATTEMPTS = 2;
 
 export type HltvScorebotData = HltvScorebotSnapshot;
@@ -24,6 +25,19 @@ type HltvScorebotCacheEntry = {
 };
 
 const hltvScorebotCache = new Map<string, HltvScorebotCacheEntry>();
+
+function cacheSnapshot(id: string, snapshot: HltvScorebotSnapshot): void {
+  const now = Date.now();
+  for (const [key, entry] of hltvScorebotCache) {
+    if (entry.expiresAt <= now) hltvScorebotCache.delete(key);
+  }
+  hltvScorebotCache.delete(id);
+  hltvScorebotCache.set(id, { expiresAt: now + SCOREBOT_CACHE_TTL_MS, snapshot });
+  if (hltvScorebotCache.size > SCOREBOT_CACHE_LIMIT) {
+    const oldest = hltvScorebotCache.keys().next();
+    if (!oldest.done) hltvScorebotCache.delete(oldest.value);
+  }
+}
 
 export async function fetchHltvScorebotSnapshot(
   html: string,
@@ -68,10 +82,7 @@ export async function fetchHltvScorebotSnapshot(
         context,
       });
       if (snapshot) {
-        hltvScorebotCache.set(endpoint.scorebotId, {
-          expiresAt: Date.now() + SCOREBOT_CACHE_TTL_MS,
-          snapshot,
-        });
+        cacheSnapshot(endpoint.scorebotId, snapshot);
         return snapshot;
       }
     }
