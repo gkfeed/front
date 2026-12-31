@@ -100,6 +100,34 @@ describe('parseOpenGraph: HLTV provider', () => {
     });
   });
 
+  it('ignores numeric attributes in separate stats and combined K-D cells', () => {
+    const html = `
+      <div class="timeAndEvent"><div class="countdown">Match over</div></div>
+      <table class="totalstats"><tr>
+        <td class="players"><a href="/player/1/alpha">alpha</a></td>
+        <td class="st-kills" data-id="99">7</td>
+        <td class="st-deaths"><span data-id="98">3</span></td>
+        <td class="st-assists" data-id="97">2</td>
+        <td class="adr" data-id="96">91.3</td>
+        <td class="rating"><span data-id="95">1.58</span></td>
+      </tr></table>
+      <table class="totalstats"><tr>
+        <td class="players"><a href="/player/2/bravo">bravo</a></td>
+        <td class="kd" data-id="94"><span data-id="93">3</span>-7</td>
+        <td class="adr">64.5</td>
+        <td class="rating">0.72</td>
+      </tr></table>`;
+
+    expect(parseHltv(html).providerData).toMatchObject({
+      snapshot: {
+        playerStats: [
+          [{ nickname: 'alpha', kills: 7, deaths: 3, assists: 2, adr: 91.3, rating: 1.58 }],
+          [{ nickname: 'bravo', kills: 3, deaths: 7, adr: 64.5, rating: 0.72 }],
+        ],
+      },
+    });
+  });
+
   it('extracts aggregate player stats and ratings from a completed match', () => {
     const playerTable = (team: string, nickname: string, kills: number, deaths: number, adr: number, rating: number) => `
       <table class="table totalstats">
