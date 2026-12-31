@@ -70,6 +70,7 @@ export function useAutomaticReaderFullscreen({
     const updateViewport = () => setIsMobileViewport(getIsMobileViewport());
     window.addEventListener('resize', updateViewport);
     window.visualViewport?.addEventListener('resize', updateViewport);
+    updateViewport();
     return () => {
       window.removeEventListener('resize', updateViewport);
       window.visualViewport?.removeEventListener('resize', updateViewport);
