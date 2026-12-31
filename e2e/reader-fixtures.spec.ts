@@ -275,3 +275,28 @@ test('mobile review keeps Send beside the count and above Delete', async ({ page
     expect(send.y + send.height).toBeLessThan(remove.y);
   }
 });
+
+test('mobile review icons activate Keep and Delete at the icon center', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/__verify/instagram-portrait/reader?view=review');
+  await page.locator('main').getByRole('button', { name: 'Exit Reader fullscreen' }).click();
+  await expect(page.locator('main')).not.toHaveAttribute('data-reader-fullscreen', 'true');
+
+  const decisions = page.locator('.reader__mobile-decisions');
+  for (const name of ['Keep item', 'Delete item']) {
+    const button = decisions.getByRole('button', { name, exact: true });
+    const icon = button.locator('svg');
+    const buttonBox = await measureBox(button);
+    const iconBox = await measureBox(icon);
+    expect([buttonBox.width, buttonBox.height, iconBox.width, iconBox.height]).toEqual([48, 48, 26, 26]);
+    expect(iconBox.x + iconBox.width / 2).toBeCloseTo(buttonBox.x + buttonBox.width / 2, 1);
+    expect(iconBox.y + iconBox.height / 2).toBeCloseTo(buttonBox.y + buttonBox.height / 2, 1);
+    await page.mouse.click(iconBox.x + iconBox.width / 2, iconBox.y + iconBox.height / 2);
+    if (name === 'Keep item') await expect(page.locator('.reader__reset')).toHaveCount(1);
+    else {
+      await expect.poll(() => page.evaluate(() => (
+        window as unknown as { __readerFixture: { requests: string[] } }
+      ).__readerFixture.requests)).toContain('DELETE /api/v1/items/1005');
+    }
+  }
+});

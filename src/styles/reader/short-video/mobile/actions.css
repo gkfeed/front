@@ -38,9 +38,6 @@
     border: 2px solid color-mix(in oklch, var(--color-page) 76%, black);
     border-radius: 999px;
     box-shadow: 0 5px 18px rgb(0 0 0 / 24%);
-    font-size: 1.55rem;
-    font-weight: 850;
-    line-height: 1;
   }
 
   .reader__mobile-decisions button:focus-visible {
