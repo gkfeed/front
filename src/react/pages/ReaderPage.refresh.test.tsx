@@ -24,6 +24,7 @@ const NEW_ITEM = { ...ITEMS[0], feedId: 4, id: 12, title: 'New story' };
 
 describe('ReaderPage background refresh', () => {
   it('keeps a revisited card and deletes that exact card after new items arrive', async () => {
+    const storage = stubLocalStorage();
     vi.mocked(syncFeedItems).mockResolvedValueOnce(snapshot(ITEMS));
     vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes()).mockResolvedValueOnce(changes([NEW_ITEM]));
     vi.mocked(deleteFeedItemById).mockResolvedValue();
@@ -38,7 +39,9 @@ describe('ReaderPage background refresh', () => {
 
     fireEvent.focus(window);
     await waitFor(() => expect(getFeedItemChanges).toHaveBeenCalledTimes(2));
-    await screen.findByText('2 remaining');
+    // The count is 2 both before and after the refresh, so wait for the new item to reach the queue.
+    await waitFor(() => expect(JSON.parse(storage.get(getReviewStateStorageKey('reader')) ?? '{}').pendingIds).toEqual([12]));
+    expect(screen.getByText('2 remaining')).toBeTruthy();
     expect(screen.getByText('First story')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Review view' })).toBe(renderedCard);
     expect(screen.queryByText('New story')).toBeNull();
