@@ -116,7 +116,9 @@ describe('FeedPage', () => {
     fireEvent.click(copy);
     expect((await screen.findByRole('alert')).textContent).toContain('Could not copy');
     fireEvent.click(copy);
-    expect(await screen.findByText('Copied')).toBeTruthy();
+    expect(await screen.findByText('Copied', { selector: '[role="status"]' })).toBeTruthy();
+    expect(copy.textContent).toBe('Copied');
+    expect(copy.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(writeText.mock.calls).toEqual([[address], [address]]);
   });

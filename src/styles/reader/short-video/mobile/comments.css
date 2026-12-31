@@ -31,7 +31,7 @@
     border-radius: 12px;
   }
 
-  .reader__item--tiktok .tiktok-comments__copy-link svg {
+  .reader__item--tiktok .tiktok-comments__copy-link:not([data-copied]) svg {
     width: 32px;
     height: 32px;
   }

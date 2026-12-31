@@ -98,6 +98,7 @@
 }
 
 .feed-details__actions .ui-button--secondary {
+  white-space: nowrap;
   border-color: var(--color-control-border);
   background: color-mix(in srgb, var(--color-field) 70%, var(--color-field-focus));
   color: var(--color-ink);

@@ -1,15 +1,14 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCopyFeedback } from '../hooks/useCopyFeedback';
+import { CopyLabel } from './CopyLabel';
 import { StateMessage } from './StateMessage';
 
 type Permissions = { read: boolean; write: boolean; delete: boolean };
 type Key = Permissions & { id: string; name: string; expiresAt: string | null; lastUsedAt: string | null };
 const defaultAccess = { read: true, write: false, delete: false };
 const endpoint = '/api/v2/mcp-keys';
-
-type CopyTarget = 'copyPrompt' | 'copyKey';
-type CopyFeedback = { target: CopyTarget; message?: 'copied' | 'copyError' };
 
 function Access({ value, change, existing }: { existing?: boolean; value: Permissions; change: (next: Permissions) => void }) {
   const { t } = useTranslation();
@@ -117,32 +116,21 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
   const [name, setName] = useState('');
   const [days, setDays] = useState(90);
 
-  const [feedback, setFeedback] = useState<CopyFeedback | null>(null);
+  const { copy, reset, resultFor } = useCopyFeedback();
 
   function setSecret(value: string) {
-    setFeedback(null);
+    reset();
     setSecretValue(value);
   }
 
-  async function copy(target: CopyTarget) {
-    const pending = { target };
-    setFeedback(pending);
-    try {
-      await navigator.clipboard.writeText(target === 'copyPrompt' ? prompt : secret);
-      setFeedback(current => current === pending ? { target, message: 'copied' } : current);
-    } catch {
-      setFeedback(current => current === pending ? { target, message: 'copyError' } : current);
-    }
-  }
-
-  function copyButton(target: CopyTarget) {
-    const message = feedback?.target === target ? feedback.message : undefined;
+  function copyButton(label: 'copyPrompt' | 'copyKey', text: string) {
+    const result = resultFor(text);
     return <>
-      <button className="ui-button--secondary" type="button" onClick={() => void copy(target)}>
-        {t(`mcp.${target}`)}
+      <button className="ui-button--secondary" type="button" onClick={() => void copy(text)}>
+        <CopyLabel label={t(`mcp.${label}`)} copiedLabel={t('mcp.copied')} isCopied={result === 'copied'} />
       </button>
-      <small role="status" className={message === 'copyError' ? 'field__error' : undefined}>
-        {message && t(`mcp.${message}`)}
+      <small role="status" className={result === 'error' ? 'field__error' : 'sr-only'}>
+        {result && t(result === 'error' ? 'mcp.copyError' : 'mcp.copied')}
       </small>
     </>;
   }
@@ -170,7 +158,7 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
     <summary ref={summary}>{heading}</summary>
     <p className="mcp__prompt">{prompt}</p>
     <div className="mcp__actions">
-      {copyButton('copyPrompt')}
+      {copyButton('copyPrompt', prompt)}
     </div>
     {failure === 'load' && <StateMessage kind="error" compact headingLevel={3} title={t('mcp.loadError')} message={t('app.loadErrorHint')}>
       <button type="button" className="ui-button--secondary" onClick={() => void refresh()}>{t('live.tryAgain')}</button>
@@ -180,7 +168,7 @@ export function McpSettings({ heading }: { heading: ReactNode }) {
       <strong role="status">{t('mcp.once')}</strong>
       <code>{secret}</code>
       <div className="mcp__actions">
-        {copyButton('copyKey')}
+        {copyButton('copyKey', secret)}
         <button className="ui-button--secondary" type="button" onClick={() => setSecret('')}>{t('mcp.close')}</button>
       </div>
     </div>}

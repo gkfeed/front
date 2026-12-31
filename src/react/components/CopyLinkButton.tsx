@@ -1,46 +1,33 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { LinkIcon } from './Icons';
+import { useCopyFeedback } from '../hooks/useCopyFeedback';
+import { CopyLabel } from './CopyLabel';
+import { CheckIcon, LinkIcon } from './Icons';
 
 export function CopyLinkButton({
   url,
   className,
   compact = false,
-  copiedIcon,
 }: {
   url: string;
   className: string;
   compact?: boolean;
-  copiedIcon?: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const [isCopied, setIsCopied] = useState(false);
-  const label = isCopied ? t('comments.linkCopied') : t('comments.copyLink');
-
-  useEffect(() => {
-    setIsCopied(false);
-  }, [url]);
-
-  useEffect(() => {
-    if (!isCopied) return undefined;
-    const timeout = window.setTimeout(() => setIsCopied(false), 2_000);
-    return () => window.clearTimeout(timeout);
-  }, [isCopied]);
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setIsCopied(true);
-    } catch {
-      setIsCopied(false);
-    }
-  };
+  const { copy, resultFor } = useCopyFeedback();
+  const isCopied = resultFor(url) === 'copied';
+  const label = t('comments.copyLink');
+  const copiedLabel = t('comments.linkCopied');
 
   return (
-    <button type="button" className={className} aria-label={compact ? label : undefined} onClick={copyLink}>
-      {compact && (isCopied && copiedIcon ? copiedIcon : <LinkIcon />)}
-      <span className={compact ? 'sr-only' : undefined} aria-live="polite">{label}</span>
-    </button>
+    <>
+      <button type="button" className={className} aria-label={compact ? label : undefined}
+        data-copied={isCopied || undefined} onClick={() => void copy(url)}>
+        {!compact
+          ? <CopyLabel label={label} copiedLabel={copiedLabel} isCopied={isCopied} />
+          : isCopied ? <CheckIcon size={22} /> : <LinkIcon />}
+      </button>
+      <span className="sr-only" role="status">{isCopied && copiedLabel}</span>
+    </>
   );
 }

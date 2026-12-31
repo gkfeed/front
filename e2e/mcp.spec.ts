@@ -139,11 +139,14 @@ for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]
     await expect(body).toHaveAttribute('data-clipboard', secret);
     await expect(panel.getByRole('status').filter({ hasText: 'Скопировано' })).toHaveCount(1);
     await capture('created');
+    const promptWidth = (await copyPrompt.boundingBox())!.width;
     await copyPrompt.click();
     await expect(body).toHaveAttribute('data-clipboard', prompt);
     const promptStatus = panel.locator('.mcp__actions').first().getByRole('status');
     const keyStatus = panel.locator('.mcp__card .mcp__actions').getByRole('status');
     await expect(promptStatus).toHaveText('Скопировано');
+    await expect(copyPrompt.locator('.copy-label__copied')).toBeVisible();
+    expect((await copyPrompt.boundingBox())!.width).toBe(promptWidth);
     const successColor = await promptStatus.evaluate(el => getComputedStyle(el).color);
     await expect(keyStatus).toBeEmpty();
     await capture('prompt');

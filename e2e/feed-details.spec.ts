@@ -20,9 +20,16 @@ test('opens, copies and confirms deletion of a fixture feed from List', async ({
   ]);
   await expect(popup).toHaveURL(address);
   await popup.close();
-  await page.getByRole('button', { name: 'Copy' }).click();
-  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  const copy = page.getByRole('button', { name: 'Copy' });
+  const box = await copy.boundingBox();
+  await copy.click();
+  await expect(copy).toHaveText('Copied');
+  await expect(copy.locator('svg')).toBeVisible();
+  await expect(copy).toBeFocused();
+  const copiedBox = await copy.boundingBox();
+  expect([copiedBox?.width, copiedBox?.height]).toEqual([box?.width, box?.height]);
   await expect(page.locator('body')).toHaveAttribute('data-copied', address);
+  await expect(copy).toHaveText('Copy');
 
   const trigger = page.getByRole('button', { name: 'Delete feed' });
   await trigger.press('Enter');

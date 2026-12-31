@@ -103,8 +103,14 @@ test.describe('Russian TikTok reader', () => {
     expect(panel.x * 2 + panel.width).toBeCloseTo(320);
     expect(panel.y + panel.height).toBeLessThan((await measureBox(page.locator('.reader__footer'))).y);
     expect(card.x + card.width).toBeCloseTo(toggle.x + toggle.width);
-    await dialog.getByRole('button', { name: 'Скопировать ссылку' }).click();
-    await expect(dialog.getByRole('button', { name: 'Скопировано' })).toBeVisible();
+    const copy = dialog.getByRole('button', { name: 'Скопировать ссылку' });
+    await copy.click();
+    await expect(dialog.getByRole('status').filter({ hasText: 'Скопировано' })).toHaveCount(1);
+    await expect(copy).toHaveCSS('width', '44px');
+    await expect(copy).toHaveCSS('height', '44px');
+    const check = await measureBox(copy.locator('svg'));
+    const cross = await measureBox(close.locator('svg'));
+    expect([check.width, check.height]).toEqual([cross.width, cross.height]);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://www.tiktok.com/@creator/video/123');
     await close.click();
     await expect(dialog).toHaveCount(0);

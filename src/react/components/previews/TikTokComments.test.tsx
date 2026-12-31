@@ -114,10 +114,10 @@ describe('TikTokComments', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(item.link));
-    expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Copied');
   });
 
-  it('keeps the icon size when the compact link is copied', async () => {
+  it('swaps the link icon for a check sized like the close icon', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     vi.stubGlobal('navigator', {
       clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
@@ -129,15 +129,15 @@ describe('TikTokComments', () => {
     await screen.findByRole('dialog');
 
     const button = screen.getByRole('button', { name: 'Copy link' });
-    const linkIcon = button.querySelector('svg')!;
+    const closeIcon = screen.getByRole('button', { name: 'Hide comments' }).querySelector('svg')!;
+    const linkIcon = button.querySelector('svg')!.innerHTML;
     fireEvent.click(button);
-    expect(await screen.findByRole('button', { name: 'Copied' })).toBe(button);
+    expect(await screen.findByText('Copied')).toBeTruthy();
     const checkIcon = button.querySelector('svg')!;
-    expect(checkIcon.innerHTML).not.toBe(linkIcon.innerHTML);
-    for (const name of ['width', 'height', 'aria-hidden']) {
-      expect(checkIcon.getAttribute(name)).toBe(linkIcon.getAttribute(name));
+    expect(checkIcon.innerHTML).not.toBe(linkIcon);
+    for (const name of ['width', 'height', 'stroke-width', 'aria-hidden']) {
+      expect(checkIcon.getAttribute(name)).toBe(closeIcon.getAttribute(name));
     }
-    expect(button.textContent).toBe('Copied');
   });
 
   it('loads comments only after the expanded card becomes visible', async () => {
