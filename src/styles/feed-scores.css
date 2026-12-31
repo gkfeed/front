@@ -138,31 +138,6 @@
   }
 }
 .feed-scores__state { padding: 42px 20px; text-align: center; color: var(--color-muted); line-height: 1.7; }
-.feed-scores__empty {
-  display: grid;
-  min-height: 180px;
-  place-content: center;
-  justify-items: center;
-  gap: 8px;
-  color: var(--color-muted);
-  font-size: 14px;
-  text-align: center;
-}
-.feed-scores__empty h2 { margin: 0; color: var(--color-ink); font-size: 18px; }
-.feed-scores__empty p { margin: 0; }
-.feed-scores__empty .ui-button--accent { border-radius: 10px; }
-.feed-scores__no-results { min-height: 144px; }
-.feed-scores__no-results button {
-  min-height: 44px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-focus-text, var(--color-focus));
-  font-weight: 600;
-}
-.feed-scores__no-results button:hover { text-decoration: underline; }
-.feed-scores__no-results button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 @media (max-width: 760px) {
   .feed-scores { padding: 0 16px; }
   .feed-scores__header { gap: 12px; margin-bottom: 12px; }

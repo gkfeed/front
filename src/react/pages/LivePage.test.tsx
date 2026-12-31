@@ -82,16 +82,18 @@ describe('LivePage', () => {
     expect(screen.getByText('Checking items: 300')).toBeTruthy();
   });
 
-  it('decorates the empty result only after a successful scan', () => {
+  it('shows the same empty result after a failed check as after a successful one', () => {
     useLivePageModel.mockReturnValue(model());
     const { rerender } = render(<LivePage />);
     const heading = screen.getByRole('heading', { name: 'No live events' });
-    expect(heading.previousElementSibling?.matches('svg[aria-hidden="true"]')).toBe(true);
+    expect(heading.closest('.state-message--empty')?.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
     expect(screen.getByText('Live events from your feeds will appear here.')).toBeTruthy();
 
     useLivePageModel.mockReturnValue(model({ scanError: 'Scan failed' }));
     rerender(<LivePage />);
-    expect(screen.getByRole('heading', { name: 'Nothing is live right now' }).previousElementSibling).toBeNull();
+    expect(screen.getByRole('heading', { name: 'No live events' })).toBe(heading);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('Scan failed');
   });
 
   it('replaces the page with a retry when no feed history could be loaded', () => {
@@ -101,7 +103,7 @@ describe('LivePage', () => {
     }));
     render(<LivePage />);
     expect(screen.getByRole('alert').textContent).toBe('Could not load live eventsYour session has expired.');
-    expect(screen.queryByText('Nothing is live right now')).toBeNull();
+    expect(screen.queryByText('No live events')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(refresh).toHaveBeenCalledOnce();

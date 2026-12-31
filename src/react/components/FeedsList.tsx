@@ -88,10 +88,14 @@ export function FeedsList({ model }: { model: FeedsListModel }) {
           }}>{t('feed.reset')}</button>
         </StateMessage>
       ) : (
-        <div className="feeds-empty">
-          <strong>{t('feed.noFeeds')}</strong>
-          <span>{t('feed.emptyHint')}</span>
-        </div>
+        <StateMessage kind="empty" title={t('feed.noFeeds')} message={t('feed.emptyHint')} icon={(
+          <>
+            <path d="M5 11a8 8 0 0 1 8 8M5 4a15 15 0 0 1 15 15" />
+            <circle cx="6" cy="18" r="1.25" fill="currentColor" />
+          </>
+        )}>
+          <Link className="ui-button--accent" to="/create">{t('feed.add')}</Link>
+        </StateMessage>
       )}
     </section>
   );

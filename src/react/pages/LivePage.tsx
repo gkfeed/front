@@ -50,7 +50,6 @@ export function LivePage() {
   // Nothing is known about the feeds yet, so "no live events" would be a guess.
   const loadFailed = showEmpty && !noProviders && Boolean(model.scanError)
     && model.candidates.length === 0 && model.lastSuccessfulAt == null;
-  const showNoEvents = showEmpty && (noProviders || !model.scanError);
 
   return (
     <section className="live" aria-labelledby="live-page-title">
@@ -125,26 +124,20 @@ export function LivePage() {
         <StateMessage kind="error" title={t('live.loadError')} message={model.scanErrorHint}>
           <button type="button" className="ui-button--secondary" onClick={model.refresh}>{t('live.tryAgain')}</button>
         </StateMessage>
-      ) : showNoEvents ? (
-        <div className="live__state live__state--empty">
-          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="2" fill="currentColor" />
-            <path
-              d="M8 8a5.66 5.66 0 0 0 0 8m8-8a5.66 5.66 0 0 1 0 8M5 5a9.9 9.9 0 0 0 0 14M19 5a9.9 9.9 0 0 1 0 14"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-            />
-          </svg>
-          <h2>{noProviders ? t('live.noProviders') : t('live.noEvents')}</h2>
-          <p>{noProviders ? t('live.noProvidersText') : t('live.noEventsText')}</p>
-          {noProviders ? <Link className="ui-button--secondary" to="/settings">{t('live.openSettings')}</Link> : null}
-        </div>
       ) : showEmpty ? (
-        <div className="live__state">
-          <h2>{t('live.noEventsAfterError')}</h2>
-          <p>{t('live.noEventsText')}</p>
-        </div>
+        <StateMessage
+          kind="empty"
+          title={noProviders ? t('live.noProviders') : t('live.noEvents')}
+          message={noProviders ? t('live.noProvidersText') : t('live.noEventsText')}
+          icon={(
+            <>
+              <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+              <path d="M8 8a5.66 5.66 0 0 0 0 8m8-8a5.66 5.66 0 0 1 0 8M5 5a9.9 9.9 0 0 0 0 14M19 5a9.9 9.9 0 0 1 0 14" />
+            </>
+          )}
+        >
+          {noProviders ? <Link className="ui-button--secondary" to="/settings">{t('live.openSettings')}</Link> : null}
+        </StateMessage>
       ) : null}
 
       {enabledProviders.length > 0 && !loadFailed ? (
