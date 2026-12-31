@@ -106,10 +106,11 @@ export async function routeBffRequest(
     const input = getRequiredPreviewUrl(requestUrl);
     const apiKey = requireArticleSummaryKey();
     const result = await loadCached(`${pathname}:${input}`, async (sharedContext) => {
-      const article = await resultCache.load(`/bff/article:${input}`, (articleContext) => (
-        useCases.article(input, articleContext)
-      ), { context: sharedContext, ttlMs: ARTICLE_CACHE_TTL_MS });
-      if (!isArticlePreview(article)) throw new Error('Invalid article contract');
+      const article = await resultCache.load(`/bff/article:${input}`, async (articleContext) => {
+        const preview = await useCases.article(input, articleContext);
+        if (!isArticlePreview(preview)) throw new Error('Invalid article contract');
+        return preview;
+      }, { context: sharedContext, ttlMs: ARTICLE_CACHE_TTL_MS });
       return summarizeArticle(article, sharedContext, apiKey);
     }, { ttlMs: 30 * 60_000, timeoutMs: 30_000 });
     sendJson(response, 200, result);
@@ -133,10 +134,11 @@ export async function routeBffRequest(
   if (jsonRoute) {
     const input = getRequiredPreviewUrl(requestUrl);
     const ttlMs = typeof jsonRoute.ttlMs === 'function' ? jsonRoute.ttlMs(input) : jsonRoute.ttlMs;
-    const result = await loadCached<unknown>(`${pathname}:${input}`, (sharedContext) => (
-      useCases[jsonRoute.useCase](input, sharedContext)
-    ), { ttlMs });
-    if (jsonRoute.validate && !jsonRoute.validate(result)) throw new Error('Invalid preview contract');
+    const result = await loadCached(`${pathname}:${input}`, async (sharedContext) => {
+      const preview = await useCases[jsonRoute.useCase](input, sharedContext);
+      if (jsonRoute.validate && !jsonRoute.validate(preview)) throw new Error('Invalid preview contract');
+      return preview;
+    }, { ttlMs });
     sendJson(response, 200, result);
     return true;
   }
