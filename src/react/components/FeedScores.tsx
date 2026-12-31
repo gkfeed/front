@@ -12,6 +12,7 @@ import { feedScorePercentages } from './feedScorePercentages';
 import { FeedScoreBar } from './FeedScoreBar';
 import { getFeedIcon } from './feedIcons';
 import { RefreshIcon } from './Icons';
+import { SkeletonText } from './Skeleton';
 import { StateMessage } from './StateMessage';
 
 import '../../styles/feed-card.css';
@@ -40,18 +41,27 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
   const counts = RECOMMENDATION_CATEGORIES.map(category => rows.reduce((sum, score) => sum + score.counts[category], 0));
   const summary = feedScorePercentages(counts, i18n.language);
   const feedCount = t('feedScores.feedCount', { count: rows.length, formatted: number.format(rows.length) });
-  const refresh = (
-    <button className="feed-scores__refresh" type="button" aria-label={t('feedScores.refresh')} title={t('feedScores.refresh')}
-      onClick={retry} disabled={isLoading}><RefreshIcon /></button>
-  );
+  const isEmpty = !isLoading && !error && !scores.length;
 
   return (
     <section className="feed-scores" aria-label={t('feedScores.tab')}>
-      {(isLoading || (!error && !scores.length)) && <header className="feed-scores__header">
-        <p className="feed-scores__description">{t('feedScores.description')}</p>
-        {refresh}
-      </header>}
-      {isLoading ? <p role="status" className="feed-scores__state">{t('feedScores.loading')}</p> : error ? (
+      {/* One row for all states, so that the refresh button keeps the focus while it reloads the scores. */}
+      {!error && <div className={isEmpty ? 'feed-scores__header' : 'feed-scores__toolbar'}>
+        {isEmpty ? <p className="feed-scores__description">{t('feedScores.description')}</p> : isLoading ? (
+          <div className="feed-scores__toolbar-skeleton" aria-hidden="true">
+            <span className="ui-skeleton" /><span className="ui-skeleton" />
+          </div>
+        ) : <>
+          <FeedSearch inputRef={searchInput} value={query} onChange={setQuery} />
+          <ScoreSortMenu value={sort} onChange={setSort} />
+        </>}
+        <button className="feed-scores__refresh" type="button" aria-label={t('feedScores.refresh')} title={t('feedScores.refresh')}
+          onClick={isLoading ? undefined : retry} aria-disabled={isLoading}><RefreshIcon /></button>
+      </div>}
+      {isLoading ? <>
+        <p role="status" className="sr-only">{t('feedScores.loading')}</p>
+        <ScoresSkeleton />
+      </> : error ? (
         <StateMessage kind="error" title={t('feedScores.error')} message={t('app.loadErrorHint')}>
           <button type="button" className="ui-button--secondary" onClick={retry}>{t('live.tryAgain')}</button>
         </StateMessage>
@@ -61,11 +71,6 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
           <Link className="ui-button--accent" to="/reader?view=review">{t('feedScores.openReader')}</Link>
         </StateMessage>
       ) : <>
-        <div className="feed-scores__toolbar">
-          <FeedSearch inputRef={searchInput} value={query} onChange={setQuery} />
-          <ScoreSortMenu value={sort} onChange={setSort} />
-          {refresh}
-        </div>
         {rows.length > 0 && <div className="feed-scores__summary">
           {RECOMMENDATION_CATEGORIES.map((category, index) => {
             const count = counts[index];
@@ -105,6 +110,45 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
         </div>}
       </>}
     </section>
+  );
+}
+
+/** Uses the markup of the loaded scores so that they take the same place. */
+function ScoresSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <div className="feed-scores__summary">
+        {RECOMMENDATION_CATEGORIES.map(category => (
+          <div className="feed-scores__summary-card" key={category}>
+            <span className="feed-scores__summary-label"><SkeletonText width="70%" /></span>
+            <strong><SkeletonText width="2.2em" /></strong>
+            <span className="feed-scores__summary-count"><SkeletonText width="5em" /></span>
+          </div>
+        ))}
+      </div>
+      <div className="feed-scores__table">
+        <div className="feed-scores__columns">
+          <span><SkeletonText width="5em" /></span><span><SkeletonText width="9em" /></span><span><SkeletonText width="5em" /></span>
+        </div>
+        <div className="feed-scores__rows">
+          {['60%', '45%', '70%', '50%', '55%'].map(width => (
+            <div className="feed-scores__row" key={width}>
+              <div className="feed-scores__source">
+                <span className="feed-scores__skeleton-icon ui-skeleton" />
+                <span className="feed__title"><SkeletonText width={width} /></span>
+              </div>
+              <div className="feed-scores__distribution">
+                <div className="feed-scores__skeleton-bar ui-skeleton" />
+                <div className="feed-scores__percentages">
+                  {RECOMMENDATION_CATEGORIES.map(category => <span key={category}><SkeletonText width="3.5em" /></span>)}
+                </div>
+              </div>
+              <div className="feed-scores__sample"><SkeletonText width="5em" /></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

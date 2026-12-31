@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import '../../styles/feeds.css';
 import '../../styles/feed-details.css';
 import { FeedDetails } from '../components/FeedDetails';
+import { FeedDetailsSkeleton } from '../components/FeedDetailsSkeleton';
 import { StateMessage } from '../components/StateMessage';
 import { isInboxFeed } from '../domain/inbox';
 import {
@@ -46,7 +47,12 @@ function FeedPageForId({ id }: { id: string | undefined }) {
   let content: ReactNode = null;
 
   if (loadStatus === 'loading') {
-    content = <p className="ui-status" aria-live="polite">{t('feedDetails.loading')}</p>;
+    content = (
+      <>
+        <p className="sr-only" role="status">{t('feedDetails.loading')}</p>
+        <FeedDetailsSkeleton />
+      </>
+    );
   } else if (loadStatus === 'error') {
     content = (
       <StateMessage kind="error" title={t('feedDetails.loadError')} message={loadErrorMessage}>

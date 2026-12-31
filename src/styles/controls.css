@@ -135,6 +135,27 @@
   color: var(--color-focus-text, var(--color-focus-light));
 }
 
+.ui-skeleton {
+  --skeleton-base: var(--color-surface-muted);
+  --skeleton-shine: var(--color-card-hover);
+  background: linear-gradient(90deg, var(--skeleton-base), var(--skeleton-shine) 42%, var(--skeleton-base) 84%);
+  background-size: 220% 100%;
+  animation: skeleton-loading 1.1s ease-out infinite;
+}
+
+/* The usual base barely differs from a light card. */
+:root[data-theme="latte"] .ui-skeleton {
+  --skeleton-base: color-mix(in srgb, var(--color-muted) 14%, var(--color-surface-muted));
+  --skeleton-shine: var(--color-surface-muted);
+}
+
+/* Trimmed with a clip so that the line keeps its height. */
+.ui-skeleton--text {
+  display: inline-block;
+  max-width: 100%;
+  clip-path: inset(12% 0 round 6px);
+}
+
 /* Mute disabled actions without fading their labels into the surrounding surface. */
 :root[data-theme="latte"] :is(.ui-button--secondary, .ui-button--danger):is(:disabled, [aria-disabled="true"]) {
   opacity: 1;

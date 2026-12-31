@@ -26,10 +26,8 @@
   color: var(--color-ink);
   transition: background-color var(--ease);
 }
-.feed-scores__header .feed-scores__refresh:hover:not(:disabled) { background: color-mix(in srgb, var(--color-ink) 8%, var(--color-control-well)); }
+.feed-scores__header .feed-scores__refresh:hover { background: color-mix(in srgb, var(--color-ink) 8%, var(--color-control-well)); }
 .feed-scores__header .feed-scores__refresh:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-.feed-scores__header .feed-scores__refresh:disabled { opacity: .5; cursor: not-allowed; }
-:root[data-theme="latte"] .feed-scores__header .feed-scores__refresh:disabled { opacity: .8; }
 .feed-scores__summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
 .feed-scores__summary-card { display: grid; grid-template-columns: 1fr auto; gap: 16px 8px; padding: 20px; border-radius: 12px; background: var(--color-card); }
 .feed-scores__summary-label { grid-column: 1 / -1; font-size: 13px; color: var(--color-ink-inverse); }
@@ -51,9 +49,11 @@
   background: var(--color-input-surface);
   color: var(--color-ink-strong);
 }
-.feed-scores__toolbar .feed-scores__refresh:hover,
+.feed-scores__toolbar .feed-scores__refresh:hover:not([aria-disabled="true"]),
 .feed-scores__sort-trigger:hover,
 .feed-scores__sort-trigger[aria-expanded="true"] { background: var(--color-field-focus); border-color: var(--color-accent-focus); }
+.feed-scores__refresh[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+:root[data-theme="latte"] .feed-scores__refresh[aria-disabled="true"] { opacity: .8; }
 .feed-scores__info:focus-visible,
 .feed-scores__toolbar button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .feed-scores__sort-menu {
@@ -137,7 +137,12 @@
     position-try-fallbacks: flip-block;
   }
 }
-.feed-scores__state { padding: 42px 20px; text-align: center; color: var(--color-muted); line-height: 1.7; }
+.feed-scores__toolbar-skeleton { display: flex; flex: 1; gap: 8px; }
+.feed-scores__toolbar-skeleton > span { width: 48px; height: 48px; border-radius: 12px; }
+.feed-scores__toolbar-skeleton > :first-child { flex: 1; }
+.feed-scores__skeleton-icon { flex: none; width: 40px; height: 40px; border-radius: 14px; }
+.feed-scores__skeleton-bar { height: 8px; border-radius: 4px; }
+.feed-scores__source .feed-scores__skeleton-icon + .feed__title { flex: 1; }
 @media (max-width: 760px) {
   .feed-scores { padding: 0 16px; }
   .feed-scores__header { gap: 12px; margin-bottom: 12px; }

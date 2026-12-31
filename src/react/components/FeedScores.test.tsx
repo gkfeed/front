@@ -176,7 +176,10 @@ describe('feed score visualization', () => {
     vi.mocked(getFeedRecommendationScores).mockResolvedValue(data);
     renderScores();
     const refresh = () => screen.getByRole('button', { name: 'Обновить' });
-    expect(refresh().hasAttribute('disabled')).toBe(true);
+    expect(refresh().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('status').textContent).toBe('Загружаем статистику…');
+    expect(screen.queryByText(i18n.t('feedScores.description'))).toBeNull();
+    fireEvent.click(refresh());
     const coverage = await screen.findByText('2 ленты · 15 записей');
     const toolbar = refresh().parentElement!;
     expect(toolbar.contains(screen.getByRole('searchbox'))).toBe(true);
@@ -192,8 +195,13 @@ describe('feed score visualization', () => {
     expect(info.getAttribute('popovertarget')).toBe(note.id);
     expect(note.getAttribute('popover')).toBe('auto');
     expect(screen.queryByText(i18n.t('feedScores.description'))).toBeNull();
-    fireEvent.click(refresh());
+    const button = refresh();
+    button.focus();
+    fireEvent.click(button);
+    expect(screen.getByRole('status').textContent).toBe('Загружаем статистику…');
+    expect(document.activeElement).toBe(button);
     await screen.findByText('2 ленты · 15 записей');
+    expect(document.activeElement).toBe(button);
     expect(getFeedRecommendationScores).toHaveBeenCalledTimes(2);
   });
 
@@ -204,7 +212,8 @@ describe('feed score visualization', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Keep or delete cards to see your stats')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open reader' }).getAttribute('href')).toBe('/reader?view=review');
-    expect(screen.getByRole('button', { name: 'Refresh' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-disabled')).toBe('false');
+    expect(screen.getByText(i18n.t('feedScores.description'))).toBeTruthy();
     expect(screen.queryByRole('img')).toBeNull();
   });
 
