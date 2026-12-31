@@ -2,7 +2,7 @@
 .feed-scores {
   --score-keep: var(--color-focus-light);
   --score-skip: var(--color-danger);
-  --score-viewed: var(--color-accent);
+  --score-viewed: var(--color-score-viewed, var(--color-accent));
   width: min(1040px, 100%);
   margin: 0 auto 48px;
   padding: 0 20px;
@@ -29,6 +29,7 @@
 .feed-scores__header .feed-scores__refresh:hover:not(:disabled) { background: color-mix(in srgb, var(--color-ink) 8%, var(--color-control-well)); }
 .feed-scores__header .feed-scores__refresh:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .feed-scores__header .feed-scores__refresh:disabled { opacity: .5; cursor: not-allowed; }
+:root[data-theme="latte"] .feed-scores__header .feed-scores__refresh:disabled { opacity: .8; }
 .feed-scores__summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
 .feed-scores__summary-card { display: grid; grid-template-columns: 1fr auto; gap: 16px 8px; padding: 20px; border-radius: 12px; background: var(--color-card); }
 .feed-scores__summary-label { grid-column: 1 / -1; font-size: 13px; color: var(--color-ink-inverse); }
@@ -157,7 +158,7 @@
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-focus);
+  color: var(--color-focus-text, var(--color-focus));
   font-weight: 600;
 }
 .feed-scores__no-results button:hover { text-decoration: underline; }

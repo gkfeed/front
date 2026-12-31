@@ -22,7 +22,7 @@
 }
 
 .feed-score-bar > [data-category="delete_after_viewing"] {
-  background: var(--color-accent);
+  background: var(--color-score-viewed, var(--color-accent));
 }
 
 .feed-score-bar--large {

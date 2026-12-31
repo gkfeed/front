@@ -168,6 +168,7 @@
 .live__refresh:hover:not([aria-disabled="true"]) { background: color-mix(in srgb, var(--color-ink) 8%, var(--color-control-well)); }
 .live__refresh:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .live__refresh[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+:root[data-theme="latte"] .live__refresh[aria-disabled="true"] { opacity: .8; }
 
 .reader-card__player-ended {
   display: grid;

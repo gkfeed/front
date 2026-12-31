@@ -29,7 +29,7 @@
 .reader__actions .ui-button--danger:not(:disabled) {
   border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
   background: color-mix(in srgb, var(--color-danger) 10%, transparent);
-  color: var(--color-danger);
+  color: var(--color-danger-text, var(--color-danger));
 }
 
 .reader__actions .ui-button--danger:hover:not(:disabled) {

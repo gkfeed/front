@@ -145,7 +145,7 @@
 .feed-filters button[aria-pressed="true"] {
   border-color: var(--color-focus);
   background: color-mix(in srgb, var(--color-focus) 15%, var(--color-page));
-  color: var(--color-focus);
+  color: var(--color-focus-text, var(--color-focus));
 }
 
 .feed-filters [aria-pressed="true"] span {

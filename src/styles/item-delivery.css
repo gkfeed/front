@@ -26,6 +26,10 @@
   font-size: 0.78rem;
 }
 
+:root[data-theme="latte"] .item-delivery__date {
+  color: var(--color-muted);
+}
+
 /* The API allows 500 characters; keep the card itself within reach. */
 .item-delivery__note {
   grid-column: 1 / -1;

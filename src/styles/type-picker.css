@@ -273,3 +273,9 @@
     max-height: min(520px, 54dvh);
   }
 }
+
+:root[data-theme="latte"] .type-picker__option:has(.type-picker__input:disabled) {
+  opacity: 1;
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+}

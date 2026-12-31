@@ -132,5 +132,13 @@
 
 .ui-status {
   margin: 0;
-  color: var(--color-focus-light);
+  color: var(--color-focus-text, var(--color-focus-light));
+}
+
+/* Mute disabled actions without fading their labels into the surrounding surface. */
+:root[data-theme="latte"] :is(.ui-button--secondary, .ui-button--danger):is(:disabled, [aria-disabled="true"]) {
+  opacity: 1;
+  background: var(--color-surface-muted);
+  border-color: var(--color-control-border);
+  color: var(--color-muted);
 }

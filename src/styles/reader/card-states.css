@@ -3,6 +3,10 @@
   background: color-mix(in oklch, var(--color-danger) 16%, var(--color-card));
 }
 
+:root[data-theme="latte"] .reader-card--feed-error .reader-card__meta {
+  color: var(--color-ink);
+}
+
 .reader-card--nsfw-blurred {
   overflow: hidden;
   isolation: isolate;
