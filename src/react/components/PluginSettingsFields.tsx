@@ -43,8 +43,8 @@ function TikTokSetting({ field, value, onSelect }: {
 }) {
   const { t } = useTranslation();
   const options = field.type === 'boolean' ? [
-    { value: false, labelKey: 'settings.showTikTok', icon: '○' },
-    { value: true, labelKey: 'settings.hideTikTok', icon: '⊘' },
+    { value: false, labelKey: 'settings.showTikTok' },
+    { value: true, labelKey: 'settings.hideTikTok' },
   ] : field.options;
   const label = t(field.labelKey);
   const description = t(field.type === 'boolean' ? 'settings.tiktokDescription' : 'settings.tiktokPlaybackDescription');

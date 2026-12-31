@@ -94,7 +94,8 @@ test('syncs plugin and Reader preferences across tabs without retaining TikTok c
   await expect(reader.locator('html')).toHaveAttribute('data-reader-fullscreen', 'true');
 
   await page.getByText('Plugins', { exact: true }).click();
-  await page.getByRole('radio', { name: 'Hide TikTok items', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'TikTok items', exact: true })
+    .getByRole('radio', { name: 'Hide', exact: true }).click();
   await expect(reader.locator('.reader-card')).toHaveCount(0);
   await expect(reader.getByRole('heading', { name: 'You’re all caught up' })).toBeVisible();
   await page.getByRole('switch', { name: 'TikTok', exact: true }).uncheck();
