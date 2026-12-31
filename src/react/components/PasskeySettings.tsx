@@ -38,7 +38,7 @@ export function PasskeySettings({ heading }: { heading: ReactNode }) {
           <small>{t('passkeys.created', { date: date(key.created) })}</small>
           <small>{key.used ? t('passkeys.used', { date: date(key.used) }) : t('passkeys.never')}</small>
         </div>
-        <button className="ui-button--secondary" onClick={() => setAction({ id: key.id, name })}>{t('passkeys.remove')}</button>
+        <button className="ui-button--secondary passkeys__remove" onClick={() => setAction({ id: key.id, name })}>{t('passkeys.remove')}</button>
       </div>;
     })}
     {action && <PasskeyDialog action={action} last={keys?.length === 1} save={save} close={() => setAction(undefined)} />}
