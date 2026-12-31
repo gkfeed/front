@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { getProviderDataImageUrls, isOpenGraphProviderData } from './providerData.js';
 import { hltvProviderDataModule } from './providerData/hltv.js';
 import { oneFootballProviderDataModule } from './providerData/oneFootball.js';
+import { getVkImageUrls, getVkStatus } from './providerData/vk.js';
 
 describe('provider-data modules', () => {
   it('owns HLTV validation and provider-local image facts', () => {
@@ -66,7 +67,28 @@ describe('provider-data modules', () => {
     const value = { provider: 'vk', status: 'deleted' };
 
     expect(isOpenGraphProviderData(value)).toBe(true);
+    expect(getVkStatus(value)).toBe('deleted');
     expect(getProviderDataImageUrls(value)).toEqual([]);
+  });
+
+  it('accepts VK galleries without a deletion status', () => {
+    const value = { provider: 'vk', images: ['a', 'b'] };
+
+    expect(isOpenGraphProviderData(value)).toBe(true);
+    expect(getVkStatus(value)).toBeNull();
+    expect(getProviderDataImageUrls(value)).toEqual(value.images);
+  });
+
+  it.each([
+    { status: 'deleted', images: 42 },
+    { status: 42, images: ['a', 'b'] },
+    { status: 'deleted', images: ['a', 'b'] },
+  ])('rejects mixed VK data with status $status and images $images', (fields) => {
+    const value = { provider: 'vk', ...fields };
+
+    expect(isOpenGraphProviderData(value)).toBe(false);
+    expect(getVkStatus(value)).toBeNull();
+    expect(getVkImageUrls(value)).toEqual([]);
   });
 
   it('accepts deleted Reddit post data and rejects invalid statuses', () => {

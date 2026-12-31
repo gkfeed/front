@@ -11,12 +11,11 @@ export const vkProviderDataModule: ProviderDataModule<VkProviderData> = {
 };
 
 export function isVkProviderData(value: unknown): value is VkProviderData {
-  return isRecord(value)
-    && value.provider === 'vk'
-    && (value.status === 'deleted'
-      || (Array.isArray(value.images)
-        && value.images.length > 1
-        && value.images.every((image: unknown) => typeof image === 'string')));
+  if (!isRecord(value) || value.provider !== 'vk') return false;
+  if ('status' in value) return value.status === 'deleted' && !('images' in value);
+  return Array.isArray(value.images)
+    && value.images.length > 1
+    && value.images.every((image: unknown) => typeof image === 'string');
 }
 
 export function getVkStatus(value: unknown): 'deleted' | null {
