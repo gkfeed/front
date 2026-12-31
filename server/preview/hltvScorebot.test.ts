@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const socketConnect = vi.hoisted(() => vi.fn());
 const resolvePublicAddress = vi.hoisted(() => vi.fn());
@@ -11,6 +11,7 @@ vi.mock('../publicHttp.js', async (importOriginal) => ({
   resolvePublicAddress,
 }));
 
+import * as session from './hltvScorebotSession.js';
 import { fetchHltvScorebotSnapshot } from './hltvScorebot.js';
 
 beforeEach(() => {
@@ -166,6 +167,48 @@ describe('fetchHltvScorebotSnapshot', () => {
 
     expect(socketConnect).not.toHaveBeenCalled();
     expect(createPinnedHttpsAgent).not.toHaveBeenCalled();
+  });
+});
+
+describe('Scorebot fallback cache', () => {
+  function mockSnapshots() {
+    mockPublicEndpoint();
+    return vi.spyOn(session, 'requestHltvScorebotSnapshot').mockResolvedValue({
+      currentMap: { name: 'Dust2', score: ['2', '3'] },
+      playerStats: [[], []],
+      teamSides: ['ct', 't'],
+      roundHistory: null,
+    });
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('evicts the oldest of 128 matches only when adding a new match', async () => {
+    const snapshots = mockSnapshots();
+    const load = (id: number) => fetchScorebot(`${SCOREBOT_URL}/${id}`);
+    for (let id = 0; id < 128; id++) await load(id);
+    const refreshed = await load(1);
+    snapshots.mockResolvedValue(null);
+    expect(await load(0)).not.toBeNull();
+
+    snapshots.mockResolvedValueOnce(refreshed);
+    expect(await load(128)).not.toBeNull();
+    expect(await load(0)).toBeNull();
+    expect(await load(1)).not.toBeNull();
+    expect(await load(128)).not.toBeNull();
+  });
+
+  it('removes expired snapshots when another match succeeds', async () => {
+    const snapshots = mockSnapshots();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
+    const first = `${SCOREBOT_URL}/first`;
+    await fetchScorebot(first);
+    now.mockReturnValue(300_000);
+    await fetchScorebot(`${SCOREBOT_URL}/second`);
+    snapshots.mockResolvedValue(null);
+    // Rewind to distinguish eviction on write from a TTL check on read.
+    now.mockReturnValue(299_999);
+    expect(await fetchScorebot(first)).toBeNull();
   });
 });
 
