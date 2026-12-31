@@ -7,6 +7,7 @@
 }
 .passkeys__row { justify-content: space-between; padding-block: 12px; }
 .passkeys__row + .passkeys__row { border-top: 1px solid var(--line); }
+.passkeys__row > div { flex: 1 1 180px; min-width: 0; }
 .passkeys small, .passkeys p:where(:not(.field__error)) { display: block; color: var(--color-muted); margin: 4px 0; }
 .settings-dialog, .passkey-banner {
   border-radius: 16px;
