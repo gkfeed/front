@@ -7,7 +7,7 @@ type SettingsChoicesProps<Value extends string | boolean> = {
   description?: string;
   groupLabel?: string;
   variant: 'reader' | 'nsfw' | 'tiktok';
-  options: readonly { value: Value; labelKey: string; icon?: string }[];
+  options: readonly { value: Value; labelKey: string }[];
   value: Value;
   onSelect: (value: Value) => void;
 };
@@ -31,7 +31,6 @@ export function SettingsChoices<Value extends string | boolean>({
             data-selected={value === option.value || undefined}
             onClick={() => onSelect(option.value)}
           >
-            {option.icon && <span aria-hidden="true">{option.icon}</span>}
             {t(option.labelKey)}
           </button>
         ))}
