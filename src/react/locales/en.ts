@@ -220,6 +220,16 @@ const en = {
     gogUnknown: 'Offer end date unknown',
     epicGiveawayEnd: 'Free until',
   },
+  feedRename: {
+    action: 'Change name to {{name}}',
+    saving: 'Changing name…',
+    openProfile: 'Open new profile',
+    conflict: 'You already have a subscription to {{name}}. The old one was not changed.',
+    notFound: 'The subscription was not found. It may have been deleted.',
+    unsupported: 'The server cannot change subscriptions yet. Try again later.',
+    error: 'Could not change the name. Check your connection and try again.',
+    invalidLink: 'The new profile link is invalid, so the name cannot be changed here.',
+  },
   article: {
     summarize: 'Summary',
     summarizingButton: 'Summarizing…',

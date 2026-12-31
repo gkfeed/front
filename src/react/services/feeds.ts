@@ -37,6 +37,16 @@ export async function deleteFeedItemById(id: number, user: SessionUser | null): 
   });
 }
 
+/** Returns every subscription the API changed: Instagram posts and stories of one profile move together. */
+export async function updateFeedUrl(id: number, url: string, user: SessionUser | null): Promise<Feed[]> {
+  requireSessionUser(user);
+  return parseFeeds(await requestJson(v2Endpoint(`feeds/${id}`), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  }));
+}
+
 export async function deleteFeedById(id: number, user: SessionUser | null): Promise<void> {
   requireSessionUser(user);
   await request(endpoint(`delete?id=${id}`), {

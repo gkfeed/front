@@ -7,6 +7,7 @@ import {
   deleteFeedItemById,
   getAllFeeds,
   getFeedById,
+  updateFeedUrl,
 } from '../services/feeds';
 import { getFeedItemChanges, syncFeedItems } from '../services/feedItems';
 import { shareItem } from '../services/shares';
@@ -64,6 +65,7 @@ export function createFeatureComposition() {
         createFeed: createFeedRequest,
         createInbox,
         shareItem,
+        updateFeedUrl,
         deleteFeedById,
         deleteFeedItemById,
       },

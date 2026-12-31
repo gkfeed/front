@@ -1,0 +1,34 @@
+{
+  "feeds": [
+    {
+      "id": 756,
+      "title": "old_name",
+      "type": "inst",
+      "url": "https://www.instagram.com/old_name"
+    },
+    {
+      "id": 757,
+      "title": "My stories",
+      "type": "stories",
+      "url": "https://www.instagram.com/old_name"
+    }
+  ],
+  "items": [
+    {
+      "id": 1202,
+      "feed_id": 757,
+      "title": "🔁 old_name is now new_name",
+      "link": "https://www.instagram.com/new_name#feed-renamed",
+      "text": "This Instagram profile was renamed. Update the subscription to keep receiving posts.",
+      "date": "2026-12-30T11:20:00Z"
+    },
+    {
+      "id": 1201,
+      "feed_id": 756,
+      "title": "🔁 old_name is now new_name",
+      "link": "https://www.instagram.com/new_name#feed-renamed",
+      "text": "This Instagram profile was renamed. Update the subscription to keep receiving posts.",
+      "date": "2026-12-30T11:20:00Z"
+    }
+  ]
+}

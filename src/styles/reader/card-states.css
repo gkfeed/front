@@ -3,6 +3,31 @@
   background: color-mix(in oklch, var(--color-danger) 16%, var(--color-card));
 }
 
+.reader-card__rename {
+  display: grid;
+  gap: 12px;
+}
+
+.reader-card__rename-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.reader-card__rename-actions .ui-primary-button {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.reader-card__rename-error {
+  margin: 0;
+  color: var(--color-ink-strong);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
 .reader-card--nsfw-blurred {
   overflow: hidden;
   isolation: isolate;

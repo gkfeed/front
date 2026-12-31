@@ -12,7 +12,7 @@ import { getVkVideoPreview } from './vkPreview';
 import {
   isDirectImage,
   isDirectVideo,
-  isFeedErrorLink,
+  isFeedNoticeLink,
   isRedditPlaceholder,
   isRedditVideoUrl,
   parseUrl,
@@ -23,7 +23,7 @@ export function getFeedItemPreview(
   item: FeedItem,
   disabledPlugins: ReadonlySet<FeedPluginId> = new Set(),
 ): FeedItemPreview | null {
-  if (isFeedErrorLink(item.link)) return null;
+  if (isFeedNoticeLink(item.link)) return null;
   return getFeedItemPreviewFromUrl(item, parseUrl(item.link), disabledPlugins);
 }
 

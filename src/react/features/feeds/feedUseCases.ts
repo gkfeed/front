@@ -48,6 +48,7 @@ export function createFeedUseCases({
         : commandPort.createFeed(toFeedCreationInput(feed), user);
     },
     shareItem: commandPort.shareItem,
+    updateFeedUrl: commandPort.updateFeedUrl,
     deleteFeed: commandPort.deleteFeedById,
     async deleteFeedItem(id: number, user: SessionUser | null) {
       await commandPort.deleteFeedItemById(id, user);

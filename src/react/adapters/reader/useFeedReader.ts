@@ -18,7 +18,8 @@ import { useFeedDecisions } from '../../state/useFeedDecisions';
 import { getFeedPriorities } from '../../state/feedPriority';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 import { getPriorityReaderItemIds } from '../../features/reader/readerItemPriority';
-import type { Feed } from '../../types';
+import { getRenamedInstagramProfile } from '../../domain/renamedInstagramProfile';
+import type { Feed, FeedItem } from '../../types';
 
 const EMPTY_SOURCES: Feed[] = [];
 
@@ -42,6 +43,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     error: sourceError,
     isLoading: isSourcesLoading,
     retry: retrySources,
+    update: updateSources,
   } = useAsyncResource(loadSources);
   const sourcesReady = !isSourcesLoading && !sourceError;
   const {
@@ -137,6 +139,16 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
       `observe=${Math.round(observed - started)} record=${Math.round(recorded - observed)} dispatch=${Math.round(performance.now() - recorded)}`);
   }, [currentItem, observeDecision, recordDecision, startDeletion]);
 
+  const renameFeed = useCallback(async (item: FeedItem, url: string) => {
+    const updated = await feeds.updateFeedUrl(item.feedId, url, user);
+    const updatedById = new Map(updated.map((feed) => [feed.id, feed]));
+    updateSources((current) => current.map((feed) => updatedById.get(feed.id) ?? feed));
+    // Posts and stories report the same rename separately, and unanswered reports repeat.
+    const resolved = (loadedItems ?? []).filter((candidate) => candidate.id !== item.id
+      && updatedById.has(candidate.feedId) && getRenamedInstagramProfile(candidate.link)?.url === url);
+    [...resolved, item].forEach(({ id, title, text }) => startDeletion(id, title.trim() || text.trim(), true));
+  }, [feeds, loadedItems, startDeletion, updateSources, user]);
+
   const retryLoad = useCallback(() => {
     retry();
     retrySources();
@@ -158,6 +170,7 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
     hasKeptItems,
     keepItem,
     deleteItem: deleteCurrentItem,
+    renameFeed,
     recoverDeletion,
     resetReview: reset,
     retryLoad,
