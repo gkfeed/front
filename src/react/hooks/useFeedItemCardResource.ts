@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { analyzeFeedItem } from '../domain/feedItemAnalysis';
 import { resolveFeedItemPreviewPolicy } from '../domain/feedItemPreviewPolicy';
@@ -28,10 +28,19 @@ export function useFeedItemCardResource(item: FeedItem, eagerPreview = false) {
   });
   const [previewFailures, setPreviewFailures] = useState(0);
 
-  useEffect(() => {
-    // Loaded metadata can replace a feed thumbnail that has already failed.
+  // Loaded metadata can replace a feed thumbnail that has already failed. Reset while
+  // rendering: an effect could run after the new media reports an error and discard it.
+  const { provider } = providerView;
+  const { openGraphPreview } = remotePreview;
+  const [failureScope, setFailureScope] = useState({ link: item.link, provider, openGraphPreview });
+  if (
+    failureScope.link !== item.link
+    || failureScope.provider !== provider
+    || failureScope.openGraphPreview !== openGraphPreview
+  ) {
+    setFailureScope({ link: item.link, provider, openGraphPreview });
     setPreviewFailures(0);
-  }, [item.link, providerView.provider, remotePreview.openGraphPreview]);
+  }
 
   const { cardRef, previewStatus } = remotePreview;
   return {

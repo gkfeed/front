@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 export function useTheaterPlayerState(mediaId: string) {
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
@@ -6,10 +6,13 @@ export function useTheaterPlayerState(mediaId: string) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Reset while rendering: an effect could run after a click on the new preview and discard it.
+  const [currentMediaId, setCurrentMediaId] = useState(mediaId);
+  if (currentMediaId !== mediaId) {
+    setCurrentMediaId(mediaId);
     setIsPlayerOpen(false);
     setIsTheaterOpen(false);
-  }, [mediaId]);
+  }
 
   const openPlayer = useCallback(() => {
     setIsPlayerOpen(true);
