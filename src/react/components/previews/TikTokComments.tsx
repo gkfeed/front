@@ -85,16 +85,23 @@ export function TikTokComments({ item }: { item: FeedItem }) {
         <div className="tiktok-comments__actions">
           <CopyLinkButton
             url={item.link}
+            compact={isDialogOpen}
+            copiedIcon={<span aria-hidden="true">✓</span>}
             className="tiktok-comments__copy-link"
           />
           <button
             type="button"
             className="tiktok-comments__toggle"
+            aria-label={isDialogOpen ? t('comments.hide') : undefined}
             aria-expanded={isExpanded}
             aria-controls={commentsId}
             onClick={() => setIsExpanded(!isExpanded)}
           >
-            {isExpanded ? t('comments.hide') : t('comments.show')}
+            {isDialogOpen ? (
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M6 6l12 12M6 18L18 6" />
+              </svg>
+            ) : isExpanded ? t('comments.hide') : t('comments.show')}
           </button>
         </div>
       </div>

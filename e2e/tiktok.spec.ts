@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
-import { mockItemSnapshot, mockNoItemChanges, mockTikTokComments } from './mockReader';
+import { measureBox, mockItemSnapshot, mockNoItemChanges, mockTikTokComments, mockTikTokLayout } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
   await mockNoItemChanges(page);
@@ -79,4 +79,34 @@ test('mobile comments open and close while the unavailable preview shows the cre
   await dialog.getByRole('button', { name: 'Hide comments' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Show comments' })).toBeVisible();
+});
+
+test.describe('Russian TikTok reader', () => {
+  test.use({ locale: 'ru-RU', viewport: { width: 320, height: 568 }, permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('comments fit a narrow phone and keep the footer clear', async ({ page }) => {
+    await mockTikTokLayout(page);
+    await mockTikTokComments(page, [
+      { id: '1', text: 'т'.repeat(200), author: 'Зритель', username: 'viewer', avatarUrl: null },
+    ]);
+    await mockSession(page);
+    await page.goto('/reader');
+    await page.getByRole('button', { name: 'Показать комментарии' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Комментарии' });
+    const close = dialog.getByRole('button', { name: 'Скрыть комментарии' });
+    const comment = dialog.locator('.tiktok-comments__comment');
+    await expect(comment).toBeVisible();
+    const panel = await measureBox(dialog);
+    const card = await measureBox(comment);
+    const toggle = await measureBox(close);
+    expect(panel.x).toBeGreaterThan(0);
+    expect(panel.x * 2 + panel.width).toBeCloseTo(320);
+    expect(panel.y + panel.height).toBeLessThan((await measureBox(page.locator('.reader__footer'))).y);
+    expect(card.x + card.width).toBeCloseTo(toggle.x + toggle.width);
+    await dialog.getByRole('button', { name: 'Скопировать ссылку' }).click();
+    await expect(dialog.getByRole('button', { name: 'Скопировано' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://www.tiktok.com/@creator/video/123');
+    await close.click();
+    await expect(dialog).toHaveCount(0);
+  });
 });
