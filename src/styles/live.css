@@ -1,7 +1,8 @@
 .live {
   width: min(1180px, 100%);
   margin: 0 auto;
-  padding: 36px 24px 56px;
+  /* Grows from 12px on phones without a jump. */
+  padding: 20px clamp(12px, 50% - 268px, 24px) 56px;
 }
 
 .live-section + .live-section {
@@ -179,7 +180,7 @@
 
 @media (max-width: 560px) {
   .live {
-    padding: 24px 12px 40px;
+    padding-bottom: 40px;
   }
 
   .live-section__items--grid {

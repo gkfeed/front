@@ -7,7 +7,7 @@
   gap: 18px;
   width: min(1060px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 34px 0 64px;
+  padding: 20px 0 64px;
   color: var(--color-ink-inverse);
 }
 
@@ -72,10 +72,10 @@
 .settings-page summary:hover::after { border-color: var(--color-focus); }
 
 @media (max-width: 960px) {
-  .settings-page { grid-template-columns: minmax(0, 1fr); max-width: 680px; }
+  .settings-page { grid-template-columns: minmax(0, 1fr); width: min(680px, calc(100% - 24px)); }
 }
 @media (max-width: 540px) {
-  .settings-page { padding-top: 20px; gap: 12px; width: calc(100% - 24px); }
+  .settings-page { gap: 12px; }
   .settings-page h1 { font-size: 1.6rem; }
   .settings-page__section, .settings-page > details { padding-inline: 16px; }
   .settings-page summary { margin-inline: -16px; padding-inline: 16px; }

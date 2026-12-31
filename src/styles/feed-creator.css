@@ -13,7 +13,7 @@
 .creator {
   max-width: 496px;
   margin: 0 auto;
-  padding: 32px 16px 48px;
+  padding: 20px 16px 48px;
 }
 
 .creator__modes {
@@ -254,7 +254,7 @@
 
 @media (max-width: 640px) {
   .creator {
-    padding: 24px 12px 36px;
+    padding: 20px 12px 36px;
   }
 
   .creator__actions,
