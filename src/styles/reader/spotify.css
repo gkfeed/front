@@ -118,6 +118,12 @@
   font-weight: 600;
 }
 
+.reader-card__spotify-actions > .field__error {
+  color: var(--color-danger-text, var(--color-danger));
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
 .reader-card__spotify-actions :disabled {
   opacity: 0.6;
 }

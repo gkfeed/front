@@ -18,7 +18,7 @@ export function useFeedsList(t: Translator) {
 
   return {
     feeds: loadedFeeds,
-    errorMessage: error ? getRequestErrorMessage(error, t, 'feed.unableConnection') : '',
+    errorMessage: error ? getRequestErrorMessage(error, t, 'app.loadErrorHint') : '',
     isLoading,
     retry,
   };

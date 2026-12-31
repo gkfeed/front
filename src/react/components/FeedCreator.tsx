@@ -11,6 +11,7 @@ import { FeedCreatorActions } from './FeedCreatorActions';
 import { FeedCreatorFields } from './FeedCreatorFields';
 import { getFeedTypeIcon } from './feedIcons';
 import type { FeedCreatorModel } from './feedCreatorTypes';
+import { StateMessage } from './StateMessage';
 
 // Shikimori's stylized 赤 mark.
 const SHIKIMORI_ICON = 'M11 8Q18 10 25 8Q40 7 39 15Q36 13 27 13L15 12Q12 11 11 8ZM14 14Q8 17 20 17L35 19Q41 20 40 24Q36 21 24 21L13 22Q7 22 9 16Q10 13 14 14ZM5 25Q15 24 27 23Q42 21 43 27L41 30Q38 28 34 28L36 35L41 41Q43 46 38 44L32 39Q30 36 30 28H27L28 39Q27 44 24 43L19 38L23 39V29L18 30L19 37L12 44H8Q15 37 15 31L10 32Q5 32 5 25Z';
@@ -114,12 +115,9 @@ export function FeedCreator({ drafts, presets }: {
         )}
         {mode === 'preset' && presets.isLoading && <div role="status">{t('feed.loadingPeriod')}</div>}
         {mode === 'preset' && presets.errorMessage && (
-          <div className="creator__actions">
-            <span role="alert">{presets.errorMessage}</span>
-            <button type="button" className="ui-button--secondary" onClick={presets.retry}>
-              {t('live.tryAgain')}
-            </button>
-          </div>
+          <StateMessage kind="error" compact title={t('feed.errorTitle')} message={presets.errorMessage}>
+            <button type="button" className="ui-button--secondary" onClick={presets.retry}>{t('live.tryAgain')}</button>
+          </StateMessage>
         )}
         {showFields && fields.length > 0 && (
           <FeedCreatorFields

@@ -94,6 +94,19 @@ describe('LivePage', () => {
     expect(screen.getByRole('heading', { name: 'Nothing is live right now' }).previousElementSibling).toBeNull();
   });
 
+  it('replaces the page with a retry when no feed history could be loaded', () => {
+    const refresh = vi.fn();
+    useLivePageModel.mockReturnValue(model({
+      refresh, lastSuccessfulAt: null, scanError: 'Scan failed', scanErrorHint: 'Your session has expired.',
+    }));
+    render(<LivePage />);
+    expect(screen.getByRole('alert').textContent).toBe('Could not load live eventsYour session has expired.');
+    expect(screen.queryByText('Nothing is live right now')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
   it('shows one local check time and switches to progress, fallback or error', () => {
     const refresh = vi.fn();
     const time = new Date(2026, 0, 1, 14, 32);
@@ -170,7 +183,7 @@ describe('LivePage', () => {
     render(<LivePage />);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(screen.getByRole('alert').textContent).toContain('This section could not be updated.');
+    expect(screen.getByRole('alert').textContent).toContain('Could not update this section');
     expect(refresh).toHaveBeenCalledOnce();
   });
 

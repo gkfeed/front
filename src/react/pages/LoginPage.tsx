@@ -4,6 +4,7 @@ import '../../styles/login.css';
 import { useLoginPageModel } from '../adapters/auth/useLoginPageModel';
 import { LoginForm } from '../components/LoginForm';
 import { SavedLogin } from '../components/SavedLogin';
+import { StateMessage } from '../components/StateMessage';
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -16,13 +17,10 @@ export function LoginPage() {
   if (status === 'restore-error') {
     return (
       <section className="login" aria-labelledby="login-title">
-        <div className="login__form">
-          <h1 id="login-title" className="page-title">{t('auth.signInTitle')}</h1>
-          <p role="alert">{t('auth.restoreError')}</p>
-          <div className="login__actions">
-            <button type="button" className="ui-primary-button" onClick={() => void retrySession()}>{t('auth.retryRestore')}</button>
-          </div>
-        </div>
+        <h1 id="login-title" className="page-title">{t('auth.signInTitle')}</h1>
+        <StateMessage kind="error" title={t('auth.restoreError')} message={t('app.loadErrorHint')}>
+          <button type="button" className="ui-button--secondary" onClick={() => void retrySession()}>{t('live.tryAgain')}</button>
+        </StateMessage>
       </section>
     );
   }

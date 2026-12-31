@@ -91,7 +91,7 @@
   stroke-linejoin: round;
 }
 
-.feed-details .feed-state .ui-button--secondary {
+.feed-details .state-message .ui-button--secondary {
   justify-self: center;
   padding: 9px 16px;
   font-weight: 700;
@@ -131,7 +131,7 @@
   border-radius: 14px;
 }
 
-.feed-details__confirm p {
+.feed-details__confirm p:where(:not(.field__error)) {
   margin: 0;
   font-weight: 600;
 }

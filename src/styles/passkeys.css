@@ -7,7 +7,7 @@
 }
 .passkeys__row { justify-content: space-between; padding-block: 12px; }
 .passkeys__row + .passkeys__row { border-top: 1px solid var(--line); }
-.passkeys small, .passkeys p { display: block; color: var(--color-muted); margin: 4px 0; }
+.passkeys small, .passkeys p:where(:not(.field__error)) { display: block; color: var(--color-muted); margin: 4px 0; }
 .settings-dialog, .passkey-banner {
   border-radius: 16px;
   background: var(--color-surface);
@@ -17,8 +17,6 @@
 .settings-dialog { padding: 24px; width: min(420px, 92vw); margin: auto; }
 .settings-dialog::backdrop { background: rgb(0 0 0 / 55%); }
 .settings-dialog form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-:is(.passkeys, .mcp) [role="alert"],
-.mcp__copy-error,
 .settings-dialog .ui-button--danger {
   color: color-mix(in srgb, var(--color-danger) 75%, var(--color-ink-strong));
 }

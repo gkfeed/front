@@ -107,10 +107,6 @@
   color: color-mix(in oklch, var(--color-ink-inverse) 82%, var(--color-surface));
 }
 
-.login .field__error {
-  color: color-mix(in oklch, var(--color-danger) 62%, var(--color-focus-light));
-}
-
 .login__actions {
   display: flex;
   flex-wrap: wrap;
@@ -132,14 +128,10 @@
   border-radius: 14px;
 }
 
-.login__logout-confirmation p {
+.login__logout-confirmation p:where(:not(.field__error)) {
   margin: 0;
   color: var(--color-ink-inverse);
   font-weight: 600;
-}
-
-.login__logout-confirmation [role="alert"] {
-  color: var(--color-danger);
 }
 
 .login .login__passkey {
@@ -194,6 +186,10 @@
   }
 
   .login .login__logout {
+    width: auto;
+  }
+
+  .login .state-message .ui-button--secondary {
     width: auto;
   }
 

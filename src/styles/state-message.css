@@ -1,0 +1,57 @@
+.state-message {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 52px 0 12px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.state-message--compact {
+  padding-top: 12px;
+}
+
+.state-message--error > svg {
+  color: var(--color-danger);
+}
+
+.state-message__text {
+  display: grid;
+  gap: 8px;
+}
+
+/* Two classes win over the headings and paragraphs of the surrounding block. */
+.state-message .state-message__title {
+  display: block;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.state-message--compact .state-message__title {
+  font-size: 16px;
+}
+
+.state-message .state-message__message {
+  margin: 0;
+  color: inherit;
+  font-weight: 400;
+}
+
+.state-message--error .state-message__message {
+  color: var(--color-ink);
+}
+
+.state-message .ui-button--secondary {
+  justify-self: center;
+}
+
+/* The message stands in for a whole page that would set its own padding. */
+main > .state-message {
+  padding: 84px 16px 12px;
+}

@@ -7,6 +7,7 @@ import { ReaderReview } from '../components/ReaderReview';
 import { ReaderProviderPreloader } from '../components/ReaderProviderPreloader';
 import { ReaderScroll } from '../components/ReaderScroll';
 import { ReaderFullscreenButton } from '../components/ReaderFullscreenButton';
+import { StateMessage } from '../components/StateMessage';
 import { StoryVideoContext } from '../components/previews/storyVideoContext';
 import {
   useReaderPageModel,
@@ -67,13 +68,10 @@ export function ReaderPage() {
         </p>
         {isLoading ? <ReaderLoading /> : null}
         {loadFailed ? (
-          <div className="reader__state" role="alert">
-            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7.5v5.5M12 16.5v.01" />
-            </svg>
-            <p>{loadErrorMessage}</p>
-            <button type="button" className="ui-button--accent" onClick={retryLoad}>{t('live.tryAgain')}</button>
+          <div className="reader__state">
+            <StateMessage kind="error" compact={mode === 'review' ? Boolean(currentItem) : items.length > 0} title={t('reader.loadError')} message={loadErrorMessage}>
+              <button type="button" className="ui-button--secondary" onClick={retryLoad}>{t('live.tryAgain')}</button>
+            </StateMessage>
           </div>
         ) : null}
         {hasLoadedContent && items.length === 0 && !(mode === 'review' && currentItem) ? (

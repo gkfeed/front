@@ -12,6 +12,7 @@ import { feedScorePercentages } from './feedScorePercentages';
 import { FeedScoreBar } from './FeedScoreBar';
 import { getFeedIcon } from './feedIcons';
 import { RefreshIcon } from './Icons';
+import { StateMessage } from './StateMessage';
 
 import '../../styles/feed-card.css';
 import '../../styles/feed-scores.css';
@@ -46,12 +47,14 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
 
   return (
     <section className="feed-scores" aria-label={t('feedScores.tab')}>
-      {(isLoading || error || !scores.length) && <header className="feed-scores__header">
+      {(isLoading || (!error && !scores.length)) && <header className="feed-scores__header">
         <p className="feed-scores__description">{t('feedScores.description')}</p>
         {refresh}
       </header>}
       {isLoading ? <p role="status" className="feed-scores__state">{t('feedScores.loading')}</p> : error ? (
-        <p role="alert" className="feed-scores__state">{t('feedScores.error')}</p>
+        <StateMessage kind="error" title={t('feedScores.error')} message={t('app.loadErrorHint')}>
+          <button type="button" className="ui-button--secondary" onClick={retry}>{t('live.tryAgain')}</button>
+        </StateMessage>
       ) : !scores.length ? (
         <div className="feed-scores__empty">
           <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none">

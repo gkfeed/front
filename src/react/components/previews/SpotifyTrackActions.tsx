@@ -35,7 +35,7 @@ export function SpotifyTrackActions({ trackId }: { trackId: string }) {
         {t('preview.spotifyOpen')}
       </a>
       {track.status === 'added' && <span role="status">{t('preview.spotifyAdded')}</span>}
-      {track.status === 'failed' && <span role="alert">{t('preview.spotifyError')}</span>}
+      {track.status === 'failed' && <span className="field__error" role="alert">{t('preview.spotifyError')}</span>}
     </>
   );
 }

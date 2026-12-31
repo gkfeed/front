@@ -198,12 +198,6 @@
   color: var(--color-muted);
 }
 
-.creator .field__error {
-  padding-left: 1px;
-  color: var(--color-danger);
-  font-size: 0.84rem;
-}
-
 .creator__actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -231,7 +225,9 @@
 }
 
 .creator__status--error {
-  color: var(--color-danger);
+  color: var(--color-danger-text, var(--color-danger));
+  font-size: 0.86rem;
+  font-weight: 700;
 }
 
 .creator button:where(:not(.creator__preset)) {

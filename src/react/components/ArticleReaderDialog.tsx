@@ -7,6 +7,7 @@ import { useFeatureUseCases } from '../state/featureUseCasesContext';
 import { getErrorStatus } from '../domain/requestError';
 import { trapFocus } from '../platform/focusTrap';
 import { ArticleContent } from './ArticleReaderContent';
+import { StateMessage } from './StateMessage';
 
 export function ArticleReaderDialog({
   article,
@@ -32,6 +33,7 @@ export function ArticleReaderDialog({
     key: originalUrl,
     timeoutMs: 35_000,
   });
+  const summaryUnavailable = getErrorStatus(summary.error) === 503;
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -92,14 +94,15 @@ export function ArticleReaderDialog({
             {t('article.original')} <span aria-hidden="true">↗</span>
           </a>
         </header>
-        <div className="article-reader__content">
+        <div className="article-reader__content" tabIndex={-1}>
           {status === 'loading' || status === 'idle' ? (
             <p className="article-reader__status" role="status">{t('article.loading')}</p>
           ) : null}
           {status === 'error' ? (
-            <div className="article-reader__status" role="alert">
-              <p>{t('article.error')}</p>
-              <button className="ui-primary-button" type="button" onClick={onRetry}>{t('article.retry')}</button>
+            <div className="article-reader__status">
+              <StateMessage kind="error" compact title={t('article.error')} message={t('article.errorHint')}>
+                <button type="button" className="ui-button--secondary" onClick={onRetry}>{t('live.tryAgain')}</button>
+              </StateMessage>
             </div>
           ) : null}
           {summary.status !== 'idle' ? (
@@ -107,11 +110,15 @@ export function ArticleReaderDialog({
               <h2>{t('article.summaryTitle')}</h2>
               {summary.isLoading ? <p role="status">{t('article.summarizing')}</p> : null}
               {summary.result ? <p lang="ru" role="status">{summary.result.summary}</p> : null}
-              {summary.status === 'error' ? <div role="alert">
-                <p>{t(getErrorStatus(summary.error) === 503
-                  ? 'article.summaryUnavailable' : 'article.summaryError')}</p>
-                <button type="button" onClick={summary.retry}>{t('article.retry')}</button>
-              </div> : null}
+              {summary.status === 'error' ? <StateMessage
+                kind="error"
+                compact
+                headingLevel={3}
+                title={t(summaryUnavailable ? 'article.summaryUnavailable' : 'article.summaryError')}
+                message={t(summaryUnavailable ? 'article.summaryUnavailableHint' : 'app.loadErrorHint')}
+              >
+                <button type="button" className="ui-button--secondary" onClick={summary.retry}>{t('live.tryAgain')}</button>
+              </StateMessage> : null}
             </section>
           ) : null}
           {article ? <ArticleContent article={article} /> : null}
