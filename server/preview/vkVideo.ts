@@ -1,16 +1,13 @@
-import { Readable } from 'node:stream';
 import { parseHTML } from 'linkedom';
 
 import type { RequestExecutionContext } from '../application/requestExecutionContext.js';
 import type { PreviewVideo, VkVideoSource } from '../application/previewContracts.js';
-import { requestPublicHttp } from '../publicHttp.js';
 import { isVkHost } from '../../shared/urlRules.js';
 import { PreviewError } from './errors.js';
+import { fetchMediaStream, isHlsPlaylist, proxyHlsPlaylist, rejectMedia, toPreviewVideo } from './mediaStream.js';
 import { fetchVkHtml } from './vkFetcher.js';
 import { parsePublicHttpUrl } from './publicUrlPolicy.js';
-import { throwPublicUrlError } from './remoteHttp.js';
 import { TWITTERBOT_USER_AGENT } from './previewFetchers.js';
-import { readBoundedText } from './boundedStreamReader.js';
 
 const VK_EMBED_PATH = /^\/(?:video|clip)_ext\.php$/i;
 const VIDEO_QUALITY_PATTERN = /"url(\d+)":"((?:\\.|[^"\\])*)"/g;
@@ -74,57 +71,14 @@ export async function fetchVkVideoStream(
   };
   if (range) headers.range = range;
 
-  const video = await requestPublicHttp(url, headers, context, { streamBody: true }).catch((error: unknown) => {
-    throwPublicUrlError(error);
-    throw new PreviewError('The VK video stream could not be fetched', 'fetch_failed');
-  });
-  if (video.status !== 200 && video.status !== 206) {
-    video.body.destroy();
-    throw new PreviewError(`VK returned HTTP ${video.status} for the video stream`, 'upstream_error');
+  const video = await fetchMediaStream('VK', url, headers, context);
+  const isHls = isVkHlsUrl(url);
+  if (isHls && isHlsPlaylist(video)) return proxyHlsPlaylist('VK', video, url, proxyHlsResource);
+  if (!video.contentType.startsWith('video/')
+    && !(isHls && ['audio/aac', 'audio/mp4', 'application/octet-stream'].includes(video.contentType))) {
+    rejectMedia(video, 'VK did not return a video stream', 'invalid_video');
   }
-  const contentType = video.headers['content-type']?.toString().split(';')[0]?.trim().toLowerCase();
-  if (isVkHlsUrl(url) && ['application/vnd.apple.mpegurl', 'application/x-mpegurl', 'audio/mpegurl'].includes(contentType ?? '')) {
-    const playlist = await readBoundedText(video.body, {
-      maximumBytes: 1_000_000,
-      tooLarge: () => new PreviewError('The VK playlist is too large', 'response_too_large'),
-      onLimit: () => video.body.destroy(),
-    });
-    if (video.status !== 200 || !playlist.startsWith('#EXTM3U')) {
-      throw new PreviewError('VK did not return an HLS playlist', 'invalid_video');
-    }
-    const rewritten = playlist.split('\n').map((line) => {
-      const value = line.trim();
-      if (!value) return line;
-      if (!value.startsWith('#')) return proxyHlsResource(value, url);
-      return value.startsWith('#EXT-X-')
-        ? line.replace(/([:,])URI="([^"]*)"/g, (_match, separator: string, resource: string) => (
-          `${separator}URI="${proxyHlsResource(resource, url)}"`
-        ))
-        : line;
-    }).join('\n');
-    return {
-      body: Readable.from([rewritten]), status: 200,
-      contentType: 'application/vnd.apple.mpegurl', acceptRanges: 'none',
-      contentLength: String(Buffer.byteLength(rewritten)),
-    };
-  }
-  if (!contentType || (!contentType.startsWith('video/')
-    && !(isVkHlsUrl(url) && ['audio/aac', 'audio/mp4', 'application/octet-stream'].includes(contentType)))) {
-    video.body.destroy();
-    throw new PreviewError('VK did not return a video stream', 'invalid_video');
-  }
-  return {
-    body: video.body,
-    status: video.status,
-    contentType,
-    acceptRanges: video.headers['accept-ranges']?.toString() ?? 'bytes',
-    ...(video.headers['content-length']
-      ? { contentLength: video.headers['content-length'].toString() }
-      : {}),
-    ...(video.headers['content-range']
-      ? { contentRange: video.headers['content-range'].toString() }
-      : {}),
-  };
+  return toPreviewVideo(video);
 }
 
 function isVkHlsUrl(url: URL): boolean {
@@ -132,8 +86,8 @@ function isVkHlsUrl(url: URL): boolean {
     && VK_HLS_HOST.test(url.hostname) && VK_HLS_PATH.test(url.pathname);
 }
 
-function proxyHlsResource(resource: string, playlistUrl: URL): string {
-  const url = parsePublicHttpUrl(new URL(resource, playlistUrl).href);
+function proxyHlsResource(resource: string): string {
+  const url = parsePublicHttpUrl(resource);
   if (!isVkHlsUrl(url)) throw new PreviewError('Invalid VK HLS resource URL', 'invalid_vk_video');
   return `/bff/vk-video?url=${encodeURIComponent(url.href)}`;
 }

@@ -115,7 +115,7 @@ describe('VK video proxy', () => {
     } as never);
     await expect(fetchVkVideoStream({
       url: 'https://vkvd653.okcdn.ru/video.m3u8', referer: 'https://vkvideo.ru/',
-    }, undefined, context)).rejects.toMatchObject({ kind: 'invalid_vk_video' });
+    }, undefined, context)).rejects.toMatchObject({ kind: 'invalid_video' });
   });
 
   it('bounds playlist size', async () => {
