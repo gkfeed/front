@@ -99,13 +99,18 @@ export function BackIcon() {
   );
 }
 
-export function ExternalLinkIcon() {
+export function ExternalLinkIcon({ size = 16 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d="M14 4h6v6M20 4 10 14M10 5H5v14h14v-5" />
     </svg>
   );
+}
+
+/** Goes right after link text with no space: the no-break space keeps the icon with the last word. */
+export function ExternalLinkMark() {
+  return <span className="external-link-mark" aria-hidden="true">&nbsp;<ExternalLinkIcon size={14} /></span>;
 }
 
 export function CommentsIcon({ size = 18, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useYoutubeResource } from '../../hooks/useYoutubeResource';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
-import { UserIcon } from '../Icons';
+import { ExternalLinkMark, UserIcon } from '../Icons';
 
 export function YoutubeComments({ videoId }: { videoId: string }) {
   const { t } = useTranslation();
@@ -23,7 +23,7 @@ export function YoutubeComments({ videoId }: { videoId: string }) {
         <div className="youtube-comments__state">
           <p>{t('youtubeComments.none')}</p>
           <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}#comments`} target="_blank" rel="noreferrer">
-            {t('youtubeComments.viewOnYoutube')} <span aria-hidden="true">↗</span>
+            {t('youtubeComments.viewOnYoutube')}<ExternalLinkMark />
           </a>
         </div>
       ) : null}

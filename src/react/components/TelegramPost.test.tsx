@@ -15,7 +15,7 @@ it('renders formatted text, links and all photos while rejecting unsafe markup',
   expect(container.querySelector('b')?.textContent).toBe('Hello');
   expect(screen.queryByRole('heading')).toBeNull();
   expect(screen.getByRole('link', { name: 'Мой канал' }).getAttribute('href')).toBe('https://t.me/mudotalida');
-  expect(screen.queryByRole('link', { name: 'Telegram ↗' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Telegram' })).toBeNull();
   expect(screen.getByRole('link', { name: 'link' }).getAttribute('href')).toBe('https://example.org/');
   expect(screen.getByRole('link', { name: 'Video' }).getAttribute('href')).toBe('https://t.me/mudotalida/9136');
   expect(container.querySelector('img')?.getAttribute('src')).toBe('https://example.org/1.jpg');
@@ -28,6 +28,8 @@ it('renders formatted text, links and all photos while rejecting unsafe markup',
 });
 it('shows a post link when text and media are absent', () => {
   render(<TelegramPost item={{ id: 1, feedId: 2, title: '', link: 'https://t.me/mudotalida/9136', text: '' }} />);
-  expect(screen.getByRole('link', { name: 'Telegram ↗' }).getAttribute('href')).toBe('https://t.me/mudotalida/9136');
+  const link = screen.getByRole('link', { name: 'Telegram' });
+  expect(link.getAttribute('href')).toBe('https://t.me/mudotalida/9136');
+  expect(link.querySelector('svg')).toBeTruthy();
   expect(screen.getByRole('link', { name: '@mudotalida' }).getAttribute('href')).toBe('https://t.me/mudotalida');
 });

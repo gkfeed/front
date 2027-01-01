@@ -182,7 +182,8 @@ describe('FeedItemCard YouTube and general states', () => {
     act(() => playerEvents().onError({ data: 150, target: player }));
 
     expect(screen.queryByTitle('Story')).toBeNull();
-    const link = screen.getByRole('link', { name: /Watch on YouTube/ });
+    const link = screen.getByRole('link', { name: 'Watch on YouTube' });
+    expect(link.querySelector('svg')).toBeTruthy();
     expect(link.getAttribute('href')).toBe(youtubeUrl);
     expect(link.getAttribute('target')).toBe('_blank');
   });
@@ -195,7 +196,7 @@ describe('FeedItemCard YouTube and general states', () => {
     await openYoutubeCardAndWaitForApi();
     act(() => vi.advanceTimersByTime(10_000));
 
-    expect(screen.getByRole('link', { name: /Watch on YouTube/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Watch on YouTube' })).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('ad blocker');
     vi.useRealTimers();
   });
@@ -212,6 +213,16 @@ describe('FeedItemCard YouTube and general states', () => {
       expect.any(AbortSignal),
     );
     expect(screen.getByRole('button', { name: 'Hide YouTube comments' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('links to YouTube when the video has no comments', async () => {
+    vi.mocked(fetchYoutubeComments).mockResolvedValueOnce({ comments: [] });
+    openYoutubeCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Show YouTube comments' }));
+
+    const link = await screen.findByRole('link', { name: 'View comments on YouTube' });
+    expect(link.querySelector('svg')).toBeTruthy();
+    expect(link.getAttribute('target')).toBe('_blank');
   });
 
   it('loads video timecodes and seeks to the selected chapter', async () => {

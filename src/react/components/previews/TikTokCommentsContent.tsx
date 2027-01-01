@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { TikTokComment } from '../../../../shared/tiktokContracts';
-import { UserIcon } from '../Icons';
+import { ExternalLinkMark, UserIcon } from '../Icons';
 
 export function TikTokCommentsContent({
   comments,
@@ -94,7 +94,7 @@ function TikTokCommentsEmpty({ as: Element = 'div', id, itemLink }: {
     <Element id={id} className="tiktok-comments__empty">
       <p>{t('comments.none')}</p>
       <a href={itemLink} target="_blank" rel="noreferrer">
-        {t('comments.viewOnTikTok')}&nbsp;<span aria-hidden="true">↗</span>
+        {t('comments.viewOnTikTok')}<ExternalLinkMark />
       </a>
     </Element>
   );

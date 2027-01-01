@@ -5,6 +5,36 @@ import { mockSession } from './mockSession';
 const URL = 'https://example.com/story';
 const TITLE = 'Example story';
 
+test('keeps the external link icon with the last word when the link wraps', async ({ page }) => {
+  await page.route('**/bff/**', route => route.fulfill({ status: 404 }));
+  await page.route('**/api/v1/list', route => route.fulfill({ json: [] }));
+  await mockSession(page);
+  await mockItemWithPreview(page, { id: 10, feed_id: 1, link: URL, title: TITLE }, { type: 'website' });
+  await mockNoItemChanges(page);
+  await page.goto('/reader?view=review');
+
+  const link = page.getByRole('link', { name: 'Open original' });
+  await expect(link).toBeVisible();
+  const result = await link.evaluate((element) => {
+    const text = element.firstChild as Text;
+    const lastLetter = document.createRange();
+    lastLetter.setStart(text, text.length - 1);
+    lastLetter.setEnd(text, text.length);
+    const heights = new Set<number>();
+    let detached = 0;
+    for (let width = Math.ceil(element.getBoundingClientRect().width); width > 40; width -= 1) {
+      element.style.width = `${width}px`;
+      const letter = lastLetter.getBoundingClientRect();
+      const icon = element.querySelector('svg')!.getBoundingClientRect();
+      if (icon.top >= letter.bottom || icon.bottom <= letter.top || icon.left < letter.right) detached += 1;
+      heights.add(element.getBoundingClientRect().height);
+    }
+    return { detached, heights: heights.size };
+  });
+  // One line and two lines: the link did wrap, and the icon never added a third line.
+  expect(result).toEqual({ detached: 0, heights: 2 });
+});
+
 for (const { locale, read, summarize, summarizing } of [
   { locale: 'ru-RU', read: 'Читать статью', summarize: 'Кратко', summarizing: 'Готовим…' },
   { locale: 'en-US', read: 'Read article', summarize: 'Summary', summarizing: 'Summarizing…' },

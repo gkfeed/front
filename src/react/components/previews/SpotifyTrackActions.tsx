@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { useSpotifyTrack } from '../../hooks/useSpotifyTrack';
+import { ExternalLinkMark } from '../Icons';
 
 export function SpotifyTrackActions({ trackId }: { trackId: string }) {
   const { t } = useTranslation();
@@ -32,7 +33,7 @@ export function SpotifyTrackActions({ trackId }: { trackId: string }) {
         </>
       )}
       <a href={`https://open.spotify.com/track/${trackId}`} target="_blank" rel="noreferrer">
-        {t('preview.spotifyOpen')}
+        {t('preview.spotifyOpen')}<ExternalLinkMark />
       </a>
       {track.status === 'added' && <span role="status">{t('preview.spotifyAdded')}</span>}
       {track.status === 'failed' && <span className="field__error" role="alert">{t('preview.spotifyError')}</span>}
