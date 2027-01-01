@@ -49,3 +49,10 @@
 @media (max-width: 540px) {
   .settings-menu__choice { padding-inline: 4px; font-size: .82rem; }
 }
+@container (max-width: 445px) {
+  .settings-page__threshold {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .settings-page__threshold input { width: 100%; }
+}
