@@ -34,11 +34,17 @@
 }
 .setting-label [popover] {
   width: min(360px, calc(100% - 32px));
-  padding: 18px;
+  inset: auto;
+  margin: 0;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 16px;
   border-radius: 12px;
-  border: 1px solid var(--color-card-border);
-  background: var(--color-surface);
-  color: var(--color-ink-inverse);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-card);
+  color: var(--color-ink-strong);
+  font-size: 14px;
   line-height: 1.5;
   box-shadow: var(--shadow-card);
 }
