@@ -4,7 +4,7 @@ WORKDIR /usr/src/app
 
 COPY package*.json ./
 
-RUN npm ci
+RUN npm ci --no-audit
 
 COPY . .
 
@@ -19,7 +19,7 @@ RUN apk add --no-cache aria2
 
 COPY package*.json ./
 COPY server/vendor/parseuri ./server/vendor/parseuri
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --no-audit && npm cache clean --force
 
 COPY --from=build /usr/src/app/dist ./dist
 COPY --from=build /usr/src/app/dist-server ./dist-server
