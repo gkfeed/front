@@ -1,0 +1,26 @@
+/* The error and the empty state of the YouTube and TikTok comment panels. */
+.comments-state {
+  display: grid;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  align-content: safe center;
+  padding-inline: 16px;
+  overflow-y: auto;
+}
+
+/* Inline content keeps the icon next to the last word when the label wraps. */
+.comments-state__link {
+  display: inline-block;
+  padding-block: 14px;
+  border-radius: 4px;
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.comments-state__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

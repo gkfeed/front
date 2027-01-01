@@ -220,9 +220,35 @@ describe('FeedItemCard YouTube and general states', () => {
     openYoutubeCard();
     fireEvent.click(screen.getByRole('button', { name: 'Show YouTube comments' }));
 
-    const link = await screen.findByRole('link', { name: 'View comments on YouTube' });
+    const link = await screen.findByRole('link', { name: 'Open on YouTube' });
+    expect(screen.getByRole('heading', { level: 3, name: 'No comments available' })).toBeTruthy();
+    expect(link.getAttribute('href')).toBe(`${youtubeUrl}#comments`);
+    expect(link.getAttribute('rel')).toBe('noreferrer');
     expect(link.querySelector('svg')).toBeTruthy();
     expect(link.getAttribute('target')).toBe('_blank');
+  });
+
+  it('retries failed YouTube comments and keeps the focus in the panel', async () => {
+    vi.mocked(fetchYoutubeComments)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'));
+    openYoutubeCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Show YouTube comments' }));
+    const panel = screen.getByRole('complementary', { name: 'YouTube comments' });
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('alert').textContent).toContain('Could not load comments');
+    retry.focus();
+    fireEvent.click(retry);
+    expect(document.activeElement).toBe(panel);
+
+    const secondRetry = await screen.findByRole('button', { name: 'Try again' });
+    expect(document.activeElement).toBe(secondRetry);
+    fireEvent.click(secondRetry);
+    expect(await screen.findByRole('link', { name: 'Open on YouTube' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(panel);
   });
 
   it('loads video timecodes and seeks to the selected chapter', async () => {

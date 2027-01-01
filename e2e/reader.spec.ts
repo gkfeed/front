@@ -138,6 +138,41 @@ test.describe('Reader fullscreen with theater mode', () => {
     });
   }
 
+  test('retries comments from the keyboard without losing the focus or the scroll position', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 844 });
+    await page.route('**/bff/youtube-timecodes**', route => route.fulfill({ json: { timecodes: [] } }));
+    let status = 500;
+    let requests = 0;
+    await page.route('**/bff/youtube-comments**', (route) => {
+      requests += 1;
+      return route.fulfill({ status, json: { comments: [] } });
+    });
+    await page.goto('/reader');
+    await page.getByRole('button', { name: 'Play video Theater video' }).click();
+    await page.getByRole('button', { name: 'Exit theater mode' }).click();
+    await page.getByRole('button', { name: 'Show YouTube comments' }).click();
+
+    const panel = page.getByRole('complementary', { name: 'YouTube comments' });
+    const retry = panel.getByRole('button', { name: 'Try again' });
+    // The panel is short next to the small player, so the button must fit without scrolling.
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    const scrollTop = await page.evaluate(() => document.scrollingElement!.scrollTop);
+    await retry.focus();
+    const requestsBeforeRetry = requests;
+    await page.keyboard.press('Enter');
+    await expect.poll(() => requests).toBe(requestsBeforeRetry + 1);
+    await expect(retry).toBeFocused();
+    status = 200;
+    await page.keyboard.press('Enter');
+
+    const link = panel.getByRole('link', { name: 'Open on YouTube' });
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await expect(panel).toBeFocused();
+    expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(scrollTop);
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+  });
+
   for (const [locale, width, label, name] of [
     ['ru-RU', 320, 'Выйти', 'Выйти из театрального режима'],
     ['ru-RU', 1366, 'Выйти из театрального режима', 'Выйти из театрального режима'],

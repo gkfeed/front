@@ -57,8 +57,7 @@
   gap: 4px;
 }
 
-.youtube-comments__comment p,
-.youtube-comments__state p {
+.youtube-comments__comment p {
   margin: 0;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -84,38 +83,58 @@
   object-fit: cover;
 }
 
-.youtube-comments__state {
+.youtube-comments__loading {
   display: grid;
   align-content: center;
-  justify-items: start;
-  gap: 12px;
   color: #ccc;
 }
 
-.youtube-comments__state button {
-  min-height: 44px;
-  padding: 9px 16px;
-  border: 1px solid var(--player-edge);
-  border-radius: 12px;
-  background: var(--player-surface);
-  color: var(--player-ink);
-  font-weight: 700;
+.youtube-comments:focus {
+  outline: none;
 }
 
-.youtube-comments__state button:hover {
-  background: var(--player-surface-hover);
+/* The shared message takes the player's neutral colors in both themes. */
+.youtube-comments .comments-state {
+  --color-ink: var(--player-ink);
+  --color-muted: var(--player-muted);
+  --color-danger: var(--player-ink);
+  --color-surface: var(--player-surface);
+  --color-card-hover: var(--player-surface-hover);
+  --color-control-edge: var(--player-edge);
+  --color-focus: var(--player-focus);
+  /* Evens out the panel padding, which is smaller on the right and at the bottom. */
+  padding: 0 8px 4px 0;
 }
 
-.youtube-comments__state a {
-  color: var(--player-ink);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.youtube-comments .state-message .state-message__message {
+  color: var(--player-muted);
 }
 
-.youtube-comments__state :is(a, button):focus-visible {
-  outline: 2px solid var(--player-focus);
-  outline-offset: 2px;
+/* A short panel leaves no room for the icon next to the button or the link. */
+@media (min-width: 761px) {
+  .youtube-comments .comments-state {
+    container-type: size;
+  }
+
+  @container (height < 200px) {
+    .youtube-comments .state-message {
+      padding-block: 4px;
+    }
+
+    .youtube-comments .state-message > svg {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 760px) and (max-height: 620px) {
+  .youtube-comments .state-message {
+    padding-block: 4px;
+  }
+
+  .youtube-comments .state-message > svg {
+    display: none;
+  }
 }
 
 .reader-card__player-shell--theater :is(.youtube-comments, .youtube-timecodes) {
@@ -123,7 +142,7 @@
   color: var(--player-ink);
 }
 
-.reader-card__player-shell--theater :is(.youtube-comments__comment small, .youtube-comments__state) {
+.reader-card__player-shell--theater :is(.youtube-comments__comment small, .youtube-comments__loading) {
   color: var(--player-muted);
 }
 

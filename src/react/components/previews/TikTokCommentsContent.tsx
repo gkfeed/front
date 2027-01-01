@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import type { TikTokComment } from '../../../../shared/tiktokContracts';
-import { ExternalLinkMark, UserIcon } from '../Icons';
+import { UserIcon } from '../Icons';
+import { CommentsEmpty, CommentsError } from './CommentsState';
 
 export function TikTokCommentsContent({
   comments,
@@ -26,7 +27,7 @@ export function TikTokCommentsContent({
 
   if (isLoading) {
     return (
-      <div id={commentsId} className="tiktok-comments__empty" role="status">
+      <div id={commentsId} className="tiktok-comments__loading" role="status">
         <p>{t('comments.loading')}</p>
       </div>
     );
@@ -58,21 +59,16 @@ export function TikTokCommentsContent({
             <p>{comment.text}</p>
           </li>
         ))}
-        {comments.length === 0 ? <TikTokCommentsEmpty as="li" itemLink={itemLink} /> : null}
+        {comments.length === 0 ? (
+          <CommentsEmpty as="li" link={itemLink} linkLabel={t('comments.openOnTikTok')} />
+        ) : null}
       </ol>
     );
   }
 
-  if (loadFailed) {
-    return (
-      <div id={commentsId} className="tiktok-comments__empty" role="alert">
-        <p>{t('comments.loadError')}</p>
-        <button type="button" className="ui-button--secondary" onClick={onRetry}>{t('live.tryAgain')}</button>
-      </div>
-    );
-  }
+  if (loadFailed) return <CommentsError id={commentsId} onRetry={onRetry} />;
 
-  return comments ? <TikTokCommentsEmpty id={commentsId} itemLink={itemLink} /> : null;
+  return comments ? <CommentsEmpty id={commentsId} link={itemLink} linkLabel={t('comments.openOnTikTok')} /> : null;
 }
 
 function TikTokAvatar({ className, url }: { className: string; url: string | null }) {
@@ -80,23 +76,6 @@ function TikTokAvatar({ className, url }: { className: string; url: string | nul
     <span className={className}>
       {url ? <img src={url} alt="" referrerPolicy="no-referrer" /> : <UserIcon />}
     </span>
-  );
-}
-
-function TikTokCommentsEmpty({ as: Element = 'div', id, itemLink }: {
-  as?: 'div' | 'li';
-  id?: string;
-  itemLink: string;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <Element id={id} className="tiktok-comments__empty">
-      <p>{t('comments.none')}</p>
-      <a href={itemLink} target="_blank" rel="noreferrer">
-        {t('comments.viewOnTikTok')}<ExternalLinkMark />
-      </a>
-    </Element>
   );
 }
 

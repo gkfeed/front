@@ -70,7 +70,8 @@ export function TikTokComments({ item }: { item: FeedItem }) {
       role={isDialogOpen ? 'dialog' : undefined}
       aria-modal={isDialogOpen ? 'true' : undefined}
       aria-labelledby={`tiktok-comments-${item.id}`}
-      tabIndex={isDialogOpen ? -1 : undefined}
+      // The open dialog takes focus, and StateMessage moves focus here while a retry runs.
+      tabIndex={-1}
       onKeyDown={(event) => {
         if (!isExpanded || event.key !== 'Escape') return;
         event.preventDefault();
