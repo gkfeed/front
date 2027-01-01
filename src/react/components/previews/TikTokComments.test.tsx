@@ -102,7 +102,7 @@ describe('TikTokComments', () => {
     expect(document.activeElement).toBe(outside);
   });
 
-  it('turns the labelled buttons into named icons while the inline panel is open', async () => {
+  it('keeps the link button as a named icon and labels the toggle only while the inline panel is closed', async () => {
     vi.mocked(fetchTikTokComments).mockResolvedValue(emptyComments);
     renderComments();
     const copy = screen.getByRole('button', { name: 'Copy link' });
@@ -110,7 +110,7 @@ describe('TikTokComments', () => {
     const state = () => [copy, toggle].map((button) => [
       button.textContent, button.getAttribute('aria-label'), button.title, button.querySelectorAll('svg').length,
     ]);
-    const closed = [['Copy link', null, '', 1], ['Show comments', null, '', 1]];
+    const closed = [['', 'Copy link', 'Copy link', 1], ['Show comments', null, '', 1]];
     expect(state()).toEqual(closed);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
 

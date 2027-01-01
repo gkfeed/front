@@ -27,8 +27,8 @@ afterEach(() => {
 });
 
 describe('CopyLinkButton', () => {
-  it.each([true, false])('confirms success for two seconds (compact: %s)', async (compact) => {
-    render(<CopyLinkButton url={url} className="copy" compact={compact} />);
+  it('confirms success for two seconds', async () => {
+    render(<CopyLinkButton url={url} className="copy" />);
     const usual = button().innerHTML;
     button().focus();
     await click();
@@ -36,7 +36,7 @@ describe('CopyLinkButton', () => {
     expect(writeText).toHaveBeenCalledWith(url);
     expect(isCopied()).toBe(true);
     expect(button().querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    expect(button().textContent).toBe(compact ? '' : 'Copy linkCopied');
+    expect(button().textContent).toBe('');
     expect(screen.getByRole('status').textContent).toBe('Copied');
     expect(document.activeElement).toBe(button());
 
@@ -49,7 +49,7 @@ describe('CopyLinkButton', () => {
   });
 
   it('restarts the two seconds when pressed again', async () => {
-    render(<CopyLinkButton url={url} className="copy" compact />);
+    render(<CopyLinkButton url={url} className="copy" />);
     await click();
     advance(1_500);
     await click();
@@ -61,7 +61,7 @@ describe('CopyLinkButton', () => {
 
   it('shows no confirmation after a failure, including a failed repeat', async () => {
     writeText.mockRejectedValueOnce(new Error('denied'));
-    render(<CopyLinkButton url={url} className="copy" compact />);
+    render(<CopyLinkButton url={url} className="copy" />);
     await click();
     expect(isCopied()).toBe(false);
     await click();
@@ -72,9 +72,9 @@ describe('CopyLinkButton', () => {
   });
 
   it('does not confirm a different link and clears the timer on unmount', async () => {
-    const view = render(<CopyLinkButton url={url} className="copy" compact />);
+    const view = render(<CopyLinkButton url={url} className="copy" />);
     await click();
-    view.rerender(<CopyLinkButton url={`${url}4`} className="copy" compact />);
+    view.rerender(<CopyLinkButton url={`${url}4`} className="copy" />);
     expect(isCopied()).toBe(false);
     expect(button().title).toBe('');
     view.unmount();
