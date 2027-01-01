@@ -156,6 +156,7 @@ test.describe('Reader fullscreen with theater mode', () => {
         const exit = page.getByRole('button', { name, exact: true });
         await expect(exit.getByText(label, { exact: true })).toBeVisible();
         const toolbar = await measureBox(page.locator('.reader-card__player-toolbar'));
+        await expect(page.locator('.reader-card__player-toolbar svg:visible')).toHaveCount(3);
         for (const button of await page.locator('.reader-card__player-toolbar button').all()) {
           const box = await measureBox(button);
           expect(box.height).toBe(36);
@@ -184,10 +185,14 @@ test.describe('Reader fullscreen with theater mode', () => {
         const enter = toolbar.getByRole('button', { name: 'Войти в театральный режим' });
         await expect(enter).toBeVisible();
         await expect(buttons).toHaveText(withTimecodes
-          ? ['Таймкоды', '2x', 'Комментарии', '↗']
-          : ['2x', 'Комментарии', '↗'], { useInnerText: true });
+          ? ['Таймкоды', '2x', 'Комментарии', '']
+          : ['2x', 'Комментарии', ''], { useInnerText: true });
+        await expect(toolbar.locator('svg:visible')).toHaveCount(1);
+        const icon = await measureBox(enter.locator('svg'));
+        expect([icon.width, icon.height]).toEqual([18, 18]);
         const bounds = await measureBox(toolbar);
         const row = await measureBox(enter);
+        expect(row.width).toBe(40);
         for (const button of await buttons.all()) {
           const box = await measureBox(button);
           expect(box.y).toBe(row.y);

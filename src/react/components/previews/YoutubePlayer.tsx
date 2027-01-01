@@ -2,6 +2,7 @@ import { useCallback, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useYoutubeResource } from '../../hooks/useYoutubeResource';
+import { ClockIcon, CommentsIcon } from '../Icons';
 import { MediaError } from './MediaError';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 
@@ -84,7 +85,7 @@ export function YoutubePlayer({
               isPressed={isTimecodesOpen}
               controls={`youtube-timecodes-${videoId}`}
               onClick={() => setOpenPanel(isTimecodesOpen ? null : 'timecodes')}
-              icon="⌁"
+              icon={<ClockIcon />}
             >
               {t('youtubeTimecodes.timecodes')}
             </PlayerToggle>
@@ -96,7 +97,7 @@ export function YoutubePlayer({
             isPressed={isCommentsOpen}
             controls={`youtube-comments-${videoId}`}
             onClick={() => setOpenPanel(isCommentsOpen ? null : 'comments')}
-            icon="☰"
+            icon={<CommentsIcon />}
           >
             {t('youtubeComments.comments')}
           </PlayerToggle>

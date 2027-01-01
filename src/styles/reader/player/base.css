@@ -129,6 +129,10 @@
   transition: background-color var(--ease), border-color var(--ease), color var(--ease);
 }
 
+.reader-card__player-toolbar > button > svg {
+  flex: none;
+}
+
 .reader-card__resume-toggle {
   max-width: min(42vw, 240px);
   overflow: hidden;
@@ -210,14 +214,15 @@
       max-width: 100%;
     }
 
-    & > .reader-card__theater-toggle {
-      font-size: 18px;
-    }
-
     & .reader-card__enter-theater-label,
     & :is(.reader-card__timecodes-toggle, .reader-card__comments-toggle) > [aria-hidden] {
       display: none;
     }
+  }
+
+  /* The theater label can wrap, so it gives up width before the resume position. */
+  .reader-card__resume-toggle ~ .reader-card__theater-toggle {
+    flex-shrink: 99;
   }
 
   .reader-card--youtube .reader-card__preview--player > .reader-card__media-error {
@@ -232,5 +237,17 @@
 
   .reader-card--youtube .reader-card__preview--player > .reader-card__media-error > a {
     margin-top: 0;
+  }
+}
+
+@media (max-width: 320px) {
+  .reader-card__player-shell:not(.reader-card__player-shell--theater)
+  .reader-card__resume-toggle ~ .reader-card__theater-toggle {
+    gap: 3px;
+
+    & > svg {
+      width: 14px;
+      height: 14px;
+    }
   }
 }

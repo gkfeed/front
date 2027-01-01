@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getTwitchThumbnailUrl, TWITCH_THUMBNAIL_REFRESH_MS } from '../../domain/twitchPreview';
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 import { usePreviewVisibility } from '../../hooks/usePreviewVisibility';
+import { CommentsIcon } from '../Icons';
 import type { LocalizedFeedItemPreview } from '../previewLocalization';
 import { PlayerPreviewButton } from './PlayerPreviewPoster';
 import { PlayerToggle, TheaterPlayerShell } from './TheaterPlayerShell';
@@ -142,7 +143,7 @@ function TwitchPlayer({ channel, isLive, isTheaterOpen, onToggleTheater, shellRe
           isPressed={isChatOpen}
           controls={`twitch-chat-${channel}`}
           onClick={() => setIsChatOpen((value) => !value)}
-          icon="☰"
+          icon={<CommentsIcon />}
         >
           {t('twitchChat.chat')}
         </PlayerToggle>
