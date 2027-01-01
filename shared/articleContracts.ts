@@ -1,9 +1,9 @@
 import { isNullableString } from './valueGuards.js';
 
 export type ArticleBlock =
-  | { type: 'paragraph' | 'quote'; text: string }
+  | { type: 'paragraph' | 'quote' | 'code'; text: string }
   | { type: 'heading'; text: string; level: number }
-  | { type: 'list'; items: string[]; ordered: boolean }
+  | { type: 'list'; items: string[]; ordered: boolean; start?: number }
   | { type: 'image'; src: string; alt: string };
 
 export interface ArticlePreview {
@@ -28,7 +28,7 @@ export function isArticlePreview(value: unknown): value is ArticlePreview {
 
 function isArticleBlock(value: unknown): value is ArticleBlock {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
-  if (value.type === 'paragraph' || value.type === 'quote') return typeof value.text === 'string';
+  if (value.type === 'paragraph' || value.type === 'quote' || value.type === 'code') return typeof value.text === 'string';
   if (value.type === 'heading') {
     return typeof value.text === 'string'
       && typeof value.level === 'number'
@@ -37,6 +37,7 @@ function isArticleBlock(value: unknown): value is ArticleBlock {
   }
   if (value.type === 'list') {
     return typeof value.ordered === 'boolean'
+      && (value.start === undefined || Number.isInteger(value.start))
       && Array.isArray(value.items)
       && value.items.every((item) => typeof item === 'string');
   }

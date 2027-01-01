@@ -9,6 +9,7 @@ const article: ArticlePreview = {
     { type: 'paragraph', text: 'Wachstum um 1,3 Prozent.' },
     { type: 'image', src: 'https://example.com/image.jpg', alt: 'Port' },
     { type: 'list', items: ['Industrie wächst.'], ordered: false },
+    { type: 'code', text: 'a\n  b' },
   ],
 };
 const context = createDetachedRequestExecutionContext();
@@ -30,7 +31,7 @@ describe('article summaries', () => {
     const body = JSON.parse(String(init.body));
     expect(body.model).toBe('test/model');
     expect(body.messages[0].content).toContain('2–3 предложениях');
-    expect(JSON.parse(body.messages[1].content)).toEqual({ title: 'Wirtschaft', text: 'Wachstum um 1,3 Prozent.\nIndustrie wächst.' });
+    expect(JSON.parse(body.messages[1].content)).toEqual({ title: 'Wirtschaft', text: 'Wachstum um 1,3 Prozent.\nIndustrie wächst.\na\n  b' });
   });
 
   it('uses the requested DeepSeek model by default', async () => {
