@@ -40,6 +40,19 @@ describe('StateMessage', () => {
     expect(document.activeElement).toBe(screen.getByRole('main'));
   });
 
+  it('shows a finished queue without an announcement and leaves the focus on the page', () => {
+    const done = <StateMessage kind="done" title="All done" message="Nothing new."><button>Start over</button></StateMessage>;
+    const failed = <StateMessage kind="error" title="Failed" message="Try later."><button>Retry</button></StateMessage>;
+    const { rerender } = render(<main tabIndex={-1}>{failed}</main>);
+    screen.getByRole('button', { name: 'Retry' }).focus();
+    rerender(<main tabIndex={-1}>Loading</main>);
+    rerender(<main tabIndex={-1}>{done}</main>);
+    expect(screen.getByRole('heading', { name: 'All done', level: 2 })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
   it('does not take the focus back once the user has moved it', () => {
     render(<main tabIndex={-1}><Retryable /></main>);
     retry();

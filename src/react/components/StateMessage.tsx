@@ -10,7 +10,7 @@ type StateMessageProps = {
   headingLevel?: 2 | 3;
   children?: ReactNode;
 } & (
-  | { kind: 'error' | 'missing'; icon?: never; announce?: never }
+  | { kind: 'error' | 'missing' | 'done'; icon?: never; announce?: never }
   /** Set `announce` when the page has no other live region for the search results. */
   | { kind: 'search'; icon?: never; announce?: boolean }
   /** `icon` holds the shapes of a 24 by 24 outline icon. */
@@ -39,19 +39,25 @@ export function StateMessage({ title, message, kind, icon, announce = false, com
   }, []);
 
   // Runs after the route effects, which focus the page when the session status changes.
+  // A finished queue is not a failed retry, so it leaves the focus where it is.
   useEffect(() => {
-    if (focusHolder && focusHolder === document.activeElement && focusHolder === getFocusHolder(root.current!)) {
+    if (kind !== 'done' && focusHolder && focusHolder === document.activeElement && focusHolder === getFocusHolder(root.current!)) {
       root.current!.querySelector('button')?.focus();
     }
-  }, []);
+  }, [kind]);
 
   return (
     <div ref={root} className={`state-message state-message--${kind}${compact ? ' state-message--compact' : ''}`}>
-      <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+      <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin={kind === 'done' ? 'round' : undefined}>
         {kind === 'empty' ? icon : kind === 'error' ? (
           <>
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7.5v5.5M12 16.5v.01" />
+          </>
+        ) : kind === 'done' ? (
+          <>
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8 12.5 2.75 2.75L16 9.5" />
           </>
         ) : (
           <>

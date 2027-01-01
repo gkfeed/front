@@ -37,6 +37,8 @@ export function ReaderPage() {
     loadErrorMessage,
   } = useReaderPageModel(t);
 
+  const hasReviewedItems = items.length > 0;
+  const canReadAgain = hasReviewedItems && hasKeptItems;
   const currentSource = sources.find((source) => source.id === currentItem?.feedId);
 
   // React development performance tracks serialize changed props. Never pass
@@ -71,17 +73,6 @@ export function ReaderPage() {
             </StateMessage>
           </div>
         ) : null}
-        {hasLoadedContent && items.length === 0 && !currentItem ? (
-          <div className="reader__state reader__state--done">
-            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="9" />
-              <path d="m8 12.5 2.75 2.75L16 9.5" />
-            </svg>
-            <h2>{t('reader.caughtUp')}</h2>
-            <p>{t('reader.noMore')}</p>
-            <button type="button" className="ui-primary-button" onClick={retryLoad}>{t('reader.checkAgain')}</button>
-          </div>
-        ) : null}
         {currentItem ? (
           <StoryVideoContext value={takeStoryVideo}>
             <ReaderReview
@@ -99,24 +90,27 @@ export function ReaderPage() {
             />
           </StoryVideoContext>
         ) : null}
-        {hasLoadedContent && items.length > 0 && !currentItem ? (
-          <div id="reader-review-panel" className="reader__state" role="region" aria-label={t('reader.reviewView')}>
-            <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="9" />
-              <path d="m8 12.5 2.75 2.75L16 9.5" />
-            </svg>
-            <h2>{t('reader.reviewedEverything')}</h2>
-            <p>{hasKeptItems ? t('reader.reviewKeptItems') : t('reader.noMore')}</p>
-            <div className="reader__state-actions">
-              {hasKeptItems ? (
-                <button type="button" className="ui-button--secondary" onClick={resetReview}>
-                  {t('reader.readAgain')}
+        {hasLoadedContent && !currentItem ? (
+          <div
+            className="reader__state"
+            {...(hasReviewedItems ? { id: 'reader-review-panel', role: 'region', 'aria-label': t('reader.reviewView') } : {})}
+          >
+            <StateMessage
+              kind="done"
+              title={t(hasReviewedItems ? 'reader.reviewedEverything' : 'reader.caughtUp')}
+              message={t(canReadAgain ? 'reader.reviewKeptItems' : 'reader.noMore')}
+            >
+              <div className="reader__state-actions">
+                {canReadAgain ? (
+                  <button type="button" className="ui-button--secondary" onClick={resetReview}>
+                    {t('reader.readAgain')}
+                  </button>
+                ) : null}
+                <button type="button" className="ui-primary-button" onClick={retryLoad}>
+                  {t('reader.checkAgain')}
                 </button>
-              ) : null}
-              <button type="button" className="ui-primary-button" onClick={retryLoad}>
-                {t('reader.checkAgain')}
-              </button>
-            </div>
+              </div>
+            </StateMessage>
           </div>
         ) : null}
       </section>
