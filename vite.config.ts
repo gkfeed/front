@@ -18,7 +18,23 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts', 'shared/**/*.test.ts', 'dev/**/*.test.ts'],
-    setupFiles: ['./src/react/testSetup.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'react',
+          include: ['src/react/**/*.test.{ts,tsx}'],
+          setupFiles: ['./src/react/testSetup.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'other',
+          include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts', 'shared/**/*.test.ts', 'dev/**/*.test.ts'],
+          exclude: ['src/react/**'],
+        },
+      },
+    ],
   },
 });
