@@ -67,13 +67,11 @@
 }
 
 .reader-card--tiktok[data-comments-expanded="false"] .tiktok-comments__toolbar {
-  min-height: 34px;
   justify-content: flex-start;
 }
 
 .tiktok-comments__toolbar {
   display: flex;
-  min-height: 38px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -88,30 +86,69 @@
 
 .tiktok-comments__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-:is(.tiktok-comments__toggle, .tiktok-comments__copy-link) {
-  min-height: 34px;
-  padding: 6px 11px;
+.tiktok-comments__actions button {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   border: 1px solid var(--color-control-border);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--color-control-well);
   color: var(--color-ink-inverse);
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color var(--ease), border-color var(--ease);
 }
 
-:is(.tiktok-comments__toggle, .tiktok-comments__copy-link):hover {
+.reader-card--tiktok[data-comments-expanded="false"] .tiktok-comments__actions button {
+  width: auto;
+  padding: 0 14px;
+}
+
+.tiktok-comments__actions button > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tiktok-comments__toggle[aria-expanded="false"] > svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The link outline fills less of its box than the other icons. */
+.tiktok-comments__copy-link:not([data-copied]) > svg,
+.tiktok-comments__copy-link .copy-label > :first-child svg {
+  width: 26px;
+  height: 26px;
+}
+
+.tiktok-comments__copy-link .copy-label > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tiktok-comments__copy-link .copy-label > :first-child svg {
+  margin: -4px;
+}
+
+.tiktok-comments__actions button:hover {
   border-color: color-mix(in oklch, var(--color-field) 42%, var(--color-page));
   background: color-mix(in oklch, var(--color-field) 18%, var(--color-control-well));
 }
 
-:is(.tiktok-comments__toggle, .tiktok-comments__copy-link):focus-visible {
+.tiktok-comments__actions button:focus-visible {
   outline: 2px solid var(--color-focus-light);
   outline-offset: 2px;
 }

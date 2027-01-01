@@ -8,6 +8,7 @@ import { useTikTokComments } from '../../hooks/useTikTokComments';
 import { useTikTokCommentsPreference } from '../../hooks/useTikTokCommentsPreference';
 import { trapFocus } from '../../platform/focusTrap';
 import { CopyLinkButton } from '../CopyLinkButton';
+import { CommentsIcon, CrossIcon } from '../Icons';
 import { TikTokCommentsContent } from './TikTokCommentsContent';
 
 export function TikTokComments({ item }: { item: FeedItem }) {
@@ -17,6 +18,7 @@ export function TikTokComments({ item }: { item: FeedItem }) {
   const [isExpanded, setIsExpanded] = useTikTokCommentsPreference();
   const [isMobileReview, setIsMobileReview] = useState(false);
   const isDialogOpen = isExpanded && isMobileReview;
+  const hasTooltips = isExpanded && !isMobileReview;
   const {
     comments,
     remoteDescription,
@@ -86,22 +88,20 @@ export function TikTokComments({ item }: { item: FeedItem }) {
         <div className="tiktok-comments__actions">
           <CopyLinkButton
             url={item.link}
-            compact={isDialogOpen}
+            compact={isExpanded}
+            tooltip={hasTooltips}
             className="tiktok-comments__copy-link"
           />
           <button
             type="button"
             className="tiktok-comments__toggle"
-            aria-label={isDialogOpen ? t('comments.hide') : undefined}
+            aria-label={isExpanded ? t('comments.hide') : undefined}
+            title={hasTooltips ? t('comments.hide') : undefined}
             aria-expanded={isExpanded}
             aria-controls={commentsId}
             onClick={() => setIsExpanded(!isExpanded)}
           >
-            {isDialogOpen ? (
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M6 6l12 12M6 18L18 6" />
-              </svg>
-            ) : isExpanded ? t('comments.hide') : t('comments.show')}
+            {isExpanded ? <CrossIcon size={22} /> : <><CommentsIcon />{t('comments.show')}</>}
           </button>
         </div>
       </div>

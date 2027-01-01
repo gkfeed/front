@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
+
 import { CheckIcon } from './Icons';
 
 /** Shows the success text over the usual label, which keeps the button's width and name. */
 export function CopyLabel({ label, copiedLabel, isCopied }: {
-  label: string;
+  label: ReactNode;
   copiedLabel: string;
   isCopied: boolean;
 }) {
