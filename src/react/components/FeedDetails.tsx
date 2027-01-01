@@ -8,7 +8,7 @@ import { isInboxFeed } from '../domain/inbox';
 import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import type { Feed } from '../types';
 import { getFeedIcon } from './feedIcons';
-import { CheckIcon } from './Icons';
+import { CheckIcon, ExternalLinkIcon } from './Icons';
 import { InboxDetails } from './InboxDetails';
 
 function sourceAddress(feed: Feed) {
@@ -69,9 +69,7 @@ function SourceActions({ address }: { address: string }) {
       <bdi>{address}</bdi>
       <div className="feed-details__actions">
         <a className="ui-primary-button" href={address} target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14 4h6v6M20 4 10 14M10 5H5v14h14v-5" />
-          </svg>
+          <ExternalLinkIcon />
           {t('feedDetails.open')}
         </a>
         <button type="button" className="ui-button--secondary" aria-label={t('feedDetails.copy')}

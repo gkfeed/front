@@ -77,6 +77,10 @@ describe('ArticleReaderLink', () => {
     const close = dialog.querySelector<HTMLButtonElement>('.article-reader__close')!;
     const original = within(dialog).getByRole('link', { name: /^Original/i });
     expect(document.activeElement).toBe(close);
+    for (const [control, label] of [[close, 'Back'], [original, 'Original']] as const) {
+      expect(control.textContent).toBe(label);
+      expect(control.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    }
 
     original.focus();
     fireEvent.keyDown(original, { key: 'Tab' });

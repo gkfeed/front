@@ -7,6 +7,7 @@ import '../../styles/feeds.css';
 import '../../styles/feed-details.css';
 import { FeedDetails } from '../components/FeedDetails';
 import { FeedDetailsSkeleton } from '../components/FeedDetailsSkeleton';
+import { BackIcon } from '../components/Icons';
 import { StateMessage } from '../components/StateMessage';
 import { isInboxFeed } from '../domain/inbox';
 import {
@@ -79,7 +80,7 @@ function FeedPageForId({ id }: { id: string | undefined }) {
   return (
     <section className="feeds-page feed-details" aria-label={t('pages.feedDetails')}>
       <Link to="/" className="feed-details__back">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+        <BackIcon />
         {t('feedDetails.back')}
       </Link>
       {content}
