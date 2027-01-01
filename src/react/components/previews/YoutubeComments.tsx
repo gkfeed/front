@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useYoutubeResource } from '../../hooks/useYoutubeResource';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
-import { UserIcon } from '../Icons';
+import { HeartIcon, UserIcon } from '../Icons';
 import { CommentsEmpty, CommentsError } from './CommentsState';
 
 export function YoutubeComments({ videoId }: { videoId: string }) {
@@ -33,7 +33,12 @@ export function YoutubeComments({ videoId }: { videoId: string }) {
                 <strong>{comment.author}</strong>
                 {comment.publishedTime ? <small>{comment.publishedTime}</small> : null}
                 <p>{comment.text}</p>
-                {comment.likeCount ? <small>♥ {comment.likeCount}</small> : null}
+                {comment.likeCount ? (
+                  <small className="youtube-comments__likes">
+                    <HeartIcon filled size={13} />
+                    <span className="sr-only">{t('youtubeComments.likes')}</span> {comment.likeCount}
+                  </small>
+                ) : null}
               </div>
             </li>
           ))}

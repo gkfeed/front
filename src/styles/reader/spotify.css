@@ -118,6 +118,16 @@
   font-weight: 600;
 }
 
+.reader-card__spotify-actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.reader-card__spotify-actions > button > svg {
+  flex: none;
+}
+
 .reader-card__spotify-actions > .field__error {
   color: var(--color-danger-text, var(--color-danger));
   font-size: 0.86rem;

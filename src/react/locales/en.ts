@@ -390,6 +390,7 @@ const en = {
     title: 'YouTube comments',
     show: 'Show YouTube comments',
     hide: 'Hide YouTube comments',
+    likes: 'Likes:',
     loading: 'Loading comments…',
   },
   youtubeTimecodes: {
@@ -440,7 +441,7 @@ const en = {
     spotifyChooseTrack: 'Choose a track',
     spotifyTrackNumber: 'Track {{number}}',
     spotifyLike: 'Like track',
-    spotifyAdd: '+ Add to playlist',
+    spotifyAdd: 'Add to playlist',
     spotifyChoosePlaylist: 'Choose a playlist',
     spotifyOpen: 'Open in Spotify',
     spotifyAdded: 'Added to playlist',

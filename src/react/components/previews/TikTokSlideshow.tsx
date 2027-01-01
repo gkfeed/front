@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TikTokPlaybackAuthor } from '../../../../shared/tiktokContracts';
 import type { SoundGestureLifecycle } from '../../hooks/useSoundGesture';
 import { tikTokMediaProxy } from '../../services/tiktokMediaUrl';
+import { ChevronIcon, PauseIcon, PlayIcon } from '../Icons';
 import { useTikTokNormalization } from './useTikTokNormalization';
 import { TikTokNormalizeButton } from './TikTokNormalizeButton';
 import { TikTokAuthorOverlay } from './TikTokAuthorOverlay';
@@ -38,15 +39,15 @@ export function TikTokSlideshow({ imageUrls, audioUrl, title, author, soundGestu
       {author ? <TikTokAuthorOverlay author={author} /> : null}
       {imageUrls.length > 1 ? (
         <div className="reader-card__slide-controls">
-          <button type="button" aria-label={t('preview.previousSlide')} onClick={() => move(-1)}>‹</button>
+          <button type="button" aria-label={t('preview.previousSlide')} onClick={() => move(-1)}><ChevronIcon direction="previous" /></button>
           <span>{index + 1} / {imageUrls.length}</span>
           <button type="button" aria-label={t(playing ? 'preview.pauseSlideshow' : 'preview.playSlideshow')}
             onClick={() => {
               setPlaying(!playing);
               if (playing) audio.current?.pause();
               else void audio.current?.play().catch(() => undefined);
-            }}>{playing ? 'Ⅱ' : '▶'}</button>
-          <button type="button" aria-label={t('preview.nextSlide')} onClick={() => move(1)}>›</button>
+            }}>{playing ? <PauseIcon /> : <PlayIcon />}</button>
+          <button type="button" aria-label={t('preview.nextSlide')} onClick={() => move(1)}><ChevronIcon direction="next" /></button>
         </div>
       ) : null}
       {audioUrl ? <TikTokNormalizeButton enabled={normalization.enabled} onClick={normalization.toggle} /> : null}

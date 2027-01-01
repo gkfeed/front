@@ -404,6 +404,7 @@ const ru = {
     title: 'Комментарии YouTube',
     show: 'Показать комментарии YouTube',
     hide: 'Скрыть комментарии YouTube',
+    likes: 'Отметок «Нравится»:',
     loading: 'Загрузка комментариев…',
   },
   youtubeTimecodes: {
@@ -454,7 +455,7 @@ const ru = {
     spotifyChooseTrack: 'Выбрать трек',
     spotifyTrackNumber: 'Трек № {{number}}',
     spotifyLike: 'Нравится',
-    spotifyAdd: '+ В плейлист',
+    spotifyAdd: 'В плейлист',
     spotifyChoosePlaylist: 'Выбрать плейлист',
     spotifyOpen: 'Открыть в Spotify',
     spotifyAdded: 'Добавлено в плейлист',

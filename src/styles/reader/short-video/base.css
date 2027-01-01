@@ -224,12 +224,13 @@
 }
 
 .reader-card__slide-controls button {
+  display: grid;
   min-width: 36px;
   min-height: 36px;
+  place-items: center;
   border: 0;
   background: transparent;
   color: inherit;
-  font-size: 22px;
   cursor: pointer;
 }
 

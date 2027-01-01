@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { useSpotifyTrack } from '../../hooks/useSpotifyTrack';
-import { ExternalLinkMark } from '../Icons';
+import { ExternalLinkMark, HeartIcon, PlusIcon } from '../Icons';
 
 export function SpotifyTrackActions({ trackId }: { trackId: string }) {
   const { t } = useTranslation();
@@ -13,7 +13,7 @@ export function SpotifyTrackActions({ trackId }: { trackId: string }) {
       {track.enabled && (
         <>
           <button type="button" aria-pressed={track.liked} disabled={busy} onClick={track.toggleLike}>
-            {track.liked ? '♥' : '♡'} {t('preview.spotifyLike')}
+            <HeartIcon filled={track.liked} />{t('preview.spotifyLike')}
           </button>
           {track.playlists ? (
             <select
@@ -27,7 +27,7 @@ export function SpotifyTrackActions({ trackId }: { trackId: string }) {
             </select>
           ) : (
             <button type="button" disabled={busy} onClick={track.loadPlaylists}>
-              {t('preview.spotifyAdd')}
+              <PlusIcon />{t('preview.spotifyAdd')}
             </button>
           )}
         </>
