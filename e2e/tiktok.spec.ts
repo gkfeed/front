@@ -116,3 +116,51 @@ test.describe('Russian TikTok reader', () => {
     await expect(dialog).toHaveCount(0);
   });
 });
+
+test.describe('Russian TikTok comment toolbar on a computer', () => {
+  test.use({ locale: 'ru-RU', permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test.beforeEach(async ({ page }) => {
+    await mockTikTokLayout(page);
+    await mockTikTokComments(page);
+    await mockSession(page);
+  });
+
+  test('keeps the labels on one line when closed and shows square icons when open', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/reader');
+    const copy = page.getByRole('button', { name: 'Скопировать ссылку' });
+    const show = page.getByRole('button', { name: 'Показать комментарии' });
+    const copyBox = await measureBox(copy);
+    const showBox = await measureBox(show);
+    expect([copyBox.height, showBox.height]).toEqual([40, 40]);
+    expect(showBox.y).toBe(copyBox.y);
+    await copy.click();
+    await expect(page.getByRole('status').filter({ hasText: 'Скопировано' })).toHaveCount(1);
+    expect((await measureBox(copy)).width).toBe(copyBox.width);
+
+    await show.focus();
+    await page.keyboard.press('Enter');
+    const hide = page.getByRole('button', { name: 'Скрыть комментарии' });
+    await expect(hide).toBeFocused();
+    for (const button of [copy, hide]) {
+      const box = await measureBox(button);
+      expect([box.width, box.height]).toEqual([40, 40]);
+    }
+    await page.keyboard.press('Escape');
+    await expect(show).toBeFocused();
+  });
+
+  for (const width of [320, 390, 641, 800]) {
+    test(`fits beside the video in the scroll view at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/reader?view=scroll');
+      const video = await measureBox(page.locator('.reader-card__preview--tiktok'));
+      for (const name of ['Скопировать ссылку', 'Показать комментарии']) {
+        const box = await measureBox(page.getByRole('button', { name }));
+        expect(box.x).toBeGreaterThanOrEqual(video.x + video.width);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+});

@@ -102,6 +102,32 @@ describe('TikTokComments', () => {
     expect(document.activeElement).toBe(outside);
   });
 
+  it('turns the labelled buttons into named icons while the inline panel is open', async () => {
+    vi.mocked(fetchTikTokComments).mockResolvedValue(emptyComments);
+    renderComments();
+    const copy = screen.getByRole('button', { name: 'Copy link' });
+    const toggle = screen.getByRole('button', { name: 'Show comments' });
+    const state = () => [copy, toggle].map((button) => [
+      button.textContent, button.getAttribute('aria-label'), button.title, button.querySelectorAll('svg').length,
+    ]);
+    const closed = [['Copy link', null, '', 1], ['Show comments', null, '', 1]];
+    expect(state()).toEqual(closed);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    toggle.focus();
+    fireEvent.click(toggle);
+    await screen.findByText('No comments available');
+    expect(state()).toEqual([['', 'Copy link', 'Copy link', 1], ['', 'Hide comments', 'Hide comments', 1]]);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById(toggle.getAttribute('aria-controls')!)).toBeTruthy();
+    expect(document.activeElement).toBe(toggle);
+
+    fireEvent.keyDown(toggle, { key: 'Escape' });
+    expect(state()).toEqual(closed);
+    expect(toggle.isConnected).toBe(true);
+    expect(document.activeElement).toBe(toggle);
+  });
+
   it('copies the TikTok link and confirms success', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', {
@@ -131,6 +157,7 @@ describe('TikTokComments', () => {
     const button = screen.getByRole('button', { name: 'Copy link' });
     const closeIcon = screen.getByRole('button', { name: 'Hide comments' }).querySelector('svg')!;
     const linkIcon = button.querySelector('svg')!.innerHTML;
+    expect(button.title).toBe('');
     fireEvent.click(button);
     expect(await screen.findByText('Copied')).toBeTruthy();
     const checkIcon = button.querySelector('svg')!;

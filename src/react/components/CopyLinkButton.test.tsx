@@ -76,6 +76,7 @@ describe('CopyLinkButton', () => {
     await click();
     view.rerender(<CopyLinkButton url={`${url}4`} className="copy" compact />);
     expect(isCopied()).toBe(false);
+    expect(button().title).toBe('');
     view.unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
