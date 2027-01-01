@@ -1,34 +1,27 @@
 .youtube-timecodes__list {
-  gap: 4px;
+  gap: 2px;
   padding-right: 4px;
 }
 
 .youtube-timecodes__list li {
   min-width: 0;
-  transition: opacity var(--ease), filter var(--ease);
+  transition: opacity var(--ease);
 }
 
 .youtube-timecodes__list li[data-past="true"] {
-  filter: saturate(0.25);
   opacity: 0.68;
-}
-
-.youtube-timecodes__list li[data-current="true"] .youtube-timecodes__seek {
-  border-color: var(--player-pressed-edge);
-  background: var(--player-pressed);
-  box-shadow: inset 3px 0 0 var(--player-ink);
-  color: var(--player-ink-strong);
 }
 
 .youtube-timecodes__seek {
   display: grid;
   width: 100%;
   min-width: 0;
-  grid-template-columns: 100px minmax(0, 1fr);
+  min-height: 40px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  padding: 6px;
-  border: 1px solid transparent;
+  padding: 8px 12px;
+  border: 0;
   border-radius: 7px;
   background: transparent;
   color: inherit;
@@ -45,43 +38,32 @@
   background: var(--player-surface-hover);
 }
 
-.youtube-timecodes__seek img {
-  width: 100px;
-  aspect-ratio: 16 / 9;
-  border-radius: 7px;
-  object-fit: cover;
-  background: var(--player-surface);
-}
-
-.youtube-timecodes__copy {
-  display: grid;
-  min-width: 0;
-  justify-items: start;
-  gap: 7px;
-}
-
-.youtube-timecodes__copy > span {
-  max-width: 100%;
+.youtube-timecodes__seek > span {
   overflow: hidden;
   font-size: 0.84rem;
-  font-weight: 650;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.youtube-timecodes__copy time {
-  padding: 3px 6px;
-  border-radius: 3px;
-  background: var(--player-pressed);
-  color: var(--player-ink);
+.youtube-timecodes__seek time {
+  color: var(--player-muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 750;
 }
 
-.youtube-timecodes__list li[data-current="true"] .youtube-timecodes__copy time {
-  background: var(--player-page);
-  color: var(--player-ink-strong);
+.youtube-timecodes__seek[aria-current="true"],
+.youtube-timecodes__seek[aria-current="true"]:hover {
+  background: var(--player-ink);
+  color: var(--player-page);
+}
+
+.youtube-timecodes__seek[aria-current="true"] > span {
+  font-weight: 650;
+}
+
+.youtube-timecodes__seek[aria-current="true"] time {
+  color: var(--player-pressed);
 }
 
 .youtube-timecodes button:focus-visible {
@@ -89,12 +71,8 @@
   outline-offset: -2px;
 }
 
-@media (max-width: 760px) {
-  .youtube-timecodes__seek {
-    grid-template-columns: 88px minmax(0, 1fr);
-  }
-
-  .youtube-timecodes__seek img {
-    width: 88px;
-  }
+/* The focus colour is too close to the light row, so use a dark ring there. */
+.youtube-timecodes__seek[aria-current="true"]:focus-visible {
+  outline-color: var(--player-page);
+  outline-offset: -4px;
 }
