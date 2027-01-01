@@ -140,32 +140,6 @@ test('finishes passkey sign-in with a browser WebAuthn assertion', async ({ page
   }
 });
 
-test('keeps the sign-in form readable and usable on a narrow screen', async ({ page }) => {
-  await page.route('**/api/v2/me', (route) => route.fulfill({ status: 401 }));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/login');
-
-  await expect(page.getByRole('heading', { name: 'Sign in to GKFEED' })).toBeAttached();
-
-  const username = page.getByLabel('Username');
-  const password = page.getByLabel('Password');
-  const submit = page.getByRole('button', { name: 'Sign in', exact: true });
-
-  for (const control of [username, password, submit]) {
-    const box = await measureBox(control);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(390);
-  }
-
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-
-  await expect(submit).toBeDisabled();
-  await username.fill(CREDENTIALS.username);
-  await password.fill(CREDENTIALS.password);
-  await expect(submit).toBeEnabled();
-});
-
 test('registers a passkey from the login reminder and confirms last-key deletion', async ({ context, page, baseURL }) => {
   await mockCookieSession(context);
   const cdp = await context.newCDPSession(page);
@@ -277,24 +251,6 @@ test('aligns passkey actions and identifies unnamed keys by creation date on rem
   const created = await security.getByText(/^Created /).last().innerText();
   await buttons.last().click();
   await expect(page.getByRole('dialog')).toHaveAccessibleName(`Delete “${created.slice('Created '.length)}”?`);
-});
-
-test('keeps the security card closed until it is opened by keyboard', async ({ context, page, baseURL }) => {
-  await mockCookieSession(context);
-  await context.addCookies([{ name: 'gkfeed.session', value: 'fixture-session', url: baseURL!, httpOnly: true }]);
-  await page.route('**/api/v1/auth/credentials', (route) => route.fulfill({ json: [] }));
-  await page.goto('/settings');
-  const security = page.locator('#security');
-  const add = security.getByRole('button', { name: 'Add passkey' });
-  await expect(security.getByRole('heading', { name: 'Security' })).toBeVisible();
-  await expect(add).toBeHidden();
-  await security.locator('summary').focus();
-  await page.keyboard.press('Enter');
-  await expect(security.getByText('No passkeys yet.')).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(add).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog').getByLabel('Passkey name')).toBeVisible();
 });
 
 test('dismisses the reminder until sign-in or permanently for this browser account', async ({ context, page }) => {

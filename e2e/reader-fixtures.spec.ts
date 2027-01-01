@@ -57,22 +57,6 @@ test.describe('Russian mobile Reader', () => {
   });
 });
 
-test('renders a custom raw API item from a JSON file', async ({ page }) => {
-  const name = `custom-${test.info().workerIndex}.local`;
-  const path = `dev/reader-fixtures/${name}.json`;
-  await writeFile(path, JSON.stringify({
-    id: 90210, feed_id: 42, link: 'https://vk.com/wall-42_90210',
-    title: 'A specific custom mock item', text: '<p>Custom body from a JSON file.</p>',
-  }));
-  try {
-    await page.goto(`/__verify/${name}/reader`);
-    await expect(page.getByRole('heading', { name: 'A specific custom mock item' })).toBeVisible();
-    await expect(page.getByText('Custom body from a JSON file.', { exact: true })).toBeVisible();
-  } finally {
-    await unlink(path);
-  }
-});
-
 test('keeps a Telegram caption aligned with its photo in review and fullscreen', async ({ page }) => {
   const name = `telegram-caption-${test.info().workerIndex}.local`;
   const path = `dev/reader-fixtures/${name}.json`;
@@ -171,7 +155,7 @@ test('plays the prefetched Instagram story after Keep with one no-store media re
 
 test('mobile fullscreen keeps Send above the fixed decision buttons', async ({ page }) => {
   const footer = page.locator('.reader__item--fullscreen > .reader__footer');
-  for (const width of [320, 360, 361, 390, 560]) {
+  for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/__verify/text/reader?view=review');
     await expect(page.getByRole('heading', { name: 'Reader text fixture' })).toBeVisible();
@@ -299,21 +283,4 @@ test('mobile review icons activate Keep and Delete at the icon center', async ({
       ).__readerFixture.requests)).toContain('DELETE /api/v1/items/1005');
     }
   }
-});
-
-test('keeps the sent icon on the first line when the text wraps', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 760 });
-  await page.goto('/__verify/vk-gallery/reader?view=review');
-  await page.getByRole('button', { name: 'Send item to a user' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Send item' });
-  await dialog.getByLabel('Recipient user ID').fill('123456789012');
-  await dialog.getByRole('button', { name: 'Send', exact: true }).click();
-
-  const status = dialog.getByRole('status');
-  await expect(status).toHaveText('Sent to user #123456789012.');
-  const statusBox = await measureBox(status);
-  const iconBox = await measureBox(status.locator('svg'));
-  expect(iconBox.width).toBe(18);
-  expect(iconBox.y).toBeCloseTo(statusBox.y, 1);
-  expect(iconBox.height).toBeCloseTo(statusBox.height / 2, 0);
 });

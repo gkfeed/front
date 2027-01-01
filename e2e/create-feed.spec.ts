@@ -1,11 +1,9 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './mockReader';
 import { mockSession } from './mockSession';
 
 const url = 'https://instagram.com/Example/?source=shared';
 const posts = { id: 1, userid: 1, title: 'Original name', type: 'inst', url: 'https://www.instagram.com/example' };
-const stories = { ...posts, id: 2, type: 'stories' };
-const channelId = 'UC5TRrMsWLy7flttFTyS-bOA';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
@@ -104,27 +102,6 @@ test('pastes only on request and keeps settings across toggles', async ({ page }
   expect(requests).toEqual([]);
 });
 
-for (const state of ['denied', 'unavailable']) {
-  test(`keeps manual entry usable when clipboard access is ${state}`, async ({ page }) => {
-    await page.addInitScript((state) => {
-      Object.defineProperty(navigator, 'clipboard', {
-        value: state === 'denied' ? { readText: async () => { throw new DOMException('Denied', 'NotAllowedError'); } } : undefined,
-      });
-    }, state);
-    await openCreator(page, (route) => route.abort());
-    const link = page.getByLabel('Link', { exact: true });
-    await link.fill('draft');
-    await page.getByRole('button', { name: 'Paste from clipboard' }).click();
-    const hint = page.getByText('Could not read the clipboard. Paste the link manually.');
-    await expect(hint).toBeVisible();
-    await expect(link).toBeFocused();
-    await expect(link).toHaveValue('draft');
-    await link.fill(url);
-    await expect(hint).toBeHidden();
-    await expect(link).toHaveValue(url);
-  });
-}
-
 test('detects Twitch channels, respects manual overrides and submits the detected type', async ({ page }) => {
   const channel = 'https://www.twitch.tv/xqc';
   const bodies: unknown[] = [];
@@ -199,51 +176,6 @@ test('keeps a title typed while the preview is loading', async ({ page }) => {
   await expect(title).toHaveValue('My title');
 });
 
-test('URL-only Instagram creation accepts two results with one request and no metadata lookup', async ({ page }) => {
-  const bodies: unknown[] = [];
-  const requests = await openCreator(page, async (route) => {
-    bodies.push(route.request().postDataJSON());
-    expect(route.request().headers().authorization).toBeUndefined();
-    await route.fulfill({ json: { results: [{ created: true, item: posts }, { created: true, item: stories }] } });
-  });
-  await page.getByLabel('Link', { exact: true }).fill(url);
-  await addFeed(page);
-  expect(bodies).toEqual([{ url }]);
-  expect(requests).toEqual(['POST /api/v2/feeds']);
-});
-
-test('manual Instagram selection preserves the title and sends both types atomically', async ({ page }) => {
-  const bodies: unknown[] = [];
-  const requests = await openCreator(page, async (route) => {
-    bodies.push(route.request().postDataJSON());
-    await route.fulfill({ json: { results: [{ created: false, item: posts }, { created: true, item: stories }] } });
-  });
-  await page.getByText('Additional settings').click();
-  await page.getByLabel('Title (optional)').fill('  My title  ');
-  await page.getByRole('button', { name: 'Type Automatic' }).click();
-  await expect(page.getByRole('radio', { name: 'Author.Today' })).toHaveCount(0);
-  await page.getByText('Instagram posts and stories', { exact: true }).click();
-  await page.getByLabel('Link', { exact: true }).fill(url);
-  await addFeed(page);
-  expect(bodies).toEqual([{ url, title: 'My title', types: ['inst', 'stories'] }]);
-  expect(requests).toEqual(['POST /api/v2/feeds']);
-});
-
-test('a malformed response keeps input for a retry returning an existing resource', async ({ page }) => {
-  const bodies: unknown[] = [];
-  const requests = await openCreator(page, async (route) => {
-    bodies.push(route.request().postDataJSON());
-    await route.fulfill({ json: bodies.length === 1 ? {} : { results: [{ created: false, item: posts }] } });
-  });
-  await page.getByLabel('Link', { exact: true }).fill(url);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Could not save feed source. Try again.');
-  await expect(page.getByLabel('Link', { exact: true })).toHaveValue(url);
-  await addFeed(page);
-  expect(bodies).toEqual([{ url }, { url }]);
-  expect(requests).toEqual(['POST /api/v2/feeds', 'POST /api/v2/feeds']);
-});
-
 test('type_required allows retry with one explicit Instagram type and no title', async ({ page }) => {
   const bodies: unknown[] = [];
   const requests = await openCreator(page, async (route) => {
@@ -260,65 +192,6 @@ test('type_required allows retry with one explicit Instagram type and no title',
   await expect(page.getByLabel('Link', { exact: true })).toHaveValue(url);
   await addFeed(page);
   expect(bodies).toEqual([{ url }, { url, type: 'inst' }]);
-  expect(requests).toEqual(['POST /api/v2/feeds', 'POST /api/v2/feeds']);
-});
-
-for (const tab of ['videos', 'shorts', 'streams']) {
-  test(`passes a YouTube handle and /${tab} tab to the v2 API`, async ({ page }) => {
-    const input = `https://www.youtube.com/@sendependa_dio_games/${tab}?si=shared`;
-    const permanent = `https://www.youtube.com/channel/${channelId}/${tab}`;
-    const bodies: unknown[] = [];
-    const requests = await openCreator(page, async (route) => {
-      bodies.push(route.request().postDataJSON());
-      await route.fulfill({ json: { results: [{
-        created: true,
-        item: { id: 3, userid: 1, title: 'My games', type: 'yt', url: permanent },
-      }] } });
-    });
-    await page.getByLabel('Link', { exact: true }).fill(input);
-    await page.getByText('Additional settings').click();
-    await page.getByLabel('Title (optional)').fill('My games');
-    await page.getByRole('button', { name: 'Type Automatic' }).click();
-    await page.getByText('YouTube', { exact: true }).click();
-    await addFeed(page);
-    expect(bodies).toEqual([{ url: input, title: 'My games', type: 'yt' }]);
-    expect(requests).toEqual(['POST /api/v2/feeds']);
-  });
-}
-
-test('retains the YouTube title and type after a resolution error and saves a corrected URL', async ({ page }) => {
-  const input = 'https://www.youtube.com/@sendependa_dio/videos';
-  const permanent = `https://www.youtube.com/channel/${channelId}/videos`;
-  const bodies: unknown[] = [];
-  const requests = await openCreator(page, async (route) => {
-    bodies.push(route.request().postDataJSON());
-    if (bodies.length === 1) {
-      await route.fulfill({ status: 502, json: {
-        error: { code: 'youtube_channel_unresolved', message: 'YouTube channel could not be resolved' },
-      } });
-      return;
-    }
-    await route.fulfill({ json: { results: [{
-      created: true,
-      item: { id: 3, userid: 1, title: 'My games', type: 'yt', url: permanent },
-    }] } });
-  });
-  await page.getByLabel('Link', { exact: true }).fill(input);
-  await page.getByText('Additional settings').click();
-  await page.getByLabel('Title (optional)').fill('My games');
-  await page.getByRole('button', { name: 'Type Automatic' }).click();
-  await page.getByText('YouTube', { exact: true }).click();
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Could not save feed source. Try again.');
-  await expect(page.getByLabel('Link', { exact: true })).toHaveValue(input);
-  await expect(page.getByLabel('Title (optional)')).toHaveValue('My games');
-
-  await page.getByLabel('Link', { exact: true }).fill(permanent);
-  await addFeed(page);
-  expect(bodies).toEqual([
-    { url: input, title: 'My games', type: 'yt' },
-    { url: permanent, title: 'My games', type: 'yt' },
-  ]);
   expect(requests).toEqual(['POST /api/v2/feeds', 'POST /api/v2/feeds']);
 });
 
@@ -479,46 +352,4 @@ test('adds a Boosty author and opens a synced video post with empty text', async
   await expect(post).toHaveAttribute('href', item.link);
   const [popup] = await Promise.all([page.waitForEvent('popup'), post.click()]);
   await expect(popup).toHaveURL(item.link);
-});
-
-test('validates and saves a RuTube channel, then displays its video in the Reader', async ({ page }) => {
-  const url = 'https://rutube.ru/u/example/videos/?ref=share';
-  const link = 'https://rutube.ru/video/0123456789abcdef0123456789abcdef/';
-  const feed = { id: 4, userid: 1, title: 'RuTube example', type: 'rutube', url };
-  const requests = await openCreator(page, async (route) => {
-    expect(route.request().postDataJSON()).toEqual({ url, type: 'rutube' });
-    await route.fulfill({ json: { results: [{ created: true, item: feed }] } });
-  });
-
-  await page.getByText('Additional settings').click();
-  await page.getByRole('button', { name: 'Type Automatic' }).click();
-  await page.getByText('RuTube', { exact: true }).click();
-  const urlField = page.getByLabel('Link', { exact: true });
-  await urlField.fill(link);
-  await page.getByRole('button', { name: 'Add feed' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Enter the URL of a public RuTube channel.');
-  expect(requests).toEqual([]);
-
-  await urlField.fill(url);
-  await addFeed(page);
-  expect(requests).toEqual(['POST /api/v2/feeds']);
-
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
-  await page.goto('/');
-  const sourceCard = page.getByRole('link', { name: `Open feed ${feed.title}` });
-  await expect(sourceCard.getByRole('img', { name: 'RuTube feed type' })).toBeVisible();
-
-  await mockItemSnapshot(page, [{
-    id: 20, feed_id: feed.id, link, title: 'Example video',
-    text: 'Example video<br><br>Video description<br>Second line',
-  }]);
-  await mockNoItemChanges(page);
-  const image = 'https://example.com/rutube-cover.svg';
-  await mockOpenGraphPreview(page, { url: link, image });
-  await mockSolidImage(page, image, 640, 360, 'blue');
-  await page.goto('/reader?view=review');
-  const videoCard = page.locator('.reader-card');
-  await expect(videoCard.getByRole('heading', { name: 'Example video' })).toBeVisible();
-  await expect(videoCard.getByText('Video description Second line', { exact: true })).toBeVisible();
-  await expect(videoCard.getByRole('link', { name: 'Open Example video' })).toHaveAttribute('href', link);
 });

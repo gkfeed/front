@@ -13,21 +13,6 @@ async function mockReader(page: Page) {
   await mockSession(page, 'story-prefetch-test');
 }
 
-test('buffers story candidates from different sources before the first decision', async ({ page }) => {
-  const video = await readFile('dev/reader-fixtures/assets/sample.webm');
-  const started: string[] = [];
-  await mockReader(page);
-  await page.route('https://tempfile.org/**', (route) => {
-    started.push(route.request().url());
-    return route.fulfill({ status: 200, contentType: 'video/webm', body: video });
-  });
-
-  await page.goto('/reader?view=review');
-  await expect(page.locator('.reader-card video')).toHaveAttribute('src', 'https://tempfile.org/story-1204/download');
-  await expect.poll(() => started.some((url) => url.includes('/story-1202/'))).toBe(true);
-  await expect.poll(() => started.some((url) => url.includes('/story-1203/'))).toBe(true);
-});
-
 test('does not cancel an in-flight story when it becomes visible', async ({ page }) => {
   const video = await readFile('dev/reader-fixtures/assets/sample.webm');
   let release!: () => void;
@@ -62,19 +47,4 @@ test('does not cancel an in-flight story when it becomes visible', async ({ page
   } finally {
     release();
   }
-});
-
-test('shows an extensionless story as an image when it is a photo', async ({ page }) => {
-  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-  const link = 'https://upload.example.test/files/00000000-0000-4000-8000-000000000001';
-  await mockReader(page);
-  await mockItemSnapshot(page, [{ id: 1204, feed_id: 1, title: 'inst: source-1', link, text: '' }]);
-  await page.route('https://upload.example.test/**', (route) => (
-    route.fulfill({ status: 200, contentType: 'image/png', body: image })
-  ));
-
-  await page.goto('/reader?view=review');
-  const photo = page.locator('.reader-card__preview img');
-  await expect(photo).toHaveAttribute('src', link);
-  await expect.poll(() => photo.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(1);
 });

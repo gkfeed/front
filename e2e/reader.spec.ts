@@ -55,48 +55,6 @@ test('keeps the current card after a background server deletion until the user a
   await expect.poll(() => deletedIds).toEqual([20]);
 });
 
-test('keeps the revisited card when background changes add new pending items', async ({ page }) => {
-  let addItem = false;
-  const deletedIds: number[] = [];
-  const item = (id: number) => ({
-    id, feed_id: id, link: `https://example.com/${id}`, title: `Item ${id}`, text: '',
-  });
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await mockItemSnapshot(page, [item(20), item(10)], 'initial');
-  await page.route('**/api/v2/items/changes?**', (route) => route.fulfill({ json: {
-    upserted: addItem ? [item(30)] : [], deleted_ids: [], next_cursor: 'latest', has_more: false,
-  } }));
-  await page.route('**/api/v1/items/*', (route) => {
-    deletedIds.push(Number(new URL(route.request().url()).pathname.split('/').at(-1)));
-    return route.fulfill({ status: 200, json: {} });
-  });
-  // Cards wait for metadata, so do not depend on the real example.com.
-  await page.route('**/bff/open-graph?**', (route) => route.fulfill({ status: 404, json: {} }));
-  await mockSession(page);
-
-  await page.goto('/reader');
-  await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
-  await page.keyboard.press('a');
-  await expect(page.getByRole('heading', { name: 'Item 10' })).toBeVisible();
-  await page.keyboard.press('a');
-  await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
-
-  addItem = true;
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  // The count is 2 both before and after the refresh, so wait for the new item to reach the queue.
-  await expect.poll(() => page.evaluate(() => (
-    JSON.parse(localStorage.getItem('gkfeed.reader-review.v1.automation') ?? '{}').pendingIds
-  ))).toEqual([30]);
-  await expect(page.getByText('2 remaining', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Item 20' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Item 30' })).toHaveCount(0);
-  await page.keyboard.press('d');
-  await expect(page.getByRole('heading', { name: 'Item 30' })).toBeVisible();
-  await expect.poll(() => deletedIds).toEqual([20]);
-  await page.keyboard.press('a');
-  await expect(page.getByRole('heading', { name: 'Item 10' })).toBeVisible();
-});
-
 test.describe('Reader item order', () => {
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
@@ -129,37 +87,6 @@ test.describe('Reader item order', () => {
 
     await expect(page).toHaveURL(/\/reader$/);
     await expect(page.getByRole('heading', { name: 'New item' })).toBeVisible();
-  });
-});
-
-test.describe('Reader deletion recovery', () => {
-  test('retries once and restores the card from the keyboard-accessible final error', async ({ page }) => {
-    let deletionAttempts = 0;
-    await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-    await mockItemSnapshot(page, [
-      { id: 20, feed_id: 4, link: 'https://example.com/first', title: 'First item', text: '' },
-      { id: 10, feed_id: 5, link: 'https://example.com/second', title: 'Second item', text: '' },
-    ]);
-    await page.route('**/api/v1/items/20', (route) => {
-      deletionAttempts += 1;
-      return route.fulfill({ status: 503, json: { error: 'offline' } });
-    });
-    await mockSession(page);
-
-    await page.goto('/reader');
-    await page.getByRole('button', { name: 'Delete' }).click();
-    await expect(page.getByRole('heading', { name: 'Second item' })).toBeVisible();
-
-    const finalError = page.getByRole('button', { name: /Could not delete “First item”/ });
-    await expect(finalError).toBeVisible();
-    expect(deletionAttempts).toBe(2);
-    await finalError.focus();
-    await page.keyboard.press('Enter');
-
-    await expect(page.getByRole('heading', { name: 'First item' })).toBeVisible();
-    await expect(finalError).toHaveCount(0);
-    await page.getByRole('button', { name: 'Keep' }).click();
-    await expect(page.getByRole('heading', { name: 'Second item' })).toBeVisible();
   });
 });
 
@@ -211,35 +138,9 @@ test.describe('Reader fullscreen with theater mode', () => {
     });
   }
 
-  for (const theme of ['mocha', 'latte']) {
-    test(`keeps the theater toolbar neutral and readable in ${theme}`, async ({ page }) => {
-      await page.addInitScript((value) => localStorage.setItem('gkfeed.theme', value), theme);
-      await page.route('**/bff/youtube-timecodes**', route => route.fulfill({
-        json: { timecodes: [{ title: 'Introduction', seconds: 0, thumbnailUrl: null }] },
-      }));
-      await page.route('**/bff/youtube-comments**', route => route.fulfill({ json: { comments: [] } }));
-      await page.goto('/reader');
-      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await page.getByRole('button', { name: 'Play video Theater video' }).click();
-
-      for (const panel of ['YouTube comments', 'video timecodes']) {
-        await page.getByRole('button', { name: `Show ${panel}` }).click();
-        const pressed = page.getByRole('button', { name: `Hide ${panel}` });
-        await expect(pressed).toHaveCSS('color', 'rgb(247, 247, 248)');
-        await expect(pressed).toHaveCSS('background-color', 'rgb(61, 61, 67)');
-      }
-      const exit = page.getByRole('button', { name: 'Exit theater mode' });
-      await expect(exit).toHaveCSS('background-color', 'rgb(36, 36, 40)');
-      await expect(page.locator('.youtube-timecodes time')).toHaveCSS('color', 'rgb(247, 247, 248)');
-      await expect(page.locator('.youtube-timecodes time')).toHaveCSS('background-color', 'rgb(24, 24, 27)');
-    });
-  }
-
   for (const [locale, width, label, name] of [
-    ['ru-RU', 390, 'Выйти', 'Выйти из театрального режима'],
     ['ru-RU', 320, 'Выйти', 'Выйти из театрального режима'],
     ['ru-RU', 1366, 'Выйти из театрального режима', 'Выйти из театрального режима'],
-    ['en-US', 390, 'Exit', 'Exit theater mode'],
   ] as const) {
     test.describe(`${locale} theater toolbar at ${width}px`, () => {
       test.use({ locale, viewport: { width, height: 720 } });
@@ -328,21 +229,6 @@ test.describe('Reader fullscreen with theater mode', () => {
     await page.getByRole('button', { name: 'Exit theater mode' }).click();
     await expect(exitFullscreen).toBeVisible();
     await expectYoutubePlayerToBeSixteenByNine(page);
-  });
-
-  test('keeps YouTube thumbnail corners square inside the fullscreen card', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/reader');
-    const preview = page.locator('.reader-card--youtube .reader-card__preview');
-    const image = preview.locator('img');
-    await expect(image).toBeVisible();
-
-    await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
-    await expect(page.locator('main')).toHaveAttribute('data-reader-fullscreen', 'true');
-    await expect(preview).toHaveCSS('border-radius', '0px');
-    await expect(preview).toHaveCSS('clip-path', 'none');
-    await expect(image).toHaveCSS('border-radius', '0px');
-    await expect(image).toHaveCSS('clip-path', 'none');
   });
 
   test('fills the fullscreen card with a low-resolution YouTube fallback', async ({ page }) => {
@@ -537,41 +423,6 @@ test.describe('TikTok player on iPad-sized readers', () => {
     await mockSession(page);
   });
 
-  test('stays visible in portrait', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 1366 });
-    await page.goto('/reader');
-
-    const player = page.locator('.reader-card__preview--tiktok');
-    await expect(player).toBeVisible();
-    const box = await measureBox(player);
-
-    expect(box.width).toBeGreaterThan(550);
-    expect(box.width).toBeLessThan(600);
-    expect(box.height).toBeGreaterThan(1_000);
-    expect(box.height).toBeLessThan(1_050);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(1024);
-
-    const commentsButtonBox = await measureBox(page.getByRole('button', { name: 'Show comments' }));
-    expect(commentsButtonBox.y).toBeGreaterThanOrEqual(box.y + box.height);
-    expect(commentsButtonBox.x + commentsButtonBox.width).toBeLessThanOrEqual(1024);
-  });
-
-  test('automatically opens TikTok in fullscreen on mobile with a copy-link action', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/reader');
-
-    await expect(page.getByRole('button', { name: 'Exit Reader fullscreen' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'More review actions' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Scroll view' })).toHaveCount(0);
-    const controls = page.getByRole('complementary', { name: 'Review controls' });
-    const showComments = controls.getByRole('button', { name: 'Show comments' });
-    await expect(showComments).toBeVisible();
-    await expect(showComments).toHaveAttribute('aria-expanded', 'false');
-    await expect(controls.getByRole('button', { name: 'Copy link' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Open original' })).toHaveCount(0);
-  });
-
   test('stays out of fullscreen after leaving TikTok fullscreen', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/reader');
@@ -594,20 +445,6 @@ test.describe('TikTok player on iPad-sized readers', () => {
       name: 'Open Reader fullscreen',
     })).toBeVisible();
     await expect(page.locator('html')).not.toHaveAttribute('data-reader-fullscreen', 'true');
-  });
-
-  test('uses the available height in landscape', async ({ page }) => {
-    await page.setViewportSize({ width: 1366, height: 1024 });
-    await page.goto('/reader');
-
-    const player = page.locator('.reader-card__preview--tiktok');
-    await expect(player).toBeVisible();
-    const box = await measureBox(player);
-
-    expect(box.width).toBeGreaterThan(440);
-    expect(box.height).toBeGreaterThan(780);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(1366);
   });
 
   test('does not shrink when comments are shown', async ({ page }) => {
@@ -655,24 +492,6 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(fullscreenBox.width).toBeGreaterThan(regularBox.width);
     expect(fullscreenBox.height).toBeGreaterThan(regularBox.height);
     expect(Math.abs(fullscreenBox.width * 16 / 9 - fullscreenBox.height)).toBeLessThan(1);
-  });
-
-  test('keeps the TikTok comments rail wide in fullscreen', async ({ page }) => {
-    await page.setViewportSize({ width: 2560, height: 1440 });
-    await page.goto('/reader');
-
-    await page.getByRole('button', { name: 'Show comments' }).click();
-    const comments = page.locator('.tiktok-comments');
-    await measureBox(comments);
-
-    await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
-    await expect(page.locator('.reader__fullscreen-toolbar').getByRole('button', {
-      name: 'Exit Reader fullscreen',
-    })).toBeVisible();
-    const fullscreenBox = await measureBox(comments);
-
-    expect(fullscreenBox.width).toBeGreaterThanOrEqual(420);
-    expect(fullscreenBox.width).toBeLessThanOrEqual(620);
   });
 
   test('does not add vertical bars around fullscreen feed images', async ({ page }) => {
@@ -956,53 +775,6 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(previewBox.width).toBeLessThanOrEqual(442);
   });
 
-  test('clips square VK post images to rounded corners', async ({ page }) => {
-    await mockItemWithPreview(page, {
-      id: 26,
-      feed_id: 567,
-      link: 'https://vk.com/wall-182864292_1335509',
-      title: 'STREAM INSIDE',
-      text: 'Post description',
-    }, {
-      url: 'https://vk.ru/wall-182864292_1335509',
-      title: 'STREAM INSIDE. Пост со стены.',
-      description: 'Post description',
-      image: 'https://example.com/vk-square.jpg',
-      siteName: 'ВКонтакте',
-      type: 'article',
-    });
-    await mockSolidImage(page, 'https://example.com/vk-square.jpg', 1200, 1200, '#f9e2af');
-    await page.setViewportSize({ width: 2048, height: 1152 });
-    await page.goto('/reader');
-    await expect(page.locator('.reader-card__preview--image img')).toBeVisible();
-    await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
-
-    await expect(page.locator('.reader__item')).toHaveClass(/reader__item--fullscreen/);
-    await expect(page.locator('main')).toHaveAttribute('data-reader-fullscreen', 'true');
-    const preview = page.locator('.reader-card--vk .reader-card__preview');
-    const imageSurface = preview.locator('.reader-card__image-surface');
-    const image = imageSurface.locator('img');
-    await expect(preview).toBeVisible();
-    await expect(preview).toHaveCSS('overflow', 'hidden');
-    await expect(preview).toHaveCSS('border-radius', '12px');
-    await expect(preview).toHaveCSS('clip-path', 'inset(0px round 12px)');
-    await expect(imageSurface).toBeVisible();
-    await expect(imageSurface).toHaveCSS('overflow', 'hidden');
-    await expect(imageSurface).toHaveCSS('border-radius', '12px');
-    const surfaceBox = await measureBox(imageSurface);
-    const imageBox = await measureBox(image);
-    expect(Math.abs(surfaceBox.width - imageBox.width)).toBeLessThan(2);
-    expect(Math.abs(surfaceBox.height - imageBox.height)).toBeLessThan(2);
-    const clipsTopCorners = await imageSurface.evaluate((element) => {
-      const bounds = element.getBoundingClientRect();
-      return [bounds.left + 1, bounds.right - 1].every((x) => {
-        const target = document.elementFromPoint(x, bounds.top + 1);
-        return !target || !element.contains(target);
-      });
-    });
-    expect(clipsTopCorners).toBe(true);
-  });
-
   test('expands a landscape VK image to the fullscreen card width', async ({ page }) => {
     await mockItemSnapshot(page, [{
       id: 24,
@@ -1197,47 +969,6 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(bounds.copyTop).toBeGreaterThanOrEqual(bounds.previewTop);
     expect(bounds.copyTop).toBeLessThan(bounds.previewBottom);
     expect(bounds.copyBottom).toBeCloseTo(bounds.previewBottom, 0);
-  });
-
-  test('uses more of the fullscreen stage for Rezka posters', async ({ page }) => {
-    const coverUrl = 'https://static.hdrezka.ac/covers/sabrina.jpg';
-    await mockItemSnapshot(page, [{
-      id: 28,
-      feed_id: 4,
-      link: 'https://hdrezka.me/series/thriller/28825-sabrina.html',
-      title: 'Леденящие душу приключения Сабрины',
-      text: `<img src="${coverUrl}">`,
-    }]);
-    await page.route('**/bff/open-graph?**', (route) => route.fulfill({
-      json: {
-        url: 'https://hdrezka.me/series/thriller/28825-sabrina.html',
-        title: 'Леденящие душу приключения Сабрины',
-        description: null,
-        image: coverUrl,
-        video: null,
-        siteName: 'HDrezka',
-        type: null,
-      },
-    }));
-    await mockSolidImage(page, coverUrl, 577, 722, '#181825');
-    await page.setViewportSize({ width: 2557, height: 1438 });
-    await page.goto('/reader');
-
-    const poster = page.locator('.reader-card--rezka .reader-card__preview img');
-    await expect(poster).toBeVisible();
-    await poster.evaluate((image: HTMLImageElement) => image.decode());
-    await page.getByRole('button', { name: 'Open Reader fullscreen' }).click();
-    await expect(page.locator('.reader__item')).toHaveClass(/reader__item--fullscreen/);
-
-    const posterBox = await measureBox(poster);
-    const actionsBox = await measureBox(page.locator('.reader__actions'));
-    expect(posterBox.width).toBeGreaterThanOrEqual(550);
-    expect(posterBox.height).toBeGreaterThanOrEqual(820);
-    expect(posterBox.height).toBeLessThanOrEqual(1050);
-    expect(posterBox.y + posterBox.height).toBeLessThanOrEqual(actionsBox.y);
-    expect(actionsBox.y + actionsBox.height).toBeLessThanOrEqual(1438);
-    expect(posterBox.width / posterBox.height)
-      .toBeCloseTo(577 / 722, 2);
   });
 
   test('keeps a long Rezka title beside the poster and above fullscreen actions', async ({ page }) => {

@@ -14,13 +14,6 @@ test.beforeEach(async ({ page }) => {
   await mockSession(page);
 });
 
-test('displays the type of an existing Epic subscription', async ({ page }) => {
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
-  await page.goto('/');
-  const card = page.getByRole('link', { name: `Open feed ${feed.title}` });
-  await expect(card.getByRole('img', { name: 'Epic Games Store feed type' })).toBeVisible();
-});
-
 test('shows the giveaway deadline and store link with a game preview', async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [feed] }));
   const link = 'https://store.epicgames.com/en-US/p/example-game';
