@@ -71,6 +71,18 @@ describe('HTTP server composition root', () => {
     expect(serveFrontend).not.toHaveBeenCalled();
   });
 
+  it.each(['youtube-comments', 'youtube-timecodes'])('returns 400 for %s without a video ID', async (route) => {
+    const request = createRequest(`/bff/${route}?url=https://www.youtube.com/watch`, 'GET');
+    const response = createResponse();
+
+    await handleHttpRequest(request, response);
+
+    expect(response.writeHead).toHaveBeenCalledWith(400, expect.any(Object));
+    expect(response.end).toHaveBeenCalledWith(JSON.stringify({
+      error: { code: 'invalid_youtube_url', message: 'Invalid YouTube video URL' },
+    }));
+  });
+
   it('maps provider failures after BFF routing at the HTTP boundary', async () => {
     const request = createRequest('/bff/open-graph?url=https%3A%2F%2Fexample.com', 'GET');
     const response = createResponse();

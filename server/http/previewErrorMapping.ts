@@ -10,6 +10,7 @@ const PREVIEW_HTTP_MAPPINGS: Record<string, PreviewHttpMapping> = {
   invalid_path: { status: 400, code: 'invalid_path' },
   invalid_url: { status: 400, code: 'invalid_url' },
   invalid_tiktok_url: { status: 400, code: 'invalid_tiktok_url' },
+  invalid_youtube_url: { status: 400, code: 'invalid_youtube_url' },
   invalid_reddit_preview: { status: 400, code: 'invalid_reddit_preview' },
   invalid_sasflix_media: { status: 400, code: 'invalid_sasflix_media' },
   invalid_vk_video: { status: 400, code: 'invalid_vk_video' },
