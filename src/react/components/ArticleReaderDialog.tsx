@@ -7,6 +7,7 @@ import { useFeatureUseCases } from '../state/featureUseCasesContext';
 import { getErrorStatus } from '../domain/requestError';
 import { trapFocus } from '../platform/focusTrap';
 import { ArticleContent } from './ArticleReaderContent';
+import { BackIcon, ExternalLinkIcon } from './Icons';
 import { StateMessage } from './StateMessage';
 
 export function ArticleReaderDialog({
@@ -77,7 +78,8 @@ export function ArticleReaderDialog({
       <section className="article-reader__sheet">
         <header className="article-reader__toolbar">
           <button ref={closeRef} className="article-reader__close" type="button" onClick={onClose}>
-            <span aria-hidden="true">←</span> {t('article.close')}
+            <BackIcon />
+            {t('article.close')}
           </button>
           <button
             className="article-reader__summary-button ui-button--secondary"
@@ -91,7 +93,8 @@ export function ArticleReaderDialog({
             {t(summary.isLoading ? 'article.summarizingButton' : 'article.summarize')}
           </button>
           <a href={article?.url ?? originalUrl} target="_blank" rel="noreferrer">
-            {t('article.original')} <span aria-hidden="true">↗</span>
+            {t('article.original')}
+            <ExternalLinkIcon />
           </a>
         </header>
         <div className="article-reader__content" tabIndex={-1}>

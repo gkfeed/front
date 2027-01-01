@@ -90,6 +90,24 @@ export function CrossIcon({ size = 19, strokeWidth = 2 }: { size?: number; strok
   );
 }
 
+export function BackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M20 12H4m7-7-7 7 7 7" />
+    </svg>
+  );
+}
+
+export function ExternalLinkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M14 4h6v6M20 4 10 14M10 5H5v14h14v-5" />
+    </svg>
+  );
+}
+
 export function BrandMark() {
   return (
     <svg
