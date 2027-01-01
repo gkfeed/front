@@ -11,7 +11,7 @@ import { FeedSearch } from './FeedSearch';
 import { feedScorePercentages } from './feedScorePercentages';
 import { FeedScoreBar } from './FeedScoreBar';
 import { getFeedIcon } from './feedIcons';
-import { RefreshIcon } from './Icons';
+import { InfoIcon, RefreshIcon } from './Icons';
 import { SkeletonText } from './Skeleton';
 import { StateMessage } from './StateMessage';
 
@@ -101,10 +101,7 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
             items: t('feedScores.items', { count: total, formatted: number.format(total) }),
           })}</p>
           <button type="button" className="feed-scores__info" aria-label={t('feedScores.viewInfo')} popoverTarget={noteId}>
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 11v5m0-9v.25" />
-            </svg>
+            <InfoIcon />
           </button>
           <div id={noteId} popover="auto" className="feed-scores__note">{t('feedScores.note')}</div>
         </div>}
