@@ -212,6 +212,7 @@ const en = {
     exitFullscreen: 'Exit Reader fullscreen',
     remaining_one: '{{count}} remaining',
     remaining_other: '{{count}} remaining',
+    readArticle: 'Read article',
     openOriginal: 'Open original',
     openEpicStore: 'Open in Epic Games Store',
     epicGiveawayStart: 'Free from',
