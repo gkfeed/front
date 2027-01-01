@@ -71,16 +71,16 @@ export function ShareItemDialog({ item, onClose }: { item: FeedItem; onClose: ()
         trapFocus(event, dialogRef.current);
       }}
     >
-      <button className="share-dialog__backdrop" type="button" tabIndex={-1} aria-label={t('share.close')} onClick={close} />
-      <section className="share-dialog__sheet">
-        <h2 id={`${id}-title`} className="share-dialog__title">{t('share.title')}</h2>
+      <button className="ui-dialog__backdrop share-dialog__backdrop" type="button" tabIndex={-1} aria-label={t('share.close')} onClick={close} />
+      <section className="ui-dialog share-dialog__sheet">
+        <h2 id={`${id}-title`} className="ui-dialog__title">{t('share.title')}</h2>
         <p className="share-dialog__item">{item.title || item.link}</p>
         {isSent ? (
           <>
             <p className="share-dialog__sent ui-check-label" role="status">
               <CheckIcon size={18} strokeWidth={2.3} />{t('share.sent', { id: recipientId })}
             </p>
-            <div className="share-dialog__actions">
+            <div className="ui-dialog__actions">
               <button ref={doneRef} type="button" className="ui-primary-button" onClick={onClose}>{t('share.done')}</button>
             </div>
           </>
@@ -127,7 +127,7 @@ export function ShareItemDialog({ item, onClose }: { item: FeedItem; onClose: ()
               </p>
             </div>
             {errorKey ? <p className="field__error" role="alert">{t(errorKey, { id: recipientId })}</p> : null}
-            <div className="share-dialog__actions">
+            <div className="ui-dialog__actions">
               <button type="button" className="ui-button--secondary" disabled={isSending} onClick={close}>{t('auth.cancel')}</button>
               <button type="submit" className="ui-primary-button" disabled={isSending}>
                 {t(isSending ? 'share.sending' : 'share.button')}

@@ -80,17 +80,17 @@ function PasskeyDialog({ action, last, save, close }: {
     }
   }
 
-  return <dialog ref={dialog} className={action === 'add' ? 'settings-dialog settings-dialog--add' : 'settings-dialog settings-dialog--confirm'}
+  return <dialog ref={dialog} className={`ui-dialog settings-dialog settings-dialog--${action === 'add' ? 'add' : 'confirm'}`}
     aria-labelledby="passkey-title"
     onCancel={(event) => { event.preventDefault(); if (!busy) close(); }}>
     <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <h2 id="passkey-title">{action === 'add' ? t('passkeys.add') : t('passkeys.confirm', { name: action.name })}</h2>
+      <h2 id="passkey-title" className="ui-dialog__title">{action === 'add' ? t('passkeys.add') : t('passkeys.confirm', { name: action.name })}</h2>
       {action === 'add' ? <label className="field">
         <span className="field__label">{t('passkeys.name')}</span>
         <input className="field__control" value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
       </label> : last && <p>{t('passkeys.last')}</p>}
       {failed && <p className="field__error" role="alert">{t('passkeys.error')}</p>}
-      <div className="ui-actions__confirm">
+      <div className="ui-dialog__actions">
         <button type="button" className="ui-button--secondary" disabled={busy} onClick={close}>{t('passkeys.cancel')}</button>
         <button type="submit" className={action === 'add' ? 'ui-primary-button' : 'ui-button--danger'} disabled={busy}>
           {action === 'add' ? t('passkeys.next') : t('passkeys.remove')}
