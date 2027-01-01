@@ -111,7 +111,7 @@ describe('Sasflix media proxy', () => {
     } as never);
 
     await expect(fetchSasflixMedia(`https://sasflix.ru/api/video/${videoId}.m3u8`, undefined, context))
-      .rejects.toMatchObject({ kind: 'invalid_sasflix_media' });
+      .rejects.toMatchObject({ kind: 'invalid_video' });
   });
 
   it('serves a bounded binary HLS key through the media proxy', async () => {
