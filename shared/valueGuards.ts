@@ -8,6 +8,10 @@ export function getStringProperty(value: unknown, property: string): string | nu
   return typeof propertyValue === 'string' ? propertyValue : null;
 }
 
+export function isNullable(value: unknown, guard: (value: unknown) => boolean): boolean {
+  return value === null || guard(value);
+}
+
 export function isNullableString(value: unknown): value is string | null {
   return value === null || typeof value === 'string';
 }

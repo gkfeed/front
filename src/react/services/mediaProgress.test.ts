@@ -18,4 +18,12 @@ describe('media progress storage', () => {
 
     expect(readMediaProgress(provider, id)).toMatchObject({ position: 120, duration: 3600 });
   });
+
+  it('loads progress stored with the former updatedAt field', () => {
+    localStorage.setItem('gkfeed.youtube-progress.v1.abc123xyz', JSON.stringify({
+      position: 120, duration: 3600, updatedAt: 1_700_000_000_000,
+    }));
+
+    expect(readMediaProgress('youtube', 'abc123xyz')).toMatchObject({ position: 120, duration: 3600 });
+  });
 });

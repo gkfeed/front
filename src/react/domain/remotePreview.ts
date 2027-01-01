@@ -1,3 +1,4 @@
+import { isZeroMapScore } from '../../../shared/hltvScore';
 import type { HltvMatchSnapshot, OpenGraphPreview } from '../../../shared/previewContracts';
 import { getHltvSnapshot } from '../../../shared/providerData/hltv';
 
@@ -84,10 +85,6 @@ function hasCurrentMapChanged(
 
   return isZeroMapScore(next.currentMap.score)
     && !isZeroMapScore(previous.currentMap.score);
-}
-
-function isZeroMapScore(score: [string, string]): boolean {
-  return score[0] === '0' && score[1] === '0';
 }
 
 function sameMatchScore(
