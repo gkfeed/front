@@ -123,6 +123,22 @@ describe('BFF result cache', () => {
     expect(article).toHaveBeenCalledOnce();
   });
 
+  it('chooses the TTL from the loaded value', async () => {
+    let timestamp = 1_000;
+    const cache = createBffResultCache({ now: () => timestamp });
+    const ttlMs = (value: unknown) => value === 'empty' ? 60_000 : 300_000;
+    const empty = vi.fn().mockResolvedValue('empty');
+    const full = vi.fn().mockResolvedValue('full');
+    for (const elapsed of [0, 61_000]) {
+      timestamp += elapsed;
+      await cache.load('empty', empty, { ttlMs });
+      await cache.load('full', full, { ttlMs });
+    }
+
+    expect(empty).toHaveBeenCalledTimes(2);
+    expect(full).toHaveBeenCalledOnce();
+  });
+
   it('coalesces live loads without retaining their result for the next refresh', async () => {
     const cache = createBffResultCache();
     let release!: (value: string) => void;

@@ -21,7 +21,7 @@ type InFlightEntry = {
 
 export type BffCacheLoadOptions = {
   context?: RequestExecutionContext;
-  ttlMs?: number;
+  ttlMs?: number | ((value: unknown) => number);
   timeoutMs?: number;
 };
 
@@ -124,7 +124,7 @@ export function createBffResultCache({
       };
       entry.promise = runSharedLoad(load, sharedContext, controller).then((value) => {
         if (controller.signal.aborted) throw abortError(sharedContext);
-        const entryTtlMs = options.ttlMs ?? ttlMs;
+        const entryTtlMs = typeof options.ttlMs === 'function' ? options.ttlMs(value) : options.ttlMs ?? ttlMs;
         if (entryTtlMs <= 0) return value;
         const size = estimateSize(value);
         if (size > maxBytes) return value;
