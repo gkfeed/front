@@ -4,7 +4,8 @@
   --color-control-edge: color-mix(in srgb, var(--color-border) 70%, var(--color-ink));
 }
 
-:root[data-theme="latte"] {
+:root[data-theme="latte"],
+[data-theme-option="latte"] .theme-swatch {
   /* Text on tinted surfaces needs deeper shades than focus rings and fills. */
   --color-score-viewed: var(--color-accent-border);
   --color-focus-text: #174eba;
@@ -42,7 +43,8 @@
 }
 
 :root,
-:root[data-theme="mocha"] {
+:root[data-theme="mocha"],
+[data-theme-option="mocha"] .theme-swatch {
   --color-page: #1e1e2e;
   --color-surface: #313244;
   --color-surface-muted: #45475a;
