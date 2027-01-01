@@ -118,13 +118,6 @@
   outline-offset: 3px;
 }
 
-.ui-actions__confirm {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
-  gap: 10px;
-}
-
 .copy-label {
   position: relative;
   display: inline-block;

@@ -82,13 +82,13 @@ function RevokeDialog({ target, close, revoked }: {
     revoked();
   }
 
-  return <dialog ref={dialog} className="settings-dialog settings-dialog--confirm" aria-labelledby="mcp-revoke-title"
+  return <dialog ref={dialog} className="ui-dialog settings-dialog settings-dialog--confirm" aria-labelledby="mcp-revoke-title"
     aria-describedby="mcp-revoke-warning" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <form onSubmit={event => { event.preventDefault(); void revoke(); }}>
-      <h2 id="mcp-revoke-title">{t('mcp.confirm', { name: target.name })}</h2>
+      <h2 id="mcp-revoke-title" className="ui-dialog__title">{t('mcp.confirm', { name: target.name })}</h2>
       <p id="mcp-revoke-warning">{t('mcp.warning')}</p>
       {failed && <p className="field__error" role="alert">{t('mcp.revokeError')}</p>}
-      <div className="ui-actions__confirm">
+      <div className="ui-dialog__actions">
         <button type="button" className="ui-button--secondary" disabled={busy} onClick={close}>{t('mcp.cancel')}</button>
         <button type="submit" className="ui-button--danger" aria-disabled={busy}>{t('mcp.revoke')}</button>
       </div>
