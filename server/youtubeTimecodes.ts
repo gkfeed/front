@@ -28,8 +28,8 @@ export function parseYoutubeTimecodes(value: unknown): YoutubeTimecode[] {
   const chapters = findAllByKey(value, 'chapterRenderer').flatMap((candidate) => {
     if (!isRecord(candidate)) return [];
     const title = runsText(candidate.title);
-    const milliseconds = numericValue(candidate.timeRangeStartMillis);
-    if (!title || milliseconds === null || milliseconds < 0) return [];
+    const milliseconds = parseChapterMillis(candidate.timeRangeStartMillis);
+    if (!title || milliseconds === null) return [];
     return [{
       title,
       seconds: Math.floor(milliseconds / 1000),
@@ -59,9 +59,9 @@ export function parseYoutubeTimecodes(value: unknown): YoutubeTimecode[] {
     .slice(0, TIMECODE_LIMIT);
 }
 
-function numericValue(value: unknown): number | null {
-  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
-  return Number.isFinite(parsed) ? parsed : null;
+function parseChapterMillis(value: unknown): number | null {
+  if (typeof value === 'string' && /^\d+$/.test(value.trim())) value = Number(value);
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
 function chapterThumbnailUrl(value: unknown): string | null {
