@@ -51,6 +51,20 @@ button {
   cursor: pointer;
 }
 
+/* Zero specificity: any component rule can move, recolour or remove the ring.
+   Embedded players draw their own focus. */
+:where(:focus-visible:not(iframe)) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  /* Tab scrolls an element flush with the edge, which would cut the ring. */
+  scroll-margin: 6px;
+}
+
+/* Text links have no radius of their own. */
+:where(a:focus-visible) {
+  border-radius: 4px;
+}
+
 main:focus {
   outline: 0;
 }
