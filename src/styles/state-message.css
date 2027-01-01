@@ -19,6 +19,14 @@
   color: var(--color-danger);
 }
 
+.state-message--done > svg {
+  color: var(--color-accent);
+}
+
+:root[data-theme="latte"] .state-message--done > svg {
+  color: var(--color-accent-border);
+}
+
 .state-message__text {
   display: grid;
   gap: 8px;
