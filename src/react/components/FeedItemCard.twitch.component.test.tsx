@@ -3,9 +3,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
+import { getPreview, preloadProviderCards, renderFeedItem } from './FeedItemCard.component.testUtils';
 import { TwitchPreview } from './previews/TwitchPreview';
 import { applyTheme } from '../theme';
+
+preloadProviderCards('twitch');
 
 describe('FeedItemCard Twitch player', () => {
   it('keeps the previous thumbnail after a failed refresh and retries when the tab is visible', () => {

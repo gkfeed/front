@@ -4,7 +4,9 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
+import { getPreview, preloadProviderCards, renderFeedItem } from './FeedItemCard.component.testUtils';
+
+preloadProviderCards('onefootball');
 
 describe('FeedItemCard OneFootball previews', () => {
   it('shows the parsed final score instead of the stale match image', async () => {

@@ -3,7 +3,9 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { getLiquipediaPreview, getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
+import { getLiquipediaPreview, getPreview, preloadProviderCards, renderFeedItem } from './FeedItemCard.component.testUtils';
+
+preloadProviderCards('liquipedia');
 
 describe('FeedItemCard Liquipedia previews', () => {
   it('renders a Liquipedia match summary instead of the generic hero image', async () => {

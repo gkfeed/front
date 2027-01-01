@@ -4,7 +4,9 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getArticlePreview, getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
+import { getArticlePreview, getPreview, preloadProviderCards, renderFeedItem } from './FeedItemCard.component.testUtils';
+
+preloadProviderCards('reddit', 'vk');
 
 describe('FeedItemCard remote and feed previews', () => {
   it.each([null, 'https://example.com/cover.jpg'])('shows a SoundCloud track description and permalink with cover %s', async (image) => {

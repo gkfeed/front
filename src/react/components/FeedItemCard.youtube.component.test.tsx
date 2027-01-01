@@ -8,7 +8,7 @@ import { NsfwPreferencesContext } from '../state/nsfwPreferencesContext';
 import type { YoutubePlayer } from '../services/youtubeIframeApi';
 import { fetchYoutubeComments, fetchYoutubeTimecodes } from '../services/youtubeResources';
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, item, renderFeedItem } from './FeedItemCard.component.testUtils';
+import { getPreview, item, preloadProviderCards, renderFeedItem } from './FeedItemCard.component.testUtils';
 import { FeedItemCard } from './FeedItemCard';
 
 vi.mock('../services/youtubeResources');
@@ -39,6 +39,8 @@ function readYoutubeProgress() {
 function seedYoutubeProgress() {
   localStorage.setItem(progressKey, JSON.stringify({ position: 108, duration: 3600, updatedAt: Date.now() }));
 }
+
+preloadProviderCards('youtube');
 
 describe('FeedItemCard YouTube and general states', () => {
   beforeEach(() => {

@@ -4,8 +4,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
+import { getPreview, preloadProviderCards, renderFeedItem } from './FeedItemCard.component.testUtils';
 import { MatreshkaPreview } from './previews/MatreshkaPreview';
+
+preloadProviderCards('matreshka');
 
 describe('Matreshka player', () => {
   it('shows the video title and channel separately', async () => {
