@@ -117,9 +117,14 @@ export function CommentsIcon({ size = 18, strokeWidth = 2 }: { size?: number; st
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
       strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M20 11.3a7.8 7.8 0 0 1-8.1 7.5 9 9 0 0 1-3.4-.6L4 20l1.3-4.1A7 7 0 0 1 4 11.3a8 8 0 0 1 16 0Z" />
+      <CommentsShape />
     </svg>
   );
+}
+
+/** The outline of CommentsIcon for a parent that draws its own svg. */
+export function CommentsShape() {
+  return <path strokeLinejoin="round" d="M20 11.3a7.8 7.8 0 0 1-8.1 7.5 9 9 0 0 1-3.4-.6L4 20l1.3-4.1A7 7 0 0 1 4 11.3a8 8 0 0 1 16 0Z" />;
 }
 
 export function ClockIcon() {

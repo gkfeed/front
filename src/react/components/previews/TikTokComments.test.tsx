@@ -183,8 +183,8 @@ describe('TikTokComments', () => {
       </StrictMode>,
     );
 
-    expect(await screen.findByText('No comments are available for this video.')).toBeTruthy();
-    const link = screen.getByRole('link', { name: 'View comments on TikTok' });
+    expect(await screen.findByText('No comments available')).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Open on TikTok' });
     expect(link.getAttribute('href')).toBe(item.link);
     expect(link.querySelector('svg')).toBeTruthy();
   });
@@ -233,7 +233,7 @@ describe('TikTokComments', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show comments' }));
 
-    expect(await screen.findByText('No comments are available for this video.')).toBeTruthy();
+    expect(await screen.findByText('No comments available')).toBeTruthy();
     expect(document.querySelector('.tiktok-comments')?.textContent).not.toContain('\uFFFD');
   });
 
@@ -268,17 +268,44 @@ describe('TikTokComments', () => {
     expect(fetchTikTokComments).toHaveBeenCalledWith(item.link, expect.any(AbortSignal));
   });
 
-  it('offers retry when loading fails', async () => {
+  it('offers retry when loading fails and keeps the focus in the panel', async () => {
     vi.mocked(fetchTikTokComments)
+      .mockRejectedValueOnce(new Error('offline'))
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce(emptyComments);
     renderComments();
+    const panel = screen.getByRole('complementary');
 
     fireEvent.click(screen.getByRole('button', { name: 'Show comments' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 3, name: 'Could not load comments' })).toBeTruthy();
+    expect(document.getElementById('tiktok-comments-list-12')?.contains(retry)).toBe(true);
+    retry.focus();
+    fireEvent.click(retry);
+    expect(document.activeElement).toBe(panel);
 
-    await waitFor(() => expect(fetchTikTokComments).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('No comments are available for this video.')).toBeTruthy();
+    const secondRetry = await screen.findByRole('button', { name: 'Try again' });
+    expect(document.activeElement).toBe(secondRetry);
+    fireEvent.click(secondRetry);
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'No comments available' })).toBeTruthy();
+    expect(fetchTikTokComments).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(panel);
+  });
+
+  it('keeps the empty state in the list under the description', async () => {
+    vi.mocked(fetchTikTokComments).mockResolvedValue({ ...emptyComments, description: 'Remote caption' });
+    renderComments({ title: '', text: '' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show comments' }));
+
+    const link = await screen.findByRole('link', { name: 'Open on TikTok' });
+    const [description, message] = screen.getAllByRole('listitem');
+    expect(description?.textContent).toBe('Remote caption');
+    expect(message?.contains(link)).toBe(true);
+    expect(message?.parentElement?.id).toBe('tiktok-comments-list-12');
   });
 
   it('ignores a stale response after the video link changes', async () => {

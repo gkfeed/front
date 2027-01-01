@@ -130,22 +130,18 @@
   list-style: none;
 }
 
-:is(.tiktok-comments__comment, .tiktok-comments__empty) {
+.tiktok-comments__comment {
   display: grid;
+  flex: 0 0 auto;
+  gap: 11px;
   min-height: 92px;
   align-content: center;
   padding: 18px 20px;
   border: 1px solid var(--color-card-border);
   border-radius: 18px;
-  background: linear-gradient(160deg, var(--color-card-hover), var(--color-card));
+  background: none;
   color: var(--color-ink);
   box-shadow: var(--shadow-card);
-}
-
-.tiktok-comments__comment {
-  flex: 0 0 auto;
-  gap: 11px;
-  background: none;
 }
 
 :is(.tiktok-comments__identity, .tiktok-comments__creator) {
@@ -209,36 +205,19 @@
   height: 19px;
 }
 
-:is(.tiktok-comments__comment, .tiktok-comments__empty) p {
+:is(.tiktok-comments__comment, .tiktok-comments__loading) p {
   margin: 0;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-.tiktok-comments__empty {
-  min-height: 0;
+.tiktok-comments__loading {
   align-self: start;
-  gap: 12px;
   padding: 12px 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
+  color: var(--color-ink);
 }
 
-.tiktok-comments__empty .ui-button--secondary {
-  justify-self: start;
-}
-
-.tiktok-comments__empty a {
-  justify-self: start;
-  padding-bottom: 2px;
-  border-bottom: 1px solid currentColor;
-  color: var(--color-ink-strong);
-  font-weight: 800;
-}
-
-.tiktok-comments__empty a:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+/* Centers the message in the space left under the description. */
+.tiktok-comments__list > .comments-state {
+  flex: 1 0 auto;
 }

@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useYoutubeResource } from '../../hooks/useYoutubeResource';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
-import { ExternalLinkMark, UserIcon } from '../Icons';
+import { UserIcon } from '../Icons';
+import { CommentsEmpty, CommentsError } from './CommentsState';
 
 export function YoutubeComments({ videoId }: { videoId: string }) {
   const { t } = useTranslation();
@@ -11,21 +12,15 @@ export function YoutubeComments({ videoId }: { videoId: string }) {
   const comments = result?.comments;
 
   return (
-    <aside id={`youtube-comments-${videoId}`} className="youtube-comments" aria-label={t('youtubeComments.title')}>
-      {status === 'loading' ? <p className="youtube-comments__state" role="status">{t('youtubeComments.loading')}</p> : null}
-      {status === 'error' ? (
-        <div className="youtube-comments__state" role="alert">
-          <p>{t('youtubeComments.loadError')}</p>
-          <button type="button" onClick={retry}>{t('live.tryAgain')}</button>
-        </div>
-      ) : null}
+    // StateMessage moves focus here while a retry runs.
+    <aside id={`youtube-comments-${videoId}`} className="youtube-comments" aria-label={t('youtubeComments.title')} tabIndex={-1}>
+      {status === 'loading' ? <p className="youtube-comments__loading" role="status">{t('youtubeComments.loading')}</p> : null}
+      {status === 'error' ? <CommentsError onRetry={retry} /> : null}
       {comments?.length === 0 ? (
-        <div className="youtube-comments__state">
-          <p>{t('youtubeComments.none')}</p>
-          <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}#comments`} target="_blank" rel="noreferrer">
-            {t('youtubeComments.viewOnYoutube')}<ExternalLinkMark />
-          </a>
-        </div>
+        <CommentsEmpty
+          link={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}#comments`}
+          linkLabel={t('comments.openOnYoutube')}
+        />
       ) : null}
       {comments && comments.length > 0 ? (
         <ol className="youtube-comments__list">
