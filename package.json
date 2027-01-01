@@ -36,7 +36,7 @@
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-i18next": "^17.0.11",
-    "react-router": "^8.3.0",
+    "react-router": "^8.5.1",
     "parseuri": "file:server/vendor/parseuri",
     "socket.io-client": "^2.4.0"
   },
