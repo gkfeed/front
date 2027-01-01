@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
 import { restoreLocalStorage, stubLocalStorage } from '../testUtils';
-import { getPreview, renderFeedItem } from './FeedItemCard.component.testUtils';
+import { getPreview, preloadProviderCards, renderFeedItem } from './FeedItemCard.component.testUtils';
+
+preloadProviderCards('sasflix');
 
 describe('FeedItemCard Sasflix player', () => {
   beforeEach(() => {

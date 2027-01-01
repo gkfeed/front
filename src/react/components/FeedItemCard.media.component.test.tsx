@@ -4,7 +4,9 @@ import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeOpenGraphPreview } from '../../../dev/previewTestFixtures';
-import { getPreview, item, renderFeedItem } from './FeedItemCard.component.testUtils';
+import { getPreview, item, preloadProviderCards, renderFeedItem } from './FeedItemCard.component.testUtils';
+
+preloadProviderCards('instagram', 'tiktok');
 
 describe('FeedItemCard media providers', () => {
   it('shows Spotify track metadata instead of the feed item label', async () => {
