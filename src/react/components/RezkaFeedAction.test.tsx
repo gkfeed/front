@@ -21,7 +21,7 @@ afterEach(cleanup);
 describe('Rezka feed action', () => {
   it('links to an existing title even if the host and slug differ', async () => {
     const { saveFeed } = setup(vi.fn().mockResolvedValue([feed]));
-    expect((await screen.findByRole('link', { name: /already in feed/i })).getAttribute('href')).toBe('/feed/12');
+    expect((await screen.findByRole('link', { name: 'Already in feed' })).getAttribute('href')).toBe('/feed/12');
     expect(saveFeed).not.toHaveBeenCalled();
   });
 

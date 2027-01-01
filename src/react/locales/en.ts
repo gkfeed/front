@@ -538,7 +538,7 @@ const en = {
     delivery: 'Sender and note',
     from: 'From user #{{id}}',
   },
-  rezka: { addToFeed: 'Add to feed', inFeed: 'Already in feed →', adding: 'Adding…', checking: 'Checking feeds…', feedError: 'Could not check or add the feed.', retry: 'Try again' },
+  rezka: { addToFeed: 'Add to feed', inFeed: 'Already in feed', adding: 'Adding…', checking: 'Checking feeds…', feedError: 'Could not check or add the feed.', retry: 'Try again' },
   liquipedia: {
     match: '{{firstTeam}} {{firstScore}} to {{secondScore}} {{secondTeam}}',
     gameResults: '{{team}} game results',

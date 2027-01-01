@@ -12,11 +12,12 @@ export function SpotifyTrackActions({ trackId }: { trackId: string }) {
     <>
       {track.enabled && (
         <>
-          <button type="button" aria-pressed={track.liked} disabled={busy} onClick={track.toggleLike}>
+          <button type="button" className="ui-button--secondary" aria-pressed={track.liked} disabled={busy} onClick={track.toggleLike}>
             <HeartIcon filled={track.liked} />{t('preview.spotifyLike')}
           </button>
           {track.playlists ? (
             <select
+              className="ui-button--secondary"
               aria-label={t('preview.spotifyChoosePlaylist')}
               disabled={busy}
               value=""
@@ -26,13 +27,13 @@ export function SpotifyTrackActions({ trackId }: { trackId: string }) {
               {track.playlists.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </select>
           ) : (
-            <button type="button" disabled={busy} onClick={track.loadPlaylists}>
+            <button type="button" className="ui-button--secondary" disabled={busy} onClick={track.loadPlaylists}>
               <PlusIcon />{t('preview.spotifyAdd')}
             </button>
           )}
         </>
       )}
-      <a href={`https://open.spotify.com/track/${trackId}`} target="_blank" rel="noreferrer">
+      <a className="ui-button--secondary" href={`https://open.spotify.com/track/${trackId}`} target="_blank" rel="noreferrer">
         {t('preview.spotifyOpen')}<ExternalLinkMark />
       </a>
       {track.status === 'added' && <span role="status">{t('preview.spotifyAdded')}</span>}

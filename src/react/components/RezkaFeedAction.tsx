@@ -44,9 +44,9 @@ export function RezkaFeedAction({ item }: { item: FeedItem }) {
 
   return (
     <div className="reader-card__rezka-feed-action">
-      {state.feed ? <Link className="reader-card__rezka-feed-button" to={`/feed/${state.feed.id}`}>{t('rezka.inFeed')}</Link>
-          : state.status === 'error' ? <><span className="field__error" role="alert">{t('rezka.feedError')}</span><button type="button" className="reader-card__rezka-feed-button" onClick={() => { setState({ status: 'loading' }); setAttempt((n) => n + 1); }}>{t('rezka.retry')}</button></>
-            : <button type="button" className="reader-card__rezka-feed-button" disabled={state.status !== 'ready'} onClick={() => void add()}>{t(state.status === 'saving' ? 'rezka.adding' : state.status === 'loading' ? 'rezka.checking' : 'rezka.addToFeed')}</button>}
+      {state.feed ? <Link className="ui-button--secondary" to={`/feed/${state.feed.id}`}>{t('rezka.inFeed')}</Link>
+          : state.status === 'error' ? <><span className="field__error" role="alert">{t('rezka.feedError')}</span><button type="button" className="ui-button--secondary" onClick={() => { setState({ status: 'loading' }); setAttempt((n) => n + 1); }}>{t('rezka.retry')}</button></>
+            : <button type="button" className="ui-button--secondary" disabled={state.status !== 'ready'} onClick={() => void add()}>{t(state.status === 'saving' ? 'rezka.adding' : state.status === 'loading' ? 'rezka.checking' : 'rezka.addToFeed')}</button>}
     </div>
   );
 }
