@@ -8,8 +8,24 @@ describe('decodeHtml', () => {
     '&#x110000;',
     '&#999999999999999999999999999;',
     '&#xFFFFFFFFFFFFFFFF;',
-  ])('preserves numeric entity outside the Unicode range: %s', (entity) => {
-    expect(decodeHtml(entity)).toBe(entity);
+    '&#0;',
+    '&#xD800;',
+  ])('replaces an invalid numeric entity with U+FFFD: %s', (entity) => {
+    expect(decodeHtml(entity)).toBe('\uFFFD');
+  });
+
+  it('decodes named entities', () => {
+    expect(decodeHtml('&laquo;Caf&eacute;&raquo;&nbsp;&mdash; &quot;A&quot; &amp; B')).toBe(
+      '«Café»\u00A0— "A" & B',
+    );
+  });
+
+  it('decodes only once', () => {
+    expect(decodeHtml('&amp;laquo;')).toBe('&laquo;');
+  });
+
+  it.each(['?a=1&copy=2', '&nosuch;', '&laquo', '&#38'])('preserves an unterminated or unknown entity: %s', (value) => {
+    expect(decodeHtml(value)).toBe(value);
   });
 
   it('decodes valid numeric entities', () => {

@@ -34,6 +34,37 @@ describe('parseOpenGraph: generic metadata', () => {
     expect(parseOpenGraph(html, new URL('https://example.com')).description).toBe('Fallback description');
   });
 
+  it('decodes named entities and trims decoded edge spaces', () => {
+    const html = `
+      <title>&nbsp;&laquo;Caf&eacute;&raquo; &mdash; menu&nbsp;</title>
+      <meta name="description" content="&nbsp;Soup &amp;laquo;&hellip;&nbsp;">
+    `;
+    expect(parseOpenGraph(html, new URL('https://example.com'))).toMatchObject({
+      title: '«Café» — menu',
+      description: 'Soup &laquo;…',
+    });
+
+    const openGraph = `${html}
+      <meta property="og:title" content="&nbsp;&laquo;Social&raquo;&nbsp;">
+      <meta property="og:description" content="&nbsp;Tea &ndash; coffee&nbsp;">
+    `;
+    expect(parseOpenGraph(openGraph, new URL('https://example.com'))).toMatchObject({
+      title: '«Social»',
+      description: 'Tea – coffee',
+    });
+  });
+
+  it('ignores metadata that decodes to whitespace', () => {
+    const html = '<title>Document title</title><meta property="og:title" content="&nbsp;">';
+    expect(parseOpenGraph(html, new URL('https://example.com')).title).toBe('Document title');
+  });
+
+  it('decodes ampersands in image URLs without touching entity-like parameters', () => {
+    const html = '<meta property="og:image" content="/cover.jpg?a=1&copy=2&amp;reg=3">';
+    expect(parseOpenGraph(html, new URL('https://example.com')).image)
+      .toBe('https://example.com/cover.jpg?a=1&copy=2&reg=3');
+  });
+
   it('rejects non-http image URLs', () => {
     const html = '<meta property="og:image" content="javascript:alert(1)">';
     expect(parseOpenGraph(html, new URL('https://example.com')).image).toBeNull();

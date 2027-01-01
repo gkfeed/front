@@ -24,8 +24,8 @@ function parseRussianTitle(html: string): string | null {
   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
     const attributes = parseAttributes(tag);
     if (attributes.itemprop?.toLowerCase() !== 'alternativeheadline') continue;
-    const title = attributes.content?.trim();
-    if (title) return decodeHtml(title);
+    const title = decodeHtml(attributes.content ?? '').trim();
+    if (title) return title;
   }
   return null;
 }

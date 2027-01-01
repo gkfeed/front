@@ -21,7 +21,7 @@ export function parseOpenGraph(html: string, pageUrl: URL): OpenGraphPreview {
   return {
     url: pageUrl.href,
     title: firstMetadata(metadata, ['og:title', 'twitter:title'])
-      ?? (documentTitle ? decodeHtml(stripTags(documentTitle).trim()) : null),
+      ?? (documentTitle ? decodeHtml(stripTags(documentTitle)).trim() : null),
     description: firstMetadata(metadata, ['og:description', 'twitter:description', 'description']),
     image: resolveHttpUrl(image, pageUrl),
     video: resolveHttpUrl(video, pageUrl),
@@ -43,8 +43,8 @@ function parseMetadata(html: string): Map<string, string> {
   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
     const attributes = parseAttributes(tag);
     const key = (attributes.property ?? attributes.name)?.toLowerCase();
-    const value = (attributes.content ?? attributes.value)?.trim();
-    if (key && value && !metadata.has(key)) metadata.set(key, decodeHtml(value));
+    const value = decodeHtml(attributes.content ?? attributes.value ?? '').trim();
+    if (key && value && !metadata.has(key)) metadata.set(key, value);
   }
   return metadata;
 }

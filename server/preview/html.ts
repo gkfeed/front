@@ -1,9 +1,8 @@
 import { isIP } from 'node:net';
 
-import { isPrivateAddress } from '../publicAddressPolicy.js';
+import { decodeHTMLStrict } from 'entities/decode';
 
-const NAMED_ENTITIES: Record<string, string> = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' };
-const MAX_CODE_POINT = 0x10ffff;
+import { isPrivateAddress } from '../publicAddressPolicy.js';
 
 export function parseAttributes(tag: string): Record<string, string> {
   const attributes: Record<string, string> = {};
@@ -16,15 +15,9 @@ export function parseAttributes(tag: string): Record<string, string> {
   return attributes;
 }
 
+// Also used on URLs, so entities need a semicolon: "?a=1&copy=2" must stay intact.
 export function decodeHtml(value: string): string {
-  return value.replace(/&(#\d+|#x[\da-f]+|amp|apos|gt|lt|quot);/gi, (entity, code: string) => {
-    if (code[0] !== '#') return NAMED_ENTITIES[code.toLowerCase()] ?? entity;
-    const radix = code[1]?.toLowerCase() === 'x' ? 16 : 10;
-    const number = Number.parseInt(code.slice(radix === 16 ? 2 : 1), radix);
-    return Number.isSafeInteger(number) && number >= 0 && number <= MAX_CODE_POINT
-      ? String.fromCodePoint(number)
-      : entity;
-  });
+  return decodeHTMLStrict(value);
 }
 
 export function stripTags(value: string): string {
