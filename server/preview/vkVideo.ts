@@ -42,10 +42,8 @@ export async function fetchVkVideoSource(
     const { document } = parseHTML(page.html);
     const hlsSource = document.querySelector('video source[type="application/vnd.apple.mpegurl"]')
       ?.getAttribute('src');
-    if (hlsSource) {
-      const url = parsePublicHttpUrl(new URL(hlsSource, page.url).href);
-      if (isVkHlsUrl(url)) return { url: url.href, referer: `${page.url.origin}/` };
-    }
+    const url = hlsSource ? URL.parse(hlsSource, page.url) : null;
+    if (url && isVkHlsUrl(url)) return { url: url.href, referer: `${page.url.origin}/` };
     throw new PreviewError('VK video stream is unavailable', 'vk_video_unavailable');
   }
 

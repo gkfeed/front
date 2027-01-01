@@ -3,6 +3,7 @@ import { Readable } from 'node:stream';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RequestExecutionContext } from '../application/requestExecutionContext.js';
+import { toHttpErrorResponse } from '../http/httpErrorMapping.js';
 import { requestPublicHttp } from '../publicHttp.js';
 import { fetchVkHtml } from './vkFetcher.js';
 import { fetchVkVideoSource, fetchVkVideoStream } from './vkVideo.js';
@@ -67,6 +68,20 @@ describe('VK video proxy', () => {
     });
     await expect(fetchVkVideoSource('https://vk.ru/video_ext.php?oid=-1&id=2', context))
       .rejects.toMatchObject({ kind: 'vk_video_unavailable' });
+  });
+
+  it.each([
+    'https://[bad',
+    'javascript:alert(1)',
+    'https://user:pass@vkvd653.okcdn.ru/video.m3u8',
+  ])('reports an unusable page HLS source as unavailable: %s', async (src) => {
+    vi.mocked(fetchVkHtml).mockResolvedValue({
+      html: `<video><source type="application/vnd.apple.mpegurl" src="${src}"></video>`,
+      url: new URL('https://vkvideo.ru/video-1_2'),
+    });
+    const error: unknown = await fetchVkVideoSource('https://vk.ru/video_ext.php?oid=-1&id=2', context)
+      .catch((reason: unknown) => reason);
+    expect(toHttpErrorResponse(error)).toMatchObject({ status: 422, code: 'vk_video_unavailable' });
   });
 
   it('rewrites master and variant playlist URLs, including URI attributes', async () => {
