@@ -102,7 +102,10 @@ test('pastes only on request and keeps settings across toggles', async ({ page }
   expect(requests).toEqual([]);
 });
 
+const lookupDebounceMs = 500;
+
 test('detects Twitch channels, respects manual overrides and submits the detected type', async ({ page }) => {
+  await page.clock.install();
   const channel = 'https://www.twitch.tv/xqc';
   const bodies: unknown[] = [];
   const requests = await openCreator(page, async (route) => {
@@ -122,12 +125,14 @@ test('detects Twitch channels, respects manual overrides and submits the detecte
   const input = page.getByLabel('Link', { exact: true });
   const twitch = page.getByRole('button', { name: 'Type Twitch' });
   await input.fill(channel);
+  await page.clock.fastForward(lookupDebounceMs);
   await expect(twitch).toBeVisible();
   await expect(title).toHaveValue('xQc - Twitch');
   await input.clear();
   await expect(title).toBeEmpty();
   await expect(page.getByRole('button', { name: 'Type Automatic' })).toBeVisible();
   await input.fill(channel);
+  await page.clock.fastForward(lookupDebounceMs);
   await expect(twitch).toBeVisible();
   await twitch.click();
   await page.getByText('Web', { exact: true }).click();
@@ -135,6 +140,7 @@ test('detects Twitch channels, respects manual overrides and submits the detecte
   await page.getByRole('button', { name: 'Type Web' }).click();
   await input.fill(channel);
   await page.getByText('Automatic', { exact: true }).click();
+  await page.clock.fastForward(lookupDebounceMs);
   await expect(twitch).toBeVisible();
   await expect(title).toHaveValue('xQc - Twitch');
   expect(lookups).toEqual([channel, channel, channel]);
@@ -144,23 +150,28 @@ test('detects Twitch channels, respects manual overrides and submits the detecte
 });
 
 test('falls back to a URL title and preserves manual edits across URL changes', async ({ page }) => {
+  await page.clock.install();
   await openCreator(page, (route) => route.abort());
   await mockOpenGraphPreview(page, { url: 'https://example.com/product-updates' });
   await page.getByText('Additional settings').click();
   const input = page.getByLabel('Link', { exact: true });
   const title = page.getByLabel('Title (optional)');
   await input.fill('https://example.com/product-updates');
+  await page.clock.fastForward(lookupDebounceMs);
   await expect(title).toHaveValue('Product updates');
   await input.fill(url);
+  await page.clock.fastForward(lookupDebounceMs);
   await expect(title).toHaveValue('Example');
   await title.fill('My feed');
   const lookup = page.waitForRequest('**/bff/feed-type?*');
   await input.fill('https://example.com/another');
+  await page.clock.fastForward(lookupDebounceMs);
   await lookup;
   await expect(title).toHaveValue('My feed');
 });
 
 test('keeps a title typed while the preview is loading', async ({ page }) => {
+  await page.clock.install();
   await openCreator(page, (route) => route.abort());
   await page.getByText('Additional settings').click();
   const title = page.getByLabel('Title (optional)');
@@ -170,9 +181,12 @@ test('keeps a title typed while the preview is loading', async ({ page }) => {
     await title.fill('My title');
     await route.fallback();
   });
+  const lookup = page.waitForRequest((request) => new URL(request.url()).searchParams.get('title') === 'My title');
   await page.getByLabel('Link', { exact: true }).fill(source);
+  await page.clock.fastForward(lookupDebounceMs);
   await expect(title).toHaveValue('My title');
-  await page.waitForRequest((request) => new URL(request.url()).searchParams.get('title') === 'My title');
+  await page.clock.fastForward(lookupDebounceMs);
+  await lookup;
   await expect(title).toHaveValue('My title');
 });
 
