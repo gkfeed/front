@@ -63,6 +63,18 @@
   width: fit-content;
 }
 
+/* Start the video at the left edge of the centred decision buttons, whatever the
+   comment labels measure. Portrait screens stack the card and fullscreen centres it. */
+@media (min-width: 641px) and (orientation: landscape) {
+  main:not([data-reader-fullscreen="true"])
+  .reader__item .reader-card--tiktok[data-comments-expanded="false"] {
+    justify-self: stretch;
+    justify-content: start;
+    width: auto;
+    margin-inline-start: max(0px, (100% - var(--reader-actions-width)) / 2);
+  }
+}
+
 .reader__item .reader-card__preview--short-video {
   /* Resolve the 9:16 width first so Safari does not collapse the auto-sized grid track. */
   width: var(--reader-short-video-width, calc((100dvh - 220px) * 9 / 16));

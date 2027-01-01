@@ -5,7 +5,6 @@
   min-width: 0;
   min-height: 0;
   gap: 12px;
-  overflow: hidden;
   border: 0;
   background: none;
   box-shadow: none;
@@ -110,15 +109,15 @@
   transition: background-color var(--ease), border-color var(--ease);
 }
 
-.reader-card--tiktok[data-comments-expanded="false"] .tiktok-comments__actions button {
-  width: auto;
-  padding: 0 14px;
-}
-
 .tiktok-comments__actions button > svg {
   flex: none;
   width: 20px;
   height: 20px;
+}
+
+.tiktok-comments__toggle[aria-expanded="false"] {
+  width: auto;
+  padding: 0 14px;
 }
 
 .tiktok-comments__toggle[aria-expanded="false"] > svg {
@@ -127,20 +126,9 @@
 }
 
 /* The link outline fills less of its box than the other icons. */
-.tiktok-comments__copy-link:not([data-copied]) > svg,
-.tiktok-comments__copy-link .copy-label > :first-child svg {
+.tiktok-comments__copy-link:not([data-copied]) > svg {
   width: 26px;
   height: 26px;
-}
-
-.tiktok-comments__copy-link .copy-label > :first-child {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.tiktok-comments__copy-link .copy-label > :first-child svg {
-  margin: -4px;
 }
 
 .tiktok-comments__actions button:hover {

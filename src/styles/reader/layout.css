@@ -1,4 +1,7 @@
 .reader {
+  /* The decision buttons and the media lined up with them share this width. */
+  --reader-actions-width: 688px;
+
   position: relative;
   display: grid;
   justify-items: center;

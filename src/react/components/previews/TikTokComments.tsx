@@ -18,7 +18,6 @@ export function TikTokComments({ item }: { item: FeedItem }) {
   const [isExpanded, setIsExpanded] = useTikTokCommentsPreference();
   const [isMobileReview, setIsMobileReview] = useState(false);
   const isDialogOpen = isExpanded && isMobileReview;
-  const hasTooltips = isExpanded && !isMobileReview;
   const {
     comments,
     remoteDescription,
@@ -88,15 +87,14 @@ export function TikTokComments({ item }: { item: FeedItem }) {
         <div className="tiktok-comments__actions">
           <CopyLinkButton
             url={item.link}
-            compact={isExpanded}
-            tooltip={hasTooltips}
+            tooltip={!isMobileReview}
             className="tiktok-comments__copy-link"
           />
           <button
             type="button"
             className="tiktok-comments__toggle"
             aria-label={isExpanded ? t('comments.hide') : undefined}
-            title={hasTooltips ? t('comments.hide') : undefined}
+            title={isExpanded && !isMobileReview ? t('comments.hide') : undefined}
             aria-expanded={isExpanded}
             aria-controls={commentsId}
             onClick={() => setIsExpanded(!isExpanded)}

@@ -22,7 +22,7 @@ export function ReaderMobileRail({
       <div className="reader__mobile-decisions">
         {copyLink ? (
           <>
-            <CopyLinkButton url={copyLink} className="reader__mobile-copy-link" compact />
+            <CopyLinkButton url={copyLink} className="reader__mobile-copy-link" />
             <button type="button" className="reader__mobile-comments"
               aria-label={t(commentsExpanded ? 'comments.hide' : 'comments.show')}
               aria-expanded={commentsExpanded}

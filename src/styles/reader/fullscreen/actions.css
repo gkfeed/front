@@ -29,7 +29,7 @@ main[data-reader-fullscreen="true"] .reader__item--fullscreen > .reader__footer 
   justify-self: stretch;
   gap: var(--reader-fullscreen-footer-gap);
   grid-template-rows: var(--reader-fullscreen-status-height) var(--reader-fullscreen-action-height);
-  max-width: 688px;
+  max-width: var(--reader-actions-width);
   margin-inline: auto;
 }
 
