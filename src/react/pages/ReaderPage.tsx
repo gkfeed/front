@@ -82,7 +82,7 @@ export function ReaderPage() {
             </svg>
             <h2>{t('reader.caughtUp')}</h2>
             <p>{t('reader.noMore')}</p>
-            <button type="button" className="ui-button--accent" onClick={retryLoad}>{t('reader.checkAgain')}</button>
+            <button type="button" className="ui-primary-button" onClick={retryLoad}>{t('reader.checkAgain')}</button>
           </div>
         ) : null}
         {mode === 'review' && currentItem ? (
@@ -112,11 +112,11 @@ export function ReaderPage() {
             <p>{hasKeptItems ? t('reader.reviewKeptItems') : t('reader.switchToScroll')}</p>
             <div className="reader__state-actions">
               {hasKeptItems ? (
-                <button type="button" className="reader__reset" onClick={resetReview}>
+                <button type="button" className="ui-button--secondary" onClick={resetReview}>
                   {t('reader.readAgain')}
                 </button>
               ) : null}
-              <button type="button" className="ui-button--accent" onClick={retryLoad}>
+              <button type="button" className="ui-primary-button" onClick={retryLoad}>
                 {t('reader.checkAgain')}
               </button>
             </div>

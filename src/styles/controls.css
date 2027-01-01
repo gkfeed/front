@@ -54,25 +54,6 @@
   margin-inline-start: -0.2em;
 }
 
-/* Compact primary action used by empty and error states. */
-.ui-button--accent {
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--color-focus);
-  color: var(--color-page);
-  font-weight: 600;
-}
-
-:root[data-theme="latte"] .ui-button--accent {
-  background: color-mix(in srgb, var(--color-focus) 85%, var(--color-ink));
-}
-
-.ui-button--accent:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
 .ui-button--danger,
 .ui-button--secondary {
   display: inline-flex;
