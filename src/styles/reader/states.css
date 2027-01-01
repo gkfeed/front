@@ -36,37 +36,11 @@
   color: var(--color-accent-border);
 }
 
-.reader__state button {
-  min-height: 44px;
-  border-radius: 12px;
-}
-
-.reader__state .ui-button--accent {
-  transition: box-shadow var(--ease), transform var(--ease);
-}
-
-.reader__state .ui-button--accent:hover {
-  box-shadow: inset 0 0 0 1px var(--color-ink);
-  transform: translateY(-1px);
-}
-
-.reader__state .ui-button--accent:active {
-  transform: translateY(0);
-}
-
 .reader__state-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
-}
-
-.reader__state-actions .reader__reset {
-  padding: 8px 16px;
-  border-color: color-mix(in srgb, var(--color-ink) 65%, var(--color-page));
-  color: var(--color-ink);
-  font-size: inherit;
-  font-weight: 600;
 }
 
 main[data-reader-fullscreen="true"] .reader:has(> .reader__state) {

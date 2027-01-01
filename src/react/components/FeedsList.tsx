@@ -94,7 +94,7 @@ export function FeedsList({ model }: { model: FeedsListModel }) {
             <circle cx="6" cy="18" r="1.25" fill="currentColor" />
           </>
         )}>
-          <Link className="ui-button--accent" to="/create">{t('feed.add')}</Link>
+          <Link className="ui-primary-button" to="/create">{t('feed.add')}</Link>
         </StateMessage>
       )}
     </section>
