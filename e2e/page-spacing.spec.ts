@@ -43,15 +43,18 @@ async function mockPages(page: Page) {
   } }));
 }
 
-test('starts every page at the same height with the same phone side spacing', async ({ page }) => {
-  await mockPages(page);
-  for (const [path, block] of [
-    ['/', '.feeds-header'],
-    ['/scores', '.feed-scores__toolbar:has(.feed-search)'],
-    ['/create', '.creator__modes'],
-    ['/settings', '.settings-page__header'],
-    ['/live', '.live-section:has(.live-event) .live-section__heading'],
-  ]) {
+const scoresToolbar = '.feed-scores__toolbar:has(.feed-search)';
+const settingsHeader = '.settings-page__header';
+
+for (const { path, block, breakpointBlock } of [
+  { path: '/', block: '.feeds-header' },
+  { path: '/scores', block: scoresToolbar, breakpointBlock: scoresToolbar },
+  { path: '/create', block: '.creator__modes' },
+  { path: '/settings', block: settingsHeader, breakpointBlock: settingsHeader },
+  { path: '/live', block: '.live-section:has(.live-event) .live-section__heading', breakpointBlock: '.live-section__heading' },
+]) {
+  test(`keeps page spacing consistent on ${path}`, async ({ page }) => {
+    await mockPages(page);
     await page.goto(path);
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 844 });
@@ -60,27 +63,18 @@ test('starts every page at the same height with the same phone side spacing', as
       expect(spacing.left, `${path} at ${width}px`).toBe(spacing.right);
       if (width === 390) expect(spacing.left, path).toBe(12);
     }
-  }
-});
 
-test('keeps the side spacing even around the breakpoints', async ({ page }) => {
-  await mockPages(page);
-  for (const [path, block] of [
-    ['/scores', '.feed-scores__toolbar:has(.feed-search)'],
-    ['/settings', '.settings-page__header'],
-    ['/live', '.live-section__heading'],
-  ]) {
-    await page.goto(path);
+    if (!breakpointBlock) return;
     let previous = 12;
     for (const width of [540, 541, 560, 561, 760, 761]) {
       await page.setViewportSize({ width, height: 844 });
-      const { left } = await measure(page, block);
+      const { left } = await measure(page, breakpointBlock);
       expect(left, `${path} at ${width}px`).toBeGreaterThanOrEqual(12);
       if (width % 10 === 1) expect(left - previous, `${path} at ${width}px`).toBeLessThanOrEqual(1);
       previous = left;
     }
-  }
-});
+  });
+}
 
 for (const width of [390, 1366]) {
   test(`reserves the single-line Twitch card size while streams load at ${width}px`, async ({ page }) => {
