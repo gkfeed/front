@@ -16,8 +16,8 @@ test('opens an actual reader item without using saved credentials or remote APIs
     localStorage.setItem('gkfeed.theme', 'dark');
     Object.defineProperty(window, 'originalStorage', { value: localStorage });
   });
-  await page.goto('/reader?fixture=text&view=review');
-  await expect(page).toHaveURL(/\/__verify\/text\/reader\?view=review$/);
+  await page.goto('/reader?fixture=text&from=alias');
+  await expect(page).toHaveURL(/\/__verify\/text\/reader\?from=alias$/);
   await expect(page.getByRole('heading', { name: 'Reader text fixture' })).toBeVisible();
   expect(await page.evaluate(() => {
     const original = (window as unknown as { originalStorage: Storage }).originalStorage;
@@ -41,7 +41,7 @@ test.describe('Russian mobile Reader', () => {
 
   test('fits the count, Reset and Send in one row', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
-    await page.goto('/__verify/inbox/reader?view=review');
+    await page.goto('/__verify/inbox/reader');
     await page.getByRole('button', { name: 'Оставить', exact: true }).click();
     const row = page.locator('.reader__count-row');
     await expect(row.locator('.reader__reset')).toBeVisible();
@@ -67,7 +67,7 @@ test('keeps a Telegram caption aligned with its photo in review and fullscreen',
   }));
   try {
     await page.setViewportSize({ width: 2560, height: 1440 });
-    await page.goto(`/__verify/${name}/reader?view=review`);
+    await page.goto(`/__verify/${name}/reader`);
     const photo = page.getByRole('img', { name: 'Telegram photo (1/1)' });
     await expect(photo).toBeVisible();
     await expect(photo).toHaveCSS('border-radius', '22px');
@@ -143,7 +143,7 @@ test('plays the prefetched Instagram story after Keep with one no-store media re
     });
   });
 
-  await page.goto('/__verify/story-prefetch.local/reader?view=review');
+  await page.goto('/__verify/story-prefetch.local/reader');
   const video = page.locator('.reader-card video');
   await expect(video).toHaveAttribute('src', /\/files\/fixture-story-current$/);
   await expect.poll(() => nextStoryRequests.length).toBe(1);
@@ -157,7 +157,7 @@ test('mobile fullscreen keeps Send above the fixed decision buttons', async ({ p
   const footer = page.locator('.reader__item--fullscreen > .reader__footer');
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/__verify/text/reader?view=review');
+    await page.goto('/__verify/text/reader');
     await expect(page.getByRole('heading', { name: 'Reader text fixture' })).toBeVisible();
     await page.locator('nav').getByRole('button', { name: 'Open Reader fullscreen' }).click();
     await expect(footer.locator('.reader__share')).toBeVisible();
@@ -192,7 +192,7 @@ test('scrolls the entire Telegram card while keeping fullscreen actions fixed', 
   }));
   try {
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto(`/__verify/${name}/reader?view=review`);
+    await page.goto(`/__verify/${name}/reader`);
     const photo = page.locator('.reader-card__vk-carousel img');
     await expect(photo).toBeVisible();
     await photo.evaluate((image: HTMLImageElement) => image.decode());
@@ -245,7 +245,7 @@ test('scrolls the entire Telegram card while keeping fullscreen actions fixed', 
 });
 
 test('mobile review keeps Send beside the count and above Delete', async ({ page }) => {
-  await page.goto('/__verify/text/reader?view=review');
+  await page.goto('/__verify/text/reader');
   await expect(page.locator('.reader__count-row .reader__share')).toBeVisible();
 
   for (const width of [320, 360, 361, 390, 560]) {
@@ -262,7 +262,7 @@ test('mobile review keeps Send beside the count and above Delete', async ({ page
 
 test('mobile review icons activate Keep and Delete at the icon center', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/__verify/instagram-portrait/reader?view=review');
+  await page.goto('/__verify/instagram-portrait/reader');
   await page.locator('main').getByRole('button', { name: 'Exit Reader fullscreen' }).click();
   await expect(page.locator('main')).not.toHaveAttribute('data-reader-fullscreen', 'true');
 

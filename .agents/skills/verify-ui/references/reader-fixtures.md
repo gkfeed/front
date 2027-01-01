@@ -17,7 +17,7 @@ The frames, circles and numbered photos make crop, distortion and the selected s
 
 The text fixture checks the actual description renderer: HTML becomes plain text, body links are not interactive, and mobile descriptions can be clamped. Do not use it as proof of rich-HTML paragraph layout or body-link navigation.
 
-Open `http://localhost:4400/__verify/<name>/reader?view=review`. Use `?view=scroll` for scroll mode. Navbar navigation remains under `/__verify/<name>`, so reloading after navigation retains the fixture. A full navigation outside that prefix leaves the fixture session. A reload restores the original item set, including after Delete.
+Open `http://localhost:4400/__verify/<name>/reader`. Navbar navigation remains under `/__verify/<name>`, so reloading after navigation retains the fixture. A full navigation outside that prefix leaves the fixture session. A reload restores the original item set, including after Delete.
 
 ## A specific custom item
 

@@ -14,15 +14,13 @@ export const FeedItemCard = memo(function FeedItemCard({
   item,
   sourceTitle,
   sourceType,
-  eagerPreview = false,
 }: {
-  eagerPreview?: boolean;
   item: Parameters<typeof useFeedItemCardModel>[0];
   sourceTitle?: string;
   sourceType?: string;
 }) {
   const { t } = useTranslation();
-  const model = useFeedItemCardModel(item, eagerPreview);
+  const model = useFeedItemCardModel(item);
   const [areTikTokCommentsExpanded] = useTikTokCommentsPreference();
   const articleReader = useArticleReader(item.link);
   const { cardRef, isPreviewPending, shouldBlurNsfw, shouldHideNsfw } = model;

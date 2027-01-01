@@ -23,7 +23,7 @@ describe('review decision lifecycle', () => {
     expect(events()).toMatchObject([{ action: 'keep', item: { id: 1 } }]);
   });
 
-  it('does not log scroll mode or split timing on snapshot refresh', async () => {
+  it('does not log without a current item or split timing on snapshot refresh', async () => {
     const { result, rerender } = renderHook(({ current }) => useReviewObservation(current), {
       initialProps: { current: undefined as typeof item | undefined },
     });

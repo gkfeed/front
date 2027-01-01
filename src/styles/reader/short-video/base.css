@@ -82,12 +82,6 @@
   height: auto;
 }
 
-.reader__scroll-item .reader-card__preview--short-video {
-  width: auto;
-  max-width: 100%;
-  height: min(calc(100dvh - 220px), 720px);
-}
-
 .reader-card.reader-card--instagram-photo {
   grid-template-columns: minmax(0, auto);
 }

@@ -24,16 +24,16 @@ afterEach(resetReaderPageTest);
 const NEW_ITEM = { id: 12, feedId: 4, link: 'https://example.net/new', title: 'New story', text: 'New summary' };
 
 describe('ReaderPage', () => {
-  it.each(['review', 'scroll'])('ignores the retained TikTok hide setting when its plugin is disabled in %s mode', async (view) => {
+  it('ignores the retained TikTok hide setting when its plugin is disabled', async () => {
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot([
       ...ITEMS,
       { id: 12, feedId: 4, link: 'https://www.tiktok.com/@creator/video/123', title: 'Disabled TikTok', text: '' },
     ]));
-    renderReader(`/reader?view=${view}`, 'show', undefined, 'desc', true, new Set(['tiktok']));
+    renderReader('/reader', 'show', undefined, 'desc', true, new Set(['tiktok']));
 
     expect(await screen.findByRole('heading', { name: 'Disabled TikTok' })).toBeTruthy();
     expect(document.querySelector('iframe')).toBeNull();
-    if (view === 'review') expect(screen.getByText('3 remaining')).toBeTruthy();
+    expect(screen.getByText('3 remaining')).toBeTruthy();
   });
 
   it('shows the shared authentication message and keeps retry for 403', async () => {
@@ -293,21 +293,6 @@ describe('ReaderPage', () => {
     expect(await screen.findByText('First story')).toBeTruthy();
   });
 
-  it('keeps partial items visible and offers retry when a later cursor page fails', async () => {
-    const sync = deferSync();
-    renderReader('/reader?view=scroll');
-
-    await waitFor(() => expect(syncFeedItems).toHaveBeenCalledOnce());
-    act(() => sync.publish(ITEMS));
-    expect(await screen.findByText('First story')).toBeTruthy();
-
-    await act(async () => sync.fail(new Error('Later page failed')));
-
-    expect(screen.getByText('First story')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('Could not load your feed items');
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
-  });
-
   it('deletes the current item with d', async () => {
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     vi.mocked(deleteFeedItemById).mockResolvedValue();
@@ -356,14 +341,14 @@ describe('ReaderPage', () => {
     expect(await screen.findByText('Second story')).toBeTruthy();
   });
 
-  it('switches to a continuous view of all feed items', async () => {
+  it('ignores the removed scroll view in old links and saved settings', async () => {
+    stubLocalStorage().set('gkfeed.readerMode.v1', 'scroll');
     vi.mocked(syncFeedItems).mockResolvedValue(snapshot(ITEMS));
     renderReader('/reader?view=scroll');
 
     expect(await screen.findByText('First story')).toBeTruthy();
-    expect(await screen.findByText('Second story')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /keep/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
+    expect(screen.queryByText('Second story')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Keep' })).toBeTruthy();
   });
 
   it('shows review items in the selected order', async () => {
@@ -446,7 +431,6 @@ describe('ReaderPage', () => {
     expect(screen.queryByLabelText('More review actions')).toBeNull();
     expect(screen.getByRole('button', { name: 'Keep item' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Delete item' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Scroll view' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open original' })).toBeNull();
     expect(await screen.findAllByRole('button', { name: 'Show comments' })).toHaveLength(1);
   });

@@ -24,7 +24,7 @@ it('drops thumbnail failures when metadata loads but keeps an error from the new
   const item = { id: 1, feedId: 2, link, title: 'Story', text: '' };
 
   const { result } = renderHook(() => {
-    const resource = useFeedItemCardResource(item, true);
+    const resource = useFeedItemCardResource(item);
     const { openGraphPreview } = resource.input.remotePreview;
     const { onPreviewError } = resource.asyncState;
     useLayoutEffect(() => {

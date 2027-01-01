@@ -150,19 +150,6 @@ test.describe('Russian TikTok comment toolbar on a computer', () => {
     await page.keyboard.press('Escape');
     await expect(show).toBeFocused();
   });
-
-  for (const width of [320, 390, 641, 800]) {
-    test(`fits beside the video in the scroll view at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto('/reader?view=scroll');
-      const video = await measureBox(page.locator('.reader-card__preview--tiktok'));
-      for (const name of ['Скопировать ссылку', 'Показать комментарии']) {
-        const box = await measureBox(page.getByRole('button', { name }));
-        expect(box.x).toBeGreaterThanOrEqual(video.x + video.width);
-        expect(box.x + box.width).toBeLessThanOrEqual(width);
-      }
-    });
-  }
 });
 
 test.describe('TikTok video on a computer', () => {

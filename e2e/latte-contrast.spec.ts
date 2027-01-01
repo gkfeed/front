@@ -30,7 +30,7 @@ async function expectReadable(label: Locator, surface: Locator) {
 }
 
 test('Latte keeps feed error metadata readable on the pink card', async ({ page }) => {
-  await page.goto('/__verify/feed-error/reader?view=review');
+  await page.goto('/__verify/feed-error/reader');
   const card = page.locator('.reader-card--feed-error');
   await expect(card).toBeVisible();
   await expectReadable(card.locator('.reader-card__meta'), card);

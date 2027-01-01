@@ -35,7 +35,7 @@ describe('useReviewPreviewPrefetch', () => {
     const stringify = vi.spyOn(JSON, 'stringify');
     const item = { ...createItem(1), text };
     const { unmount } = renderHook(() => useReviewPreviewPrefetch({
-      enabled: true, items: [item], activeReviewIds: [1],
+      items: [item], activeReviewIds: [1],
     }), { wrapper: createWrapper(vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW)) });
     expect(stringify.mock.calls.some(([value]) => Array.isArray(value) && value.includes(text))).toBe(false);
     unmount();
@@ -49,7 +49,7 @@ describe('useReviewPreviewPrefetch', () => {
     }));
     const Wrapper = createWrapper(vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW));
     const preferences = { values: { tiktok: { playbackMode: 'preview', hideItems: false } }, setValue: vi.fn() };
-    const { rerender, unmount } = renderHook(({ ids }) => useReviewPreviewPrefetch({ enabled: true, items, activeReviewIds: ids }), {
+    const { rerender, unmount } = renderHook(({ ids }) => useReviewPreviewPrefetch({ items, activeReviewIds: ids }), {
       initialProps: { ids: [1, 2, 3, 4] },
       wrapper: ({ children }) => <Wrapper><PluginSettingsContext value={preferences}>{children}</PluginSettingsContext></Wrapper>,
     });
@@ -70,7 +70,7 @@ describe('useReviewPreviewPrefetch', () => {
     const items = [createItem(1), { ...createItem(2), link: 'https://www.hltv.org/matches/123/example' }];
     const Wrapper = createWrapper(loadRemotePreview);
     const { result } = renderHook(() => {
-      useReviewPreviewPrefetch({ enabled: true, items, activeReviewIds: [1, 2] });
+      useReviewPreviewPrefetch({ items, activeReviewIds: [1, 2] });
       return usePluginPreferences();
     }, { wrapper: ({ children }) => <Wrapper><PluginPreferencesProvider>{children}</PluginPreferencesProvider></Wrapper> });
 
@@ -90,9 +90,9 @@ describe('useReviewPreviewPrefetch', () => {
       ...createItem(id), feedId: id < 4 ? 1 : id === 4 ? 2 : 3,
       title: 'inst: author', link: `https://tempfile.org/${id}/download`,
     }));
-    const { rerender } = renderHook(({ enabled, ids, feedItems }) => useReviewPreviewPrefetch({
-      enabled, items: feedItems, activeReviewIds: ids,
-    }), { initialProps: { enabled: true, ids: [1, 2, 3, 4, 5], feedItems: items }, wrapper: createWrapper(loadRemotePreview) });
+    const { rerender } = renderHook(({ ids, feedItems }) => useReviewPreviewPrefetch({
+      items: feedItems, activeReviewIds: ids,
+    }), { initialProps: { ids: [1, 2, 3, 4, 5], feedItems: items }, wrapper: createWrapper(loadRemotePreview) });
 
     const videos = () => createElement.mock.results
       .map((result) => result.value as HTMLElement)
@@ -100,14 +100,14 @@ describe('useReviewPreviewPrefetch', () => {
     await waitFor(() => expect(videos()).toHaveLength(2));
     expect(videos().map((video) => video.src)).toEqual([items[1]!.link, items[3]!.link]);
     const nextSource = videos()[1]!;
-    rerender({ enabled: true, ids: [2, 4, 3, 5], feedItems: items.map((item) => ({ ...item })) });
+    rerender({ ids: [2, 4, 3, 5], feedItems: items.map((item) => ({ ...item })) });
     await waitFor(() => expect(videos()).toHaveLength(3));
     expect(nextSource.src).toBe(items[3]!.link);
     expect(videos()[0]!.src).toBe(items[1]!.link);
     expect(videos()[2]!.src).toBe(items[2]!.link);
-    rerender({ enabled: true, ids: [4, 3, 5], feedItems: items });
+    rerender({ ids: [4, 3, 5], feedItems: items });
     expect(videos()[0]!.hasAttribute('src')).toBe(false);
-    rerender({ enabled: false, ids: [4, 3, 5], feedItems: items });
+    rerender({ ids: [], feedItems: items });
     expect(videos().every((video) => !video.hasAttribute('src'))).toBe(true);
   });
 
@@ -120,7 +120,7 @@ describe('useReviewPreviewPrefetch', () => {
     }));
     const ids = items.map(({ id }) => id);
     const { rerender } = renderHook(({ activeReviewIds }) => useReviewPreviewPrefetch({
-      enabled: true, items, activeReviewIds,
+      items, activeReviewIds,
     }), { initialProps: { activeReviewIds: ids }, wrapper: createWrapper(vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW)) });
     const videos = () => createElement.mock.results
       .map((result) => result.value as HTMLElement)
@@ -142,7 +142,7 @@ describe('useReviewPreviewPrefetch', () => {
     }));
     const Wrapper = createWrapper(vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW));
     const { result } = renderHook(() => {
-      useReviewPreviewPrefetch({ enabled: true, items, activeReviewIds: [1, 2] });
+      useReviewPreviewPrefetch({ items, activeReviewIds: [1, 2] });
       return usePluginPreferences();
     }, { wrapper: ({ children }) => <Wrapper><PluginPreferencesProvider>{children}</PluginPreferencesProvider></Wrapper> });
     await waitFor(() => expect(createElement.mock.results.some((entry) => (entry.value as HTMLElement).tagName === 'VIDEO')).toBe(true));
@@ -158,7 +158,7 @@ describe('useReviewPreviewPrefetch', () => {
       ...createItem(id), title: 'inst: author', link: `https://upload.example.test/files/${id}`,
     }));
     const { result, rerender, unmount } = renderHook(({ ids, feedItems }) => useReviewPreviewPrefetch({
-      enabled: true, items: feedItems, activeReviewIds: ids,
+      items: feedItems, activeReviewIds: ids,
     }), {
       initialProps: { ids: [1, 2, 3], feedItems: items },
       wrapper: createWrapper(vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW)),
@@ -188,7 +188,7 @@ describe('useReviewPreviewPrefetch', () => {
     for (const index of [1, 2500, 2999]) items[index]!.feedId = 1;
     const ids = items.map(({ id }) => id).filter((id) => id !== 2);
     const { result, rerender } = renderHook(({ activeReviewIds }) => useReviewPreviewPrefetch({
-      enabled: true, items, activeReviewIds,
+      items, activeReviewIds,
     }), { initialProps: { activeReviewIds: ids }, wrapper: createWrapper(load) });
 
     expect(result.current.nextItems.slice(0, 4).map(({ id }) => id)).toEqual([2501, 3, 3000, 4]);
@@ -204,7 +204,6 @@ describe('useReviewPreviewPrefetch', () => {
     const items = Array.from({ length: 13 }, (_, index) => createItem(index + 1));
 
     renderHook(() => useReviewPreviewPrefetch({
-      enabled: true,
       items,
       activeReviewIds: items.map((item) => item.id),
     }), { wrapper: createWrapper(loadRemotePreview) });
@@ -219,26 +218,12 @@ describe('useReviewPreviewPrefetch', () => {
     const load = vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW);
     const items = [createItem(2), createItem(3)];
     const { result } = renderHook(() => useReviewPreviewPrefetch({
-      enabled: true, items, activeReviewIds: [1, 3, 2],
+      items, activeReviewIds: [1, 3, 2],
     }), { wrapper: createWrapper(load) });
 
     expect(result.current.nextItems).toEqual([items[1], items[0]]);
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
     expect(load.mock.calls.map(([url]) => url)).toEqual([items[1].link, items[0].link]);
-  });
-
-  it('does not prefetch while disabled', async () => {
-    const loadRemotePreview = vi.fn().mockResolvedValue(EMPTY_REMOTE_PREVIEW);
-    const items = [createItem(1), createItem(2)];
-
-    renderHook(() => useReviewPreviewPrefetch({
-      enabled: false,
-      items,
-      activeReviewIds: items.map((item) => item.id),
-    }), { wrapper: createWrapper(loadRemotePreview) });
-
-    await new Promise((resolve) => window.setTimeout(resolve, 0));
-    expect(loadRemotePreview).not.toHaveBeenCalled();
   });
 
   it('aborts displaced prefetches and releases remaining work on unmount', async () => {
@@ -254,7 +239,6 @@ describe('useReviewPreviewPrefetch', () => {
     const items = [1, 2, 3, 4].map((id) => createItem(id));
     const { rerender, unmount } = renderHook(
       ({ activeReviewIds }: { activeReviewIds: number[] }) => useReviewPreviewPrefetch({
-        enabled: true,
         items,
         activeReviewIds,
       }),
@@ -286,7 +270,7 @@ describe('useReviewPreviewPrefetch', () => {
     });
     const items = Array.from({ length: 13 }, (_, index) => createItem(index + 1));
     const { rerender } = renderHook(
-      ({ activeReviewIds }: { activeReviewIds: number[] }) => useReviewPreviewPrefetch({ enabled: true, items, activeReviewIds }),
+      ({ activeReviewIds }: { activeReviewIds: number[] }) => useReviewPreviewPrefetch({ items, activeReviewIds }),
       { initialProps: { activeReviewIds: items.map(({ id }) => id) }, wrapper: createWrapper(load, reprioritize) },
     );
     await waitFor(() => expect(load).toHaveBeenCalledTimes(10));
@@ -304,7 +288,6 @@ describe('useReviewPreviewPrefetch', () => {
     const items = [1, 2, 3].map((id) => createItem(id));
     const { rerender } = renderHook(
       ({ activeReviewIds }: { activeReviewIds: number[] }) => useReviewPreviewPrefetch({
-        enabled: true,
         items,
         activeReviewIds,
       }),
@@ -331,7 +314,6 @@ describe('useReviewPreviewPrefetch', () => {
     const ids = items.map((item) => item.id);
     const { rerender } = renderHook(
       ({ activeReviewIds }: { activeReviewIds: number[] }) => useReviewPreviewPrefetch({
-        enabled: true,
         items,
         activeReviewIds,
       }),

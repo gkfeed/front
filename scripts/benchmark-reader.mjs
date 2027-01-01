@@ -206,7 +206,7 @@ try {
         }, items);
       }
       if (scenario.spa) await page.getByRole('link', { name: 'Reader', exact: true }).click();
-      else await page.goto(`${baseURL}/reader?view=review`, { waitUntil: 'domcontentloaded' });
+      else await page.goto(`${baseURL}/reader`, { waitUntil: 'domcontentloaded' });
       try {
         await page.waitForFunction(() => window.__readerBench.result !== null || window.__readerBench.error, null, { timeout: 15000 });
         await page.waitForFunction(() => window.__readerBench.done || window.__readerBench.error, null, { timeout: Math.max(15000, nextCount * 15000) });

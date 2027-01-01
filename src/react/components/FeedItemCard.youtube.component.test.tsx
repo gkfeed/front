@@ -669,16 +669,8 @@ describe('FeedItemCard YouTube and general states', () => {
     expect(getPreview).toHaveBeenCalledWith(item.link, expect.any(AbortSignal));
   });
 
-  it('defers remote previews until the card approaches the viewport', async () => {
-    let reveal: () => void = () => undefined;
+  it('loads the remote preview before the card is reported as visible', async () => {
     vi.stubGlobal('IntersectionObserver', class {
-      constructor(callback: IntersectionObserverCallback) {
-        reveal = () => callback(
-          [{ isIntersecting: true } as IntersectionObserverEntry],
-          {} as IntersectionObserver,
-        );
-      }
-
       observe() {}
       disconnect() {}
     });
@@ -691,11 +683,7 @@ describe('FeedItemCard YouTube and general states', () => {
     }));
 
     renderFeedItem();
-    expect(getPreview).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Loading preview')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Story' })).toBeNull();
-
-    act(reveal);
 
     expect(await screen.findByAltText('Preview for Story')).toBeTruthy();
     expect(screen.queryByLabelText('Loading preview')).toBeNull();

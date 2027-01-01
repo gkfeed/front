@@ -87,7 +87,7 @@ a client ID, the player only links to the current track.
 
 ## Isolated Reader verification
 
-After `npm ci` and `npm run test:e2e:install`, run `npm run verify -- --fixture vk-gallery` to capture review and fullscreen at three viewport sizes. Use `--view scroll` for scroll mode. The default fixture is `text`. Supply the filename without `.json` from `dev/reader-fixtures/`, including the `.local` suffix for custom fixtures.
+After `npm ci` and `npm run test:e2e:install`, run `npm run verify -- --fixture vk-gallery` to capture review and fullscreen at three viewport sizes. The default fixture is `text`. Supply the filename without `.json` from `dev/reader-fixtures/`, including the `.local` suffix for custom fixtures.
 
 Each run starts its own loopback server with the live API proxies disabled. It leaves screenshots and a diagnostic report in a unique directory under `.verification/` and shuts down the server. A zero exit means smoke checks passed. Inspect the images before reporting visual correctness.
 
@@ -198,7 +198,7 @@ Run `npm run preview` to serve the production build locally.
 
 Card review records the existing keep/delete action, visible card time (`activeMs`)
 and an item snapshot. Hidden-tab time is excluded. Buttons and A/D shortcuts use
-the same recorder; scroll mode does not record viewing time. The BFF assigns:
+the same recorder. The BFF assigns:
 
 - `keep_for_later`: keep, regardless of time.
 - `delete_immediately`: delete before the configured viewing threshold (default 20 seconds).

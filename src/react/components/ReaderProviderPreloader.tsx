@@ -9,8 +9,7 @@ import type { FeedItem } from '../types';
 import { feedPluginUiCatalog } from './providers/feedPluginUiCatalog';
 
 /** Warm the presentation modules for the next few review cards. */
-export function ReaderProviderPreloader({ enabled, upcoming }: {
-  enabled: boolean;
+export function ReaderProviderPreloader({ upcoming }: {
   upcoming: Pick<FeedItem, 'id' | 'link' | 'title'>[];
 }) {
   const { nsfwMode } = useNsfwPreferences();
@@ -24,7 +23,6 @@ export function ReaderProviderPreloader({ enabled, upcoming }: {
   }, []);
 
   useEffect(() => {
-    if (!enabled) return undefined;
     const timer = window.setTimeout(() => {
       for (const item of upcoming) {
         if (nsfwMode !== 'show' && isNsfwLink(item.link)) continue;
@@ -41,7 +39,7 @@ export function ReaderProviderPreloader({ enabled, upcoming }: {
       }
     }, 10);
     return () => window.clearTimeout(timer);
-  }, [enabled, upcoming, nsfwMode, disabledPlugins]);
+  }, [upcoming, nsfwMode, disabledPlugins]);
 
   return null;
 }

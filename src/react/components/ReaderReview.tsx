@@ -96,7 +96,7 @@ export function ReaderReview({
       } : undefined}
     >
       {item.delivery ? <ItemDelivery delivery={item.delivery} /> : null}
-      <FeedItemCard eagerPreview key={item.id} item={item} sourceTitle={sourceTitle} sourceType={sourceType} />
+      <FeedItemCard key={item.id} item={item} sourceTitle={sourceTitle} sourceType={sourceType} />
       {isShortVideo ? (
         <ReaderMobileRail
           {...reviewActions}

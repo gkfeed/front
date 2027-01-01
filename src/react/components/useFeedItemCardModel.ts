@@ -7,7 +7,7 @@ import type { FeedItem } from '../types';
 
 export type FeedItemCardModel = FeedItemCardPresentation & ReturnType<typeof useFeedItemCardResource>['asyncState'];
 
-export function useFeedItemCardModel(item: FeedItem, eagerPreview = false): FeedItemCardModel {
-  const { input, asyncState } = useFeedItemCardResource(item, eagerPreview);
+export function useFeedItemCardModel(item: FeedItem): FeedItemCardModel {
+  const { input, asyncState } = useFeedItemCardResource(item);
   return { ...buildFeedItemCardPresentation(input), ...asyncState };
 }

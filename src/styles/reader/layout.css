@@ -13,7 +13,6 @@
 }
 
 .reader__item,
-.reader__scroll-panel,
 .reader__loading,
 .reader__state,
 .reader__deletion-errors {
@@ -99,64 +98,6 @@
 
 .reader__item:focus {
   outline: none;
-}
-
-.reader__stream {
-  display: grid;
-  gap: 18px;
-}
-
-.reader__scroll-item {
-  display: grid;
-  gap: 8px;
-}
-
-.reader__scroll-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.reader__scroll-actions:empty {
-  display: none;
-}
-
-.reader__scroll-panel {
-  display: block;
-}
-
-.reader__page-controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.reader__page-controls span {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  color: var(--color-muted);
-  font-size: 0.82rem;
-  text-align: center;
-}
-
-.reader__page-button {
-  grid-row: 2;
-  min-height: 42px;
-}
-
-.reader__page-button:last-child {
-  justify-self: end;
-}
-
-/* Long Russian labels do not fit half the row at 320px otherwise. */
-@media (max-width: 350px) {
-  .reader__page-button {
-    max-width: 100%;
-    padding-inline: 8px;
-  }
 }
 
 .reader__feed-score {

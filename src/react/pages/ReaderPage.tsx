@@ -5,7 +5,6 @@ import { feedDisplayTitle } from '../presentation/feedLabels';
 import '../../styles/reader.css';
 import { ReaderReview } from '../components/ReaderReview';
 import { ReaderProviderPreloader } from '../components/ReaderProviderPreloader';
-import { ReaderScroll } from '../components/ReaderScroll';
 import { ReaderFullscreenButton } from '../components/ReaderFullscreenButton';
 import { StateMessage } from '../components/StateMessage';
 import { StoryVideoContext } from '../components/previews/storyVideoContext';
@@ -34,8 +33,6 @@ export function ReaderPage() {
     recoverDeletion,
     resetReview,
     retryLoad,
-    mode,
-    itemOrder,
     hasLoadedContent,
     loadErrorMessage,
   } = useReaderPageModel(t);
@@ -51,7 +48,7 @@ export function ReaderPage() {
 
   return (
     <>
-      <ReaderProviderPreloader enabled={mode === 'review'} upcoming={upcomingProviders} />
+      <ReaderProviderPreloader upcoming={upcomingProviders} />
       <div className="reader__fullscreen-toolbar">
         <ReaderFullscreenButton enableKeyboardShortcut />
       </div>
@@ -59,7 +56,7 @@ export function ReaderPage() {
         <h1 id="reader-page-title" className="sr-only">{t('pages.reader')}</h1>
         <ReaderDeletionErrors deletions={failedDeletions} onRecover={recoverDeletion} />
         <p className="sr-only" aria-live="polite" aria-atomic="true">
-          {mode === 'review' && currentItem
+          {currentItem
             ? t('reader.currentItemAnnouncement', {
               title: currentItem.title || currentItem.text,
               count: remainingCount,
@@ -69,12 +66,12 @@ export function ReaderPage() {
         {isLoading ? <ReaderLoading /> : null}
         {loadFailed ? (
           <div className="reader__state">
-            <StateMessage kind="error" compact={mode === 'review' ? Boolean(currentItem) : items.length > 0} title={t('reader.loadError')} message={loadErrorMessage}>
+            <StateMessage kind="error" compact={Boolean(currentItem)} title={t('reader.loadError')} message={loadErrorMessage}>
               <button type="button" className="ui-button--secondary" onClick={retryLoad}>{t('live.tryAgain')}</button>
             </StateMessage>
           </div>
         ) : null}
-        {hasLoadedContent && items.length === 0 && !(mode === 'review' && currentItem) ? (
+        {hasLoadedContent && items.length === 0 && !currentItem ? (
           <div className="reader__state reader__state--done">
             <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="9" />
@@ -85,7 +82,7 @@ export function ReaderPage() {
             <button type="button" className="ui-primary-button" onClick={retryLoad}>{t('reader.checkAgain')}</button>
           </div>
         ) : null}
-        {mode === 'review' && currentItem ? (
+        {currentItem ? (
           <StoryVideoContext value={takeStoryVideo}>
             <ReaderReview
               key={currentItem.id}
@@ -102,14 +99,14 @@ export function ReaderPage() {
             />
           </StoryVideoContext>
         ) : null}
-        {mode === 'review' && hasLoadedContent && items.length > 0 && !currentItem ? (
+        {hasLoadedContent && items.length > 0 && !currentItem ? (
           <div id="reader-review-panel" className="reader__state" role="region" aria-label={t('reader.reviewView')}>
             <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="9" />
               <path d="m8 12.5 2.75 2.75L16 9.5" />
             </svg>
             <h2>{t('reader.reviewedEverything')}</h2>
-            <p>{hasKeptItems ? t('reader.reviewKeptItems') : t('reader.switchToScroll')}</p>
+            <p>{hasKeptItems ? t('reader.reviewKeptItems') : t('reader.noMore')}</p>
             <div className="reader__state-actions">
               {hasKeptItems ? (
                 <button type="button" className="ui-button--secondary" onClick={resetReview}>
@@ -121,9 +118,6 @@ export function ReaderPage() {
               </button>
             </div>
           </div>
-        ) : null}
-        {mode === 'scroll' && hasLoadedContent && items.length > 0 ? (
-          <ReaderScroll key={itemOrder} items={items} sources={sources} />
         ) : null}
       </section>
     </>

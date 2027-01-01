@@ -42,7 +42,7 @@ describe('ReaderPage deletion', () => {
     await waitFor(() => expect(removeCachedFeedItem).toHaveBeenCalledWith('reader', 11));
   });
 
-  it('keeps deleted items out of Scroll view', async () => {
+  it('keeps deleted items out after reopening Reader', async () => {
     const items = [
       {
         id: 11,
@@ -68,7 +68,7 @@ describe('ReaderPage deletion', () => {
 
     expect(await screen.findByTitle('Video preview for Remaining video')).toBeTruthy();
     review.unmount();
-    renderReader('/reader?view=scroll');
+    renderReader();
 
     expect(screen.queryByTitle('Video preview for Deleted video')).toBeNull();
     expect(await screen.findByTitle('Video preview for Remaining video')).toBeTruthy();

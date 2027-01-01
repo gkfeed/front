@@ -7,15 +7,14 @@ import { promisify } from 'node:util';
 
 const run = (...args) => promisify(execFile)(process.execPath, ['scripts/verify.mjs', ...args], { timeout: 130_000 });
 
-test('rejects invalid fixture paths, missing fixtures and unsupported views', async () => {
+test('rejects invalid fixture paths and missing fixtures', async () => {
   await assert.rejects(run('--fixture', '../text'), /Use --fixture/);
   await assert.rejects(run('--fixture', 'nonexistent-test-fixture'), /ENOENT/);
-  await assert.rejects(run('--view', 'bad'), /review\|scroll/);
 });
 
-test('simultaneous review and scroll checks release their isolated servers', async t => {
-  const origins = await Promise.all(['review', 'scroll'].map(async view => {
-    const { stdout } = await run('--fixture', 'vk-gallery', '--view', view);
+test('simultaneous checks release their isolated servers', async t => {
+  const origins = await Promise.all([1, 2].map(async () => {
+    const { stdout } = await run('--fixture', 'vk-gallery');
     const dir = stdout.match(/^Run directory: (.+)$/m)[1];
     t.diagnostic(dir);
     const report = JSON.parse(await readFile(join(dir, 'report.json')));
@@ -24,7 +23,7 @@ test('simultaneous review and scroll checks release their isolated servers', asy
     assert.equal(report.viewports.length, 3);
     for (const viewport of report.viewports) {
       assert.deepEqual(viewport.diagnostics.fixture.itemIds, [1004]);
-      assert.equal(viewport.screenshots.length, view === 'review' ? 2 : 1);
+      assert.equal(viewport.screenshots.length, 2);
     }
     await assert.rejects(fetch(report.route, { signal: AbortSignal.timeout(2000) }),
       error => error.cause?.code === 'ECONNREFUSED');

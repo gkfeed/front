@@ -4,7 +4,7 @@ main[data-reader-fullscreen="true"] .reader {
   padding-left: clamp(12px, 3vw, 48px);
 }
 
-main[data-reader-fullscreen="true"] :is(.reader__item, .reader__scroll-panel) {
+main[data-reader-fullscreen="true"] .reader__item {
   max-width: min(100%, 1600px);
 }
 

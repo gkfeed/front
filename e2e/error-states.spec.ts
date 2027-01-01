@@ -18,7 +18,7 @@ for (const { name, path, request, title, open, items = [], loaded, focus } of [
   { name: 'presets', path: '/create', request: '**/api/v1/list', title: 'Could not load your feeds', loaded: 'Inbox', focus: '#main' },
   { name: 'passkeys', path: '/settings', request: '**/api/v1/auth/credentials', open: openSettings('.passkeys'), title: 'Could not load passkeys', loaded: 'No passkeys yet.', focus: '.passkeys > summary' },
   { name: 'access keys', path: '/settings', request: '**/api/v2/mcp-keys', open: openSettings('.mcp'), title: 'Could not load access keys', loaded: 'New key', focus: '.mcp > summary' },
-  { name: 'article', path: '/reader?view=review', request: '**/bff/article?**', items: [STORY], open: openArticle, title: 'Could not extract the article text', loaded: 'Article text.', focus: '.article-reader__content' },
+  { name: 'article', path: '/reader', request: '**/bff/article?**', items: [STORY], open: openArticle, title: 'Could not extract the article text', loaded: 'Article text.', focus: '.article-reader__content' },
 ]) {
   test(`offers a working retry when ${name} fails to load`, async ({ page }) => {
     await page.route('**/bff/**', route => route.fulfill({ status: 404 }));

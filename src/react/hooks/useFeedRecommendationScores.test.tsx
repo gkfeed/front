@@ -21,10 +21,3 @@ it('refreshes after acknowledged decisions and removes the listener on unmount',
   window.dispatchEvent(new Event(RECOMMENDATION_SCORES_UPDATED_EVENT));
   expect(getFeedRecommendationScores).toHaveBeenCalledTimes(2);
 });
-
-it('does not fetch scores in scroll mode', () => {
-  const { result } = renderHook(() => useFeedRecommendationScores(false));
-  window.dispatchEvent(new Event(RECOMMENDATION_SCORES_UPDATED_EVENT));
-  expect(result.current.status).toBe('idle');
-  expect(getFeedRecommendationScores).not.toHaveBeenCalled();
-});

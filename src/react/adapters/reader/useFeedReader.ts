@@ -6,7 +6,6 @@ import { useNsfwPreferences } from '../../state/nsfwPreferencesContext';
 import { useTikTokPreferences } from '../../state/useTikTokPreferences';
 import { usePluginPreferences } from '../../state/pluginPreferencesContext';
 import { useAuth } from '../../state/useAuth';
-import type { ReaderMode } from '../../state/readerMode';
 import type { ReaderItemOrder } from '../../state/readerItemOrder';
 import { useFeedItems } from '../../hooks/useFeedItems';
 import { useReviewSession } from '../../hooks/useReviewSession';
@@ -23,8 +22,7 @@ import type { Feed } from '../../types';
 const EMPTY_SOURCES: Feed[] = [];
 
 /** Connects the Reader transaction model to loading, deletion, and cache I/O. */
-export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
-  const isReview = mode === 'review';
+export function useFeedReader(itemOrder: ReaderItemOrder) {
   const { user } = useAuth();
   const { feeds } = useFeatureUseCases();
   const { nsfwMode } = useNsfwPreferences();
@@ -88,14 +86,13 @@ export function useFeedReader(mode: ReaderMode, itemOrder: ReaderItemOrder) {
   });
   const items = sourceError ? undefined : reviewItems;
   const currentItem = sourcesReady ? reviewCurrentItem : undefined;
-  const observeDecision = useReviewObservation(isReview ? currentItem : undefined);
+  const observeDecision = useReviewObservation(currentItem);
   const attemptedDeletions = useRef(new Set<string>());
   const loadFailed = status === 'error' || sourceError !== null;
-  const waitingForItems = !isSyncComplete && !loadFailed && !currentItem && (isReview || items?.length === 0);
+  const waitingForItems = !isSyncComplete && !loadFailed && !currentItem;
   const isLoading = isFeedLoading || isSourcesLoading || waitingForItems;
 
   const { nextItems, takeStoryVideo } = useReviewPreviewPrefetch({
-    enabled: isReview,
     items: items ?? [],
     activeReviewIds,
   });
