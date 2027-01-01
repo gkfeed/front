@@ -105,3 +105,29 @@ for (const { locale, read, summarize, summarizing } of [
     }
   });
 }
+
+for (const width of [390, 1366]) {
+  test(`scrolls wide code inside its block at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.route('**/bff/**', route => route.fulfill({ status: 404 }));
+    await page.route('**/api/v1/list', route => route.fulfill({ json: [] }));
+    await mockSession(page);
+    await mockItemWithPreview(page, { id: 10, feed_id: 1, link: URL, title: TITLE }, { type: 'article' });
+    await mockNoItemChanges(page);
+    await page.route('**/bff/article?**', route => route.fulfill({ json: {
+      url: URL, title: TITLE, byline: null, excerpt: null,
+      blocks: [{ type: 'code', text: `first\n  ${'wide '.repeat(60)}` }, { type: 'paragraph', text: 'x'.repeat(300) }],
+    } }));
+
+    await page.goto('/reader?view=review');
+    await page.locator('a[href="https://example.com/story"]').first().click();
+    const code = page.locator('.article-reader__article pre');
+    await expect(code).toBeVisible();
+    expect(await code.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+    expect(await page.locator('.article-reader__content')
+      .evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await code.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => code.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+  });
+}

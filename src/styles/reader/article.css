@@ -87,6 +87,7 @@
   margin: 0 auto;
   font-size: clamp(1rem, 2vw, 1.12rem);
   line-height: 1.72;
+  overflow-wrap: break-word;
 }
 
 .article-reader__article h1 {
@@ -131,6 +132,28 @@
   border-left: 4px solid var(--color-focus);
   color: var(--color-ink-strong);
   font-size: 1.08em;
+}
+
+.article-reader__article pre {
+  margin: 1.5em 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--color-card-border);
+  border-radius: 8px;
+  background: var(--color-card-hover);
+  color: var(--color-ink-strong);
+  font: 0.875em/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  tab-size: 4;
+  overflow-wrap: normal;
+}
+
+.article-reader__article pre:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.article-reader__article pre code {
+  font: inherit;
 }
 
 .article-reader__article li + li {

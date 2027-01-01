@@ -67,6 +67,22 @@ describe('ArticleReaderLink', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('renders code as text with its line breaks and continues split lists', async () => {
+    const code = 'if (a < b) {\n\treturn "<b>x</b>";\n}';
+    renderWithPreview(<ArticleReaderHarness />, { loadArticle: mockArticle({ blocks: [
+      { type: 'code', text: code },
+      { type: 'list', ordered: true, items: ['Third'], start: 3 },
+    ] }) });
+    fireEvent.click(screen.getByRole('link', { name: 'Read article' }));
+
+    const list = await screen.findByRole('list');
+    expect(list.getAttribute('start')).toBe('3');
+    const pre = screen.getByRole('dialog').querySelector('pre')!;
+    expect(pre.querySelector(':scope > code')?.textContent).toBe(code);
+    expect(pre.querySelector('b')).toBeNull();
+    expect(pre.tabIndex).toBe(0);
+  });
+
   it('traps focus inside the modal and restores it to the activating link', async () => {
     renderWithPreview(<ArticleReaderHarness />, { loadArticle: mockArticle() });
 
