@@ -279,12 +279,9 @@ describe('FeedItemCard YouTube and general states', () => {
       youtubeUrl,
       expect.any(AbortSignal),
     );
-    expect(timecode.querySelector('img')?.getAttribute('src')).toBe('https://i.ytimg.com/chapter.jpg');
     expect(timecode.hasAttribute('disabled')).toBe(false);
     const pastTimecode = screen.getByRole('button', { name: 'Go to 0:00, Introduction' });
     expect(pastTimecode.hasAttribute('disabled')).toBe(true);
-    expect(pastTimecode.querySelector('img')?.getAttribute('src'))
-      .toBe('https://i.ytimg.com/vi/abc123xyz/mqdefault.jpg');
     const currentTimecode = screen.getByRole('button', { name: 'Go to 0:30, Warmup' });
     expect(currentTimecode.hasAttribute('disabled')).toBe(false);
     expect(currentTimecode.getAttribute('aria-current')).toBe('true');

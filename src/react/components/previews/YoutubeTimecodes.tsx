@@ -31,7 +31,6 @@ export function YoutubeTimecodes({ currentTime, onSeek, videoId, timecodes }: Yo
             return (
             <li
               key={`${timecode.seconds}-${timecode.title}`}
-              data-current={isCurrent || undefined}
               data-past={isPast || undefined}
             >
               <button
@@ -45,16 +44,8 @@ export function YoutubeTimecodes({ currentTime, onSeek, videoId, timecodes }: Yo
                 disabled={isPast}
                 onClick={() => onSeek(timecode.seconds)}
               >
-                <img
-                  src={timecode.thumbnailUrl || `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/mqdefault.jpg`}
-                  alt=""
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                />
-                <span className="youtube-timecodes__copy">
-                  <span>{timecode.title}</span>
-                  <time>{formatVideoTime(timecode.seconds)}</time>
-                </span>
+                <span>{timecode.title}</span>
+                <time>{formatVideoTime(timecode.seconds)}</time>
               </button>
             </li>
             );
