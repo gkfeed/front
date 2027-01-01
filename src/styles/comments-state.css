@@ -19,8 +19,3 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-
-.comments-state__link:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}

@@ -136,11 +136,6 @@
   background: color-mix(in oklch, var(--color-field) 18%, var(--color-control-well));
 }
 
-.tiktok-comments__actions button:focus-visible {
-  outline: 2px solid var(--color-focus-light);
-  outline-offset: 2px;
-}
-
 .tiktok-comments__list {
   display: flex;
   flex-direction: column;

@@ -154,7 +154,7 @@
 
 .feed-filters button:focus-visible,
 .feed-search button:focus-visible {
-  outline: 2px solid currentColor;
+  /* Inside the button: the scrolling filter row would cut an outer ring. */
   outline-offset: -4px;
 }
 

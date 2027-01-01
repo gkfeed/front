@@ -62,12 +62,6 @@
   justify-self: end;
 }
 
-.article-reader__toolbar a:focus-visible,
-.article-reader__close:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
 .article-reader__toolbar svg {
   flex: none;
 }
@@ -80,6 +74,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(24px, 3vw, 32px) clamp(20px, 8vw, 88px) 80px;
+}
+
+.article-reader__content:focus {
+  outline: none;
 }
 
 .article-reader__article {
@@ -145,11 +143,6 @@
   font: 0.875em/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   tab-size: 4;
   overflow-wrap: normal;
-}
-
-.article-reader__article pre:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 .article-reader__article pre code {

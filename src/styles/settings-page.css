@@ -57,6 +57,7 @@
   align-items: center;
   padding: 18px 24px;
   margin-inline: -24px;
+  border-radius: 17px;
   cursor: pointer;
 }
 .settings-page summary::-webkit-details-marker { display: none; }

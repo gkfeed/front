@@ -124,6 +124,12 @@
   margin: 0;
 }
 
+/* The list fills its clipped card. */
+.reddit-discussion ol:focus-visible {
+  border-radius: 0 0 19px 19px;
+  outline-offset: -2px;
+}
+
 .reddit-discussion li {
   position: relative;
   display: flex;

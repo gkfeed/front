@@ -55,8 +55,6 @@
 .feed-scores__sort-trigger[aria-expanded="true"] { background: var(--color-field-focus); border-color: var(--color-accent-focus); }
 .feed-scores__refresh[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 :root[data-theme="latte"] .feed-scores__refresh[aria-disabled="true"] { opacity: .8; }
-.feed-scores__info:focus-visible,
-.feed-scores__toolbar button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .feed-scores__sort-menu {
   position: absolute;
   z-index: 1;

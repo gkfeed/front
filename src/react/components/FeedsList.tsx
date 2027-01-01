@@ -48,7 +48,16 @@ export function FeedsList({ model }: { model: FeedsListModel }) {
         </Link>
       </header>
       {hasFeeds && (
-        <div ref={filters} className="feed-filters" role="group" aria-label={t('feed.platforms')}>
+        <div
+          ref={filters}
+          className="feed-filters"
+          role="group"
+          aria-label={t('feed.platforms')}
+          onFocus={({ target }) => {
+            // Browsers leave a partly visible button cut off, and its focus ring with it.
+            if (target.matches(':focus-visible')) target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+          }}
+        >
           <button type="button" aria-pressed={platform === null} onClick={() => setPlatform(null)}>
             {t('feed.all')} <span>{feeds.length}</span>
           </button>
