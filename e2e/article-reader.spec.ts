@@ -11,7 +11,7 @@ test('keeps the external link icon with the last word when the link wraps', asyn
   await mockSession(page);
   await mockItemWithPreview(page, { id: 10, feed_id: 1, link: URL, title: TITLE }, { type: 'website' });
   await mockNoItemChanges(page);
-  await page.goto('/reader?view=review');
+  await page.goto('/reader');
 
   const link = page.getByRole('link', { name: 'Open original' });
   await expect(link).toBeVisible();
@@ -57,7 +57,7 @@ for (const { locale, read, summarize, summarizing } of [
         await page.route('**/bff/article-summary?**', () => {});
         await context.route(URL, route => route.fulfill({ contentType: 'text/html', body: 'Original' }));
 
-        await page.goto('/reader?view=review');
+        await page.goto('/reader');
         const link = page.getByRole('link', { name: read, exact: true });
         await link.click();
         const toolbar = page.locator('.article-reader__toolbar');
@@ -119,7 +119,7 @@ for (const width of [390, 1366]) {
       blocks: [{ type: 'code', text: `first\n  ${'wide '.repeat(60)}` }, { type: 'paragraph', text: 'x'.repeat(300) }],
     } }));
 
-    await page.goto('/reader?view=review');
+    await page.goto('/reader');
     await page.locator('a[href="https://example.com/story"]').first().click();
     const code = page.locator('.article-reader__article pre');
     await expect(code).toBeVisible();

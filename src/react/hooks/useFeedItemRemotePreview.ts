@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -22,7 +21,6 @@ export function useFeedItemRemotePreview(
   url: string,
   options: {
     enabled: boolean;
-    eagerPreview?: boolean;
     source: RemotePreviewSource;
     livePreview: 'none' | 'hltv';
     scopeKey?: string;
@@ -31,18 +29,9 @@ export function useFeedItemRemotePreview(
   const { enabled, source, livePreview: livePreviewMode, scopeKey = '' } = options;
   const { preview: previewUseCases } = useFeatureUseCases();
   const cardRef = useRef<HTMLElement>(null);
-  const isVisible = usePreviewVisibility(
-    cardRef,
-    '400px 0px',
-    livePreviewMode === 'hltv' ? 'continuous' : 'once',
-  );
-  const [hasBeenVisible, setHasBeenVisible] = useState(isVisible);
-  useEffect(() => {
-    if (isVisible) setHasBeenVisible(true);
-  }, [isVisible]);
-  // The single review card is always the navigation target. Subscribe before
-  // IntersectionObserver so an in-flight prefetch is immediately protected.
-  const canLoadPreview = options.eagerPreview || isVisible || hasBeenVisible;
+  // Only the live refresh waits for visibility. The review card is always on
+  // screen, so its first request starts immediately and can join a prefetch.
+  const isVisible = usePreviewVisibility(cardRef, '400px 0px', 'continuous');
   const isPageVisible = usePageVisibility();
   const load = useCallback(
     (signal: AbortSignal) => source === 'none'
@@ -61,7 +50,7 @@ export function useFeedItemRemotePreview(
     ? { openGraphPreview: cachedOpenGraph, liquipediaMatch: cachedLiquipedia }
     : undefined, [hasCachedPreview, cachedOpenGraph, cachedLiquipedia]);
   const resource = useAsyncResource(load, {
-    enabled: enabled && canLoadPreview,
+    enabled,
     key: previewKey,
   });
   const [livePreview, setLivePreview] = useState<{
@@ -85,11 +74,9 @@ export function useFeedItemRemotePreview(
     ? 'idle'
     : resource.status === 'success' || cachedPreview
       ? 'loaded'
-      : !canLoadPreview
-        ? 'pending'
-        : resource.status === 'error'
-          ? 'failed'
-          : 'pending';
+      : resource.status === 'error'
+        ? 'failed'
+        : 'pending';
 
   useHltvLiveRefresh({
     url,

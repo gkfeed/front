@@ -2,11 +2,9 @@ import { useEffect } from 'react';
 import { readerDiagnostic } from '../services/readerDiagnostics';
 
 import { isPlainShortcut } from './keyboardShortcuts';
-import type { ReaderMode } from '../state/readerMode';
 import type { FeedItem } from '../types';
 
 type ReviewShortcutsOptions = {
-  mode: ReaderMode;
   currentItem: FeedItem | undefined;
   isDeleting: boolean;
   onKeep: () => void;
@@ -14,7 +12,6 @@ type ReviewShortcutsOptions = {
 };
 
 export function useReviewShortcuts({
-  mode,
   currentItem,
   isDeleting,
   onKeep,
@@ -23,8 +20,7 @@ export function useReviewShortcuts({
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (
-        mode !== 'review'
-        || !currentItem
+        !currentItem
         || isDeleting
         || !isPlainShortcut(event)
         || document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')
@@ -46,5 +42,5 @@ export function useReviewShortcuts({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentItem, isDeleting, mode, onDelete, onKeep]);
+  }, [currentItem, isDeleting, onDelete, onKeep]);
 }

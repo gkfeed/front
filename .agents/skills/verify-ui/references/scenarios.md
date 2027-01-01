@@ -4,7 +4,7 @@ Use the fixture prefix `/__verify/<name>` for these entrypoints. Inspect a fresh
 
 ## Reader content and layout
 
-Enter `/reader?view=review`. Wait for the actual item heading or provider identity in `.reader-card` and for its expected media. Inspect at 2560×1440, 1366×768 and 390×844. Check title/description, provider identity, expected media dimensions and cropping, and reachability of Keep/Delete and fullscreen controls. Scroll when needed and inspect the lower part of a tall card. A screenshot of an item announcement without a visible card is a failed readiness check.
+Enter `/reader`. Wait for the actual item heading or provider identity in `.reader-card` and for its expected media. Inspect at 2560×1440, 1366×768 and 390×844. Check title/description, provider identity, expected media dimensions and cropping, and reachability of Keep/Delete and fullscreen controls. Scroll when needed and inspect the lower part of a tall card. A screenshot of an item announcement without a visible card is a failed readiness check.
 
 Nearby checks: enter fullscreen with the button named `Open Reader fullscreen` within `nav`; wait for `main[data-reader-fullscreen="true"]`. Inspect media and controls, then use `Exit Reader fullscreen` within `main` and confirm the attribute clears. The same accessible name can occur in both toolbars after automatic fullscreen, so scope controls to their toolbar. Visit `List` and then `Reader`; verify the same intended content can render. Reopen the known URL to reset state.
 
@@ -22,7 +22,7 @@ Use `video`. Wait for `video.readyState >= 2`, a 480×270 intrinsic size and a f
 
 ## Reader actions and modes
 
-Use a single item for precise rendering, or a custom multi-item fixture for transitions. Keep preserves the item. When all items have been reviewed, Reader revisits kept items and exposes Reset; a single kept item can remain displayed. Delete removes the current item from pending review and advances or shows an empty state. Delete must appear in `window.__readerFixture.requests` as `DELETE /api/v1/items/<id>`. Reopen the fixture URL and confirm the original item returns. Enter `/reader?view=scroll` when scroll mode is affected; fullscreen review controls are intentionally absent there.
+Use a single item for precise rendering, or a custom multi-item fixture for transitions. Keep preserves the item. When all items have been reviewed, Reader revisits kept items and exposes Reset; a single kept item can remain displayed. Delete removes the current item from pending review and advances or shows an empty state. Delete must appear in `window.__readerFixture.requests` as `DELETE /api/v1/items/<id>`. Reopen the fixture URL and confirm the original item returns.
 
 Settings changes are session-local. When these controls are affected, change the value, return to Reader and verify the resulting behavior before reloading, which resets fixture preferences.
 

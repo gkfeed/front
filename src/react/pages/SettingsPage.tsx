@@ -14,10 +14,6 @@ import { SettingLabel } from '../components/SettingSwitch';
 import { ThemeOptions } from '../components/ThemeOptions';
 import { PluginSettingsFields } from '../components/PluginSettingsFields';
 import { feedPluginCatalog } from '../domain/feedItemProviderPresentation';
-import {
-  useDefaultReaderMode,
-  setDefaultReaderMode,
-} from '../state/readerMode';
 import { usePluginPreferences } from '../state/pluginPreferencesContext';
 import { useReaderItemOrderPreferences } from '../state/readerItemOrderPreferencesContext';
 import { readViewedSeconds, saveViewedSeconds } from '../state/viewedThreshold';
@@ -25,7 +21,6 @@ import { useThemePreference } from '../components/useThemePreference';
 
 export function SettingsPage() {
   const { t } = useTranslation();
-  const readerMode = useDefaultReaderMode();
   const { itemOrder, setItemOrder } = useReaderItemOrderPreferences();
   const { theme, selectTheme } = useThemePreference();
 
@@ -41,16 +36,6 @@ export function SettingsPage() {
         <InboxPicker />
       </SettingsSection>
       <SettingsSection section="reader">
-        <SettingsChoices
-          title={t('settings.readerView')}
-          variant="reader"
-          options={[
-            { value: 'review', labelKey: 'settings.review' },
-            { value: 'scroll', labelKey: 'settings.scroll' },
-          ]}
-          value={readerMode}
-          onSelect={setDefaultReaderMode}
-        />
         <SettingsChoices
           title={t('settings.itemOrder')}
           variant="reader"

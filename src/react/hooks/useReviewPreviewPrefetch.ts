@@ -18,11 +18,9 @@ export const REVIEW_PREVIEW_PREFETCH_COUNT = 10;
 const PREFETCH_DELAY_MS = 0;
 
 export function useReviewPreviewPrefetch({
-  enabled,
   items,
   activeReviewIds,
 }: {
-  enabled: boolean;
   items: FeedItem[];
   activeReviewIds: number[];
 }) {
@@ -50,7 +48,7 @@ export function useReviewPreviewPrefetch({
     };
   }, [disabledPlugins, nsfwMode, previewUseCases, storyPrefetches]);
   const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const current = enabled ? itemsById.get(activeReviewIds[0]) : undefined;
+  const current = itemsById.get(activeReviewIds[0]);
   const takeStoryVideo: TakeStoryVideo = useCallback((src: string) => {
     if (!current) return undefined;
     const entry = storyPrefetches.get(current.id);
@@ -60,7 +58,7 @@ export function useReviewPreviewPrefetch({
     return video;
   }, [current, storyPrefetches]);
   const nextItems = useMemo(() => {
-    if (!enabled || activeReviewIds.length < 2) return [];
+    if (activeReviewIds.length < 2) return [];
     if (!current) {
       return activeReviewIds.slice(1, REVIEW_PREVIEW_PREFETCH_COUNT + 1).flatMap((id) => itemsById.get(id) ?? []);
     }
@@ -82,7 +80,7 @@ export function useReviewPreviewPrefetch({
       if (other[i]) upcoming.push(other[i]);
     }
     return upcoming.slice(0, REVIEW_PREVIEW_PREFETCH_COUNT);
-  }, [activeReviewIds, current, enabled, items, itemsById]);
+  }, [activeReviewIds, current, items, itemsById]);
   const nextTikToks = useMemo(() => playbackMode === 'preview' ? nextItems
     .filter((item) => getFeedItemProvider(item, disabledPlugins) === 'tiktok'
       && (nsfwMode === 'show' || !isNsfwLink(item.link))).slice(0, 2) : [],
@@ -153,11 +151,6 @@ export function useReviewPreviewPrefetch({
   }, [current, nextItems, nextStories, storyPrefetches, storyScope]);
 
   useEffect(() => {
-    if (!enabled) {
-      prefetchedImageUrlsRef.current.clear();
-      abortPrefetches(prefetchControllersRef.current);
-      return undefined;
-    }
     const retainedItems = current ? [current, ...nextItems] : nextItems;
     const retainedKeys = new Set(retainedItems.flatMap((item) => [
       `open-graph:${item.link}`,
@@ -192,7 +185,7 @@ export function useReviewPreviewPrefetch({
     }, PREFETCH_DELAY_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [current, disabledPlugins, enabled, nextItems, nsfwMode, previewUseCases]);
+  }, [current, disabledPlugins, nextItems, nsfwMode, previewUseCases]);
 
   return {
     nextItems,

@@ -30,7 +30,7 @@ test('does not cancel an in-flight story when it becomes visible', async ({ page
   });
 
   try {
-    await page.goto('/reader?view=review');
+    await page.goto('/reader');
     await expect.poll(() => Boolean(prefetched)).toBe(true);
     await page.getByRole('button', { name: 'Keep', exact: true }).click();
     await expect(page.locator('.reader-card video')).toHaveAttribute('src', 'https://tempfile.org/story-1202/download');

@@ -5,14 +5,13 @@ import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 
-const { values: { fixture, view } } = parseArgs({ options: {
+const { values: { fixture } } = parseArgs({ options: {
   fixture: { type: 'string', default: 'text' },
-  view: { type: 'string', default: 'review' },
 } });
 
 async function verify() {
-  if (!/^[a-zA-Z0-9_-]+(?:\.local)?$/.test(fixture) || !['review', 'scroll'].includes(view)) {
-    throw new Error('Use --fixture <name> and --view review|scroll.');
+  if (!/^[a-zA-Z0-9_-]+(?:\.local)?$/.test(fixture)) {
+    throw new Error('Use --fixture <name>.');
   }
   const file = `dev/reader-fixtures/${fixture}.json`;
   const raw = JSON.parse(await readFile(file, 'utf8'));
@@ -23,7 +22,7 @@ async function verify() {
 
   const { createServer: createVite } = await import('vite');
   await mkdir('.verification', { recursive: true });
-  const output = await mkdtemp(resolve('.verification', `${fixture}-${view}-`));
+  const output = await mkdtemp(resolve('.verification', `${fixture}-`));
   console.log(`Run directory: ${output}`);
   const cacheDir = await mkdtemp(resolve('node_modules/.vite-verify-'));
   let vite;
@@ -42,9 +41,9 @@ async function verify() {
     }).listen(0, '127.0.0.1');
     await once(server, 'listening');
     const base = `http://127.0.0.1:${server.address().port}`;
-    console.log(`Checking ${base}/__verify/${fixture}/reader?view=${view} with items ${ids}`);
+    console.log(`Checking ${base}/__verify/${fixture}/reader with items ${ids}`);
     const child = spawn(process.execPath, [
-      '.agents/skills/verify-ui/scripts/capture.mjs', '--fixture', fixture, '--view', view,
+      '.agents/skills/verify-ui/scripts/capture.mjs', '--fixture', fixture,
       '--base-url', base, '--output', output,
     ], { stdio: 'inherit', timeout: 120_000 });
     const interrupt = () => child.kill('SIGTERM');
@@ -56,7 +55,7 @@ async function verify() {
     if (code !== 0) throw new Error(`Capture failed (${signal ?? code}). Check diagnostics in ${output}.`);
     const report = JSON.parse(await readFile(join(output, 'report.json'), 'utf8'));
     if (report.status !== 'captured' || report.viewports.length !== 3 || report.viewports.some(v =>
-      v.errors.length || v.screenshots.length !== (view === 'review' ? 2 : 1)
+      v.errors.length || v.screenshots.length !== 2
       || v.diagnostics.fixture.name !== fixture || v.diagnostics.fixture.blockedRequests.length
       || !isDeepStrictEqual(v.diagnostics.fixture.itemIds, ids))) {
       throw new Error(`Incomplete evidence or fixture mismatch in ${output}/report.json`);

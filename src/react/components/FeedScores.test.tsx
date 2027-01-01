@@ -211,7 +211,7 @@ describe('feed score visualization', () => {
     expect(await screen.findByRole('heading', { name: 'Not enough data yet', level: 2 })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Keep or delete cards to see your stats')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open reader' }).getAttribute('href')).toBe('/reader?view=review');
+    expect(screen.getByRole('link', { name: 'Open reader' }).getAttribute('href')).toBe('/reader');
     expect(screen.getByRole('button', { name: 'Refresh' }).getAttribute('aria-disabled')).toBe('false');
     expect(screen.getByText(i18n.t('feedScores.description'))).toBeTruthy();
     expect(screen.queryByRole('img')).toBeNull();

@@ -95,7 +95,7 @@ globalThis.fetch = async (input, init) => {
 };
 const useCases = { preview: remotePreview } as unknown as FeatureUseCases;
 export function App({ ids, items }: { ids: number[]; items: typeof session.items }) {
-  useReviewPreviewPrefetch({ enabled: true, items: items ?? [], activeReviewIds: ids });
+  useReviewPreviewPrefetch({ items: items ?? [], activeReviewIds: ids });
   return null;
 }
 const presentation: ReviewPresentation = { itemOrder: 'asc', nsfwMode: 'show', hideTikTokItems: false, feedPriorities: {} };

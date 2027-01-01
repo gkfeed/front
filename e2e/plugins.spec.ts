@@ -36,7 +36,7 @@ test.describe('settings choices', () => {
     await page.goto('/settings');
     await page.locator('.settings-page__plugins summary').click();
     const groups = page.locator('.settings-menu__choices');
-    await expect(groups).toHaveCount(5);
+    await expect(groups).toHaveCount(4);
 
     for (const width of [390, 320, 375, 980, 1366]) {
       await page.setViewportSize({ width, height: 844 });
@@ -49,7 +49,7 @@ test.describe('settings choices', () => {
         if (buttons.every((button) => button.offsetTop === first.offsetTop)) return 'row';
         if (buttons.every((button) => button.offsetLeft === first.offsetLeft)) return 'column';
         return 'partial row';
-      }))).toEqual(['row', 'row', width === 320 ? 'column' : 'row', 'row', 'row']);
+      }))).toEqual(['row', width === 320 ? 'column' : 'row', 'row', 'row']);
     }
   });
 });
@@ -100,11 +100,6 @@ test('syncs plugin and Reader preferences across tabs without retaining TikTok c
   await expect(reader.getByRole('heading', { name: 'TikTok test' })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gkfeed.pluginSettings.tiktok.v1')!).hideItems)).toBe(true);
 
-  await page.getByRole('radio', { name: 'Scroll', exact: true }).click();
-  await expect(reader.getByRole('region', { name: 'Scroll view' })).toBeVisible();
-  await reader.goto('/reader?view=review');
-  await expect(reader.getByRole('region', { name: 'Review view' })).toBeVisible();
-  await expect(reader.locator('iframe')).toHaveCount(0);
   await reader.close();
 });
 

@@ -6,7 +6,6 @@
   }
 
   .reader__item,
-  .reader__scroll-panel,
   .reader__loading,
   .reader__state {
     max-width: 688px;

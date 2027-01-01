@@ -11,7 +11,7 @@ Read [references/reader-fixtures.md](references/reader-fixtures.md) when prepari
 
 ## Isolated capture
 
-For repeatable fixture screenshots, run `npm run verify -- --fixture vk-gallery` after installing dependencies and Chromium. Add `--view scroll` for scroll mode. This starts an isolated loopback server, runs the capture helper and closes the server. Inspect the reported PNGs and diagnostics. Use the interactive launch below for additional actions.
+For repeatable fixture screenshots, run `npm run verify -- --fixture vk-gallery` after installing dependencies and Chromium. This starts an isolated loopback server, runs the capture helper and closes the server. Inspect the reported PNGs and diagnostics. Use the interactive launch below for additional actions.
 
 ## Launch
 
@@ -21,7 +21,7 @@ Run from the repository root. Install dependencies with `npm ci` when `node_modu
 npm run dev:front -- --port 4400 --strictPort
 ```
 
-Open `/__verify/vk-gallery/reader?view=review` on that server. Replace `vk-gallery` with the fixture relevant to the change. `/reader?fixture=vk-gallery` is an alias that normalizes to the same isolated route.
+Open `/__verify/vk-gallery/reader` on that server. Replace `vk-gallery` with the fixture relevant to the change. `/reader?fixture=vk-gallery` is an alias that normalizes to the same isolated route.
 
 These are development-only entrypoints. Normal routes use real services; use fixture routes for deterministic checks. The fixture session supplies mock authentication, tab-local preferences and mocked API/BFF responses while mounting the actual app and Reader. It survives SPA navigation. Reloading resets the selected fixture, preferences and reader review state.
 
@@ -66,7 +66,7 @@ node .agents/skills/verify-ui/scripts/capture.mjs --fixture vk-gallery --base-ur
 
 The helper compares the served fixture with the local JSON, checks the serving checkout and validates the loaded and rendered item IDs. Restart an older Vite process from this worktree if its checkout header is missing.
 
-It captures normal and fullscreen reader states at the three sizes, checks loaded media and records diagnostics in a timestamped `.verification/` directory. Open the generated PNGs and inspect them. The helper performs smoke checks; perform the changed interaction and nearby actions separately. Use `--view scroll` for scroll mode, which has no reader fullscreen control.
+It captures normal and fullscreen reader states at the three sizes, checks loaded media and records diagnostics in a timestamped `.verification/` directory. Open the generated PNGs and inspect them. The helper performs smoke checks; perform the changed interaction and nearby actions separately.
 
 Report the fixture and item IDs, route, measured viewports, actions and observed results. Link the useful screenshots. Say what was not checked. Use `verified`, `failed` or `inconclusive` for each scenario and state why. Record the revision and working-tree changes with evidence so screenshots can be traced to the code checked. Do not add golden screenshot comparisons unless requested.
 

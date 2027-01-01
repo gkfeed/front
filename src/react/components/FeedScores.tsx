@@ -68,7 +68,7 @@ export function FeedScores({ feeds }: { feeds: Feed[] }) {
       ) : !scores.length ? (
         <StateMessage kind="empty" title={t('feedScores.emptyTitle')} message={t('feedScores.emptyDescription')}
           icon={<path d="M4 20h16M6 16v-5m6 5V4m6 12V8" />}>
-          <Link className="ui-primary-button" to="/reader?view=review">{t('feedScores.openReader')}</Link>
+          <Link className="ui-primary-button" to="/reader">{t('feedScores.openReader')}</Link>
         </StateMessage>
       ) : <>
         {rows.length > 0 && <div className="feed-scores__summary">

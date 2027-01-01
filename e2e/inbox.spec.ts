@@ -59,7 +59,7 @@ test('shows, forwards and deletes a received item', async ({ page }) => {
     return shares.length === 1 ? route.abort() : route.fulfill({ status: 201, json: {} });
   });
 
-  await page.goto('/reader?view=review');
+  await page.goto('/reader');
   const delivery = page.getByRole('group', { name: 'Sender and note' });
   await expect(delivery).toContainText('From user #42');
   await expect(delivery).toContainText('Read this first');
@@ -108,11 +108,9 @@ test('hides sending and the Inbox shortcut when Inbox is off, but keeps received
   await page.goto('/settings');
   await page.getByRole('switch', { name: 'Inbox and sending' }).uncheck();
 
-  for (const view of ['review', 'scroll']) {
-    await page.goto(`/reader?view=${view}`);
-    await expect(delivery).toContainText('Read this first');
-    await expect(send).toHaveCount(0);
-  }
+  await page.goto('/reader');
+  await expect(delivery).toContainText('Read this first');
+  await expect(send).toHaveCount(0);
   await page.goto('/create');
   const shortcuts = page.getByRole('group', { name: 'Ready-to-add feeds' });
   await expect(shortcuts.getByRole('button', { name: 'Shiki ongoing', exact: true })).toBeVisible();

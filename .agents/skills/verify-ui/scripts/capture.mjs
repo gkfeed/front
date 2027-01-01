@@ -8,18 +8,16 @@ import { isDeepStrictEqual, parseArgs } from 'node:util';
 const { values } = parseArgs({ options: {
   fixture: { type: 'string', default: 'text' },
   'base-url': { type: 'string', default: 'http://127.0.0.1:4400' },
-  view: { type: 'string', default: 'review' },
   output: { type: 'string' },
 } });
-if (!/^[a-zA-Z0-9_-]+(?:\.local)?$/.test(values.fixture)
-  || !['review', 'scroll'].includes(values.view)) {
-  throw new Error('Use --fixture <JSON filename without extension> and --view review|scroll.');
+if (!/^[a-zA-Z0-9_-]+(?:\.local)?$/.test(values.fixture)) {
+  throw new Error('Use --fixture <JSON filename without extension>.');
 }
 const base = new URL(values['base-url']);
 if (!['http:', 'https:'].includes(base.protocol)) throw new Error('Base URL must use HTTP(S).');
-const route = new URL(`/__verify/${values.fixture}/reader?view=${values.view}`, base).href;
+const route = new URL(`/__verify/${values.fixture}/reader`, base).href;
 const output = path.resolve(values.output ?? path.join('.verification',
-  `${new Date().toISOString().replaceAll(':', '-')}-${values.fixture}-${values.view}`));
+  `${new Date().toISOString().replaceAll(':', '-')}-${values.fixture}`));
 await mkdir(output, { recursive: true });
 const fingerprint = createHash('sha256').update(execFileSync('git', ['diff', '--binary', 'HEAD']));
 const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
@@ -117,21 +115,19 @@ try {
       if (evidence.diagnostics.viewport.width !== width || evidence.diagnostics.viewport.height !== height) {
         evidence.errors.push('Measured viewport differs from the requested CSS size.');
       }
-      await checkCard(page, evidence, values.view);
+      await checkCard(page, evidence, 'review');
       if (evidence.diagnostics.horizontalOverflow) evidence.errors.push('Document has horizontal overflow.');
-      const normalPath = path.join(output, `${name}-${values.view}.png`);
+      const normalPath = path.join(output, `${name}-review.png`);
       await page.screenshot({ path: normalPath, fullPage: true, animations: 'disabled' });
       evidence.screenshots.push(normalPath);
-      if (values.view === 'review') {
-        await page.locator('nav').getByRole('button', { name: 'Open Reader fullscreen', exact: true }).click();
-        await page.locator('main[data-reader-fullscreen="true"]').waitFor();
-        await checkCard(page, evidence, 'fullscreen');
-        const fullscreenPath = path.join(output, `${name}-fullscreen.png`);
-        await page.screenshot({ path: fullscreenPath, animations: 'disabled' });
-        evidence.screenshots.push(fullscreenPath);
-        await page.locator('main').getByRole('button', { name: 'Exit Reader fullscreen', exact: true }).click();
-        await page.waitForFunction(() => document.querySelector('main')?.dataset.readerFullscreen !== 'true');
-      }
+      await page.locator('nav').getByRole('button', { name: 'Open Reader fullscreen', exact: true }).click();
+      await page.locator('main[data-reader-fullscreen="true"]').waitFor();
+      await checkCard(page, evidence, 'fullscreen');
+      const fullscreenPath = path.join(output, `${name}-fullscreen.png`);
+      await page.screenshot({ path: fullscreenPath, animations: 'disabled' });
+      evidence.screenshots.push(fullscreenPath);
+      await page.locator('main').getByRole('button', { name: 'Exit Reader fullscreen', exact: true }).click();
+      await page.waitForFunction(() => document.querySelector('main')?.dataset.readerFullscreen !== 'true');
       await writeFile(path.join(output, `${name}-page.txt`), await page.locator('body').innerText());
       await checkCard(page, evidence, 'after capture');
     } catch (error) {
