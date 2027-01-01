@@ -35,7 +35,7 @@ const ARTICLE_CACHE_TTL_MS = 5 * 60_000;
 type JsonPreviewRoute = {
   useCase: 'article' | 'openGraph' | 'liquipediaMatch' | 'tiktokPlayback'
     | 'tiktokComments' | 'youtubeComments' | 'youtubeTimecodes' | 'youtubeChannel';
-  ttlMs: number | ((input: string) => number);
+  ttlMs: number | ((input: string, preview: unknown) => number);
   validate?: (value: unknown) => boolean;
 };
 
@@ -70,7 +70,8 @@ const jsonPreviewRoutes = new Map<string, JsonPreviewRoute>([
   }],
   ['/bff/youtube-timecodes', {
     useCase: 'youtubeTimecodes',
-    ttlMs: 5 * 60_000,
+    // YouTube may omit chapters that it returns on a later request.
+    ttlMs: (_input, preview) => hasTimecodes(preview) ? 5 * 60_000 : 60_000,
     validate: isYoutubeTimecodesPreview,
   }],
   ['/bff/youtube-channel', {
@@ -133,7 +134,10 @@ export async function routeBffRequest(
   const jsonRoute = jsonPreviewRoutes.get(pathname);
   if (jsonRoute) {
     const input = getRequiredPreviewUrl(requestUrl);
-    const ttlMs = typeof jsonRoute.ttlMs === 'function' ? jsonRoute.ttlMs(input) : jsonRoute.ttlMs;
+    const { ttlMs: routeTtlMs } = jsonRoute;
+    const ttlMs = typeof routeTtlMs === 'function'
+      ? (preview: unknown) => routeTtlMs(input, preview)
+      : routeTtlMs;
     const result = await loadCached(`${pathname}:${input}`, async (sharedContext) => {
       const preview = await useCases[jsonRoute.useCase](input, sharedContext);
       if (jsonRoute.validate && !jsonRoute.validate(preview)) throw new Error('Invalid preview contract');
@@ -174,6 +178,10 @@ export async function routeBffRequest(
   }
 
   return false;
+}
+
+function hasTimecodes(preview: unknown): boolean {
+  return isYoutubeTimecodesPreview(preview) && preview.timecodes.length > 0;
 }
 
 function isLiveMatchInput(input: string): boolean {
