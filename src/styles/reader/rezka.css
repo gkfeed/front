@@ -99,7 +99,8 @@
   min-height: 0;
   flex-direction: column;
   gap: 12px;
-  overflow: hidden;
+  /* The panel scrolls by itself. Clipping here would cut the button's focus ring. */
+  overflow: visible;
 }
 
 .reader-card__rezka-panel {
@@ -114,28 +115,9 @@
   color: var(--color-ink);
 }
 
-.reader-card__rezka-feed-button {
-  display: block;
+.reader-card__rezka-feed-action > .ui-button--secondary {
   width: 100%;
-  padding: 12px 16px;
-  border: 1px solid var(--color-card-border);
-  border-radius: 14px;
-  background: var(--color-card);
-  color: var(--color-ink-strong);
-  font: inherit;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
 }
-
-.reader-card__rezka-feed-button:disabled { opacity: 0.65; cursor: wait; }
-:root[data-theme="latte"] .reader-card__rezka-feed-button:disabled {
-  opacity: 1;
-  background: var(--color-surface-muted);
-  color: var(--color-muted);
-}
-.reader-card__rezka-feed-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 
 .reader-card__rezka-badge--tnt {
   border-color: #aa792f;

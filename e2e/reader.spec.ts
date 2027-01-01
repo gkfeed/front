@@ -450,6 +450,12 @@ test('keeps the Spotify album title close to the fullscreen player without movin
   expect(previewBox.height).toBeGreaterThan(352);
   const toolbarBox = (await page.locator('.reader-card__spotify-actions').boundingBox())!;
   expect(toolbarBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height);
+  const trackSelect = page.getByRole('combobox', { name: 'Choose a track' });
+  await trackSelect.selectOption({ index: 1 });
+  for (const control of [trackSelect, page.getByRole('link', { name: 'Open in Spotify' })]) {
+    await expect(control).toHaveCSS('height', '44px');
+    await expect(control).toHaveCSS('border-radius', '12px');
+  }
   const titleGap = titleBox.y - (toolbarBox.y + toolbarBox.height);
   expect(titleGap).toBeGreaterThanOrEqual(0);
   expect(titleGap).toBeLessThanOrEqual(24);
@@ -1061,6 +1067,19 @@ test.describe('TikTok player on iPad-sized readers', () => {
     expect(bounds!.imageBottom).toBeLessThanOrEqual(bounds!.actionsTop);
     expect(bounds!.titleBottom).toBeLessThanOrEqual(bounds!.actionsTop);
     expect(bounds!.actionsBottom).toBeLessThanOrEqual(1280);
+
+    const feedButton = page.locator('.reader-card__rezka-feed-action .ui-button--secondary');
+    await expect(feedButton).toHaveCSS('height', '44px');
+    // A clipping ancestor closer than 5px cuts the focus ring.
+    expect(await feedButton.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      for (let node = button.parentElement; node && node !== document.body; node = node.parentElement) {
+        if (getComputedStyle(node).overflowX === 'visible') continue;
+        const box = node.getBoundingClientRect();
+        if (rect.left - box.left < 5 || box.right - rect.right < 5 || box.bottom - rect.bottom < 5) return node.className;
+      }
+      return null;
+    })).toBeNull();
   });
 
   test('reflows controls after rotating from landscape to portrait', async ({ page }) => {

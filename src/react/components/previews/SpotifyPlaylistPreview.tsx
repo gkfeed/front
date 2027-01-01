@@ -161,6 +161,7 @@ function SpotifyEmbedPlayer({
       <div className="reader-card__spotify-actions">
         {trackIds.length > 1 && (
           <select
+            className="ui-button--secondary"
             aria-label={t('preview.spotifyChooseTrack')}
             value={trackIds.includes(trackId) ? trackId : ''}
             onChange={(event) => setTrackId(event.target.value)}

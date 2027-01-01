@@ -44,3 +44,17 @@ it('disables both actions while Spotify is busy', () => {
   render(<SpotifyTrackActions trackId="1" />);
   for (const button of screen.getAllByRole<HTMLButtonElement>('button')) expect(button.disabled).toBe(true);
 });
+
+it('styles every control as a shared button and the result as plain text', () => {
+  const shared = 'ui-button--secondary';
+  vi.mocked(useSpotifyTrack).mockReturnValue({ ...track, playlists: [{ id: 'p', name: 'Road' }], status: 'failed' });
+  const { rerender } = render(<SpotifyTrackActions trackId="1" />);
+  for (const control of [screen.getByRole('button'), screen.getByRole('combobox'), screen.getByRole('link')]) {
+    expect(control.classList.contains(shared)).toBe(true);
+  }
+  expect(screen.getByRole('alert').classList.contains(shared)).toBe(false);
+
+  vi.mocked(useSpotifyTrack).mockReturnValue({ ...track, status: 'added' });
+  rerender(<SpotifyTrackActions trackId="1" />);
+  expect(screen.getByRole('status').classList.contains(shared)).toBe(false);
+});
