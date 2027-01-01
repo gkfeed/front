@@ -407,6 +407,18 @@ const ru = {
     likes: 'Отметок «Нравится»:',
     loading: 'Загрузка комментариев…',
   },
+  youtubeControls: {
+    play: 'Воспроизвести',
+    pause: 'Пауза',
+    mute: 'Выключить звук',
+    unmute: 'Включить звук',
+    seek: 'Позиция видео',
+    position: '{{position}} из {{duration}}',
+    enterFullscreen: 'На весь экран',
+    exitFullscreen: 'Выйти из полноэкранного режима',
+    showNative: 'Показать элементы управления YouTube',
+    hideNative: 'Скрыть элементы управления YouTube',
+  },
   youtubeTimecodes: {
     timecodes: 'Таймкоды',
     title: 'Таймкоды видео',

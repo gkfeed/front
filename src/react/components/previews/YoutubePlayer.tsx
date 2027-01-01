@@ -8,15 +8,17 @@ import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 
 import { PlayerSpeedToggle, PlayerToggle, TheaterPlayerShell } from './TheaterPlayerShell';
 import { YoutubeComments } from './YoutubeComments';
+import { YoutubePlayerControls } from './YoutubePlayerControls';
 import { YoutubeTimecodes } from './YoutubeTimecodes';
 import { useYoutubePlayerController } from './useYoutubePlayerController';
-import { sendPlaybackRate } from './youtubePlayerProtocol';
+import { sendPlaybackRate, sendPlayerCommand } from './youtubePlayerProtocol';
 
 type YoutubePlayerProps = {
   videoId: string;
   title: string;
   isTheaterOpen: boolean;
   isDoubleSpeed: boolean;
+  isPlaying: boolean;
   resumePosition: number | null;
   onPlaybackStateChange: (isPlaying: boolean) => void;
   onToggleTheater: () => void;
@@ -29,6 +31,7 @@ export function YoutubePlayer({
   title,
   isTheaterOpen,
   isDoubleSpeed,
+  isPlaying,
   resumePosition,
   onPlaybackStateChange,
   onToggleTheater,
@@ -37,17 +40,45 @@ export function YoutubePlayer({
 }: YoutubePlayerProps) {
   const [isPlayerUnavailable, setIsPlayerUnavailable] = useState(false);
   const markPlayerUnavailable = useCallback(() => setIsPlayerUnavailable(true), []);
-  const { currentTime, iframeRef, seekTo } = useYoutubePlayerController({
+  const [isApiUnavailable, setIsApiUnavailable] = useState(false);
+  // YouTube reads these only while the iframe loads, so they change together with its key.
+  const [embed, setEmbed] = useState({
+    hasNativeControls: false,
+    isMuted: false,
+    startPosition: resumePosition,
+  });
+  const { hasNativeControls } = embed;
+  // Until playback starts, clicks must reach YouTube's own play button.
+  const [hasStarted, setHasStarted] = useState(false);
+  const handlePlaybackStateChange = (nextIsPlaying: boolean) => {
+    if (nextIsPlaying) setHasStarted(true);
+    onPlaybackStateChange(nextIsPlaying);
+  };
+  const handleApiUnavailable = useCallback(() => {
+    setIsApiUnavailable(true);
+    setEmbed((current) => ({ ...current, hasNativeControls: true }));
+  }, []);
+  const { currentTime, duration, iframeRef, isMuted, seekTo, toggleMuted } = useYoutubePlayerController({
+    hasNativeControls,
     isDoubleSpeed,
-    onPlaybackStateChange,
+    onApiUnavailable: handleApiUnavailable,
+    onPlaybackStateChange: handlePlaybackStateChange,
     onPlayerUnavailable: markPlayerUnavailable,
-    resumePosition,
+    resumePosition: embed.startPosition,
     shellRef,
     videoId,
   });
   const togglePlaybackSpeed = () => {
     sendPlaybackRate(iframeRef.current, isDoubleSpeed ? 1 : 2);
     onTogglePlaybackSpeed();
+  };
+  const togglePlayback = () => {
+    sendPlayerCommand(iframeRef.current, isPlaying ? 'pauseVideo' : 'playVideo');
+    onPlaybackStateChange(!isPlaying);
+  };
+  const toggleNativeControls = () => {
+    setHasStarted(false);
+    setEmbed({ hasNativeControls: !hasNativeControls, isMuted, startPosition: currentTime });
   };
   const { t } = useTranslation();
   const [openPanel, setOpenPanel] = useState<'comments' | 'timecodes' | null>(null);
@@ -61,8 +92,10 @@ export function YoutubePlayer({
     rel: '0',
     enablejsapi: '1',
   });
-  if (resumePosition !== null) {
-    parameters.set('start', String(Math.floor(resumePosition)));
+  if (!hasNativeControls) parameters.set('controls', '0');
+  if (embed.isMuted) parameters.set('mute', '1');
+  if (embed.startPosition !== null) {
+    parameters.set('start', String(Math.floor(embed.startPosition)));
   }
 
   return (
@@ -78,6 +111,16 @@ export function YoutubePlayer({
           : undefined}
       toolbar={!isPlayerUnavailable ? (
         <>
+          {hasNativeControls && !isApiUnavailable ? (
+            <PlayerToggle
+              kind="youtube-controls"
+              label={t('youtubeControls.hideNative')}
+              isPressed
+              onClick={toggleNativeControls}
+            >
+              YouTube
+            </PlayerToggle>
+          ) : null}
           {timecodes && timecodes.length > 0 ? (
             <PlayerToggle
               kind="timecodes"
@@ -115,14 +158,30 @@ export function YoutubePlayer({
           </a>
         </MediaError>
       ) : (
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${parameters}`}
-          title={title || t('preview.youtubePlayer')}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          ref={iframeRef}
-        />
+        <>
+          <iframe
+            key={String(hasNativeControls)}
+            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${parameters}`}
+            title={title || t('preview.youtubePlayer')}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            ref={iframeRef}
+          />
+          {!hasNativeControls && hasStarted ? (
+            <YoutubePlayerControls
+              currentTime={currentTime}
+              duration={duration}
+              isMuted={isMuted}
+              isPlaying={isPlaying}
+              timecodes={timecodes ?? []}
+              onSeek={seekTo}
+              onShowNativeControls={toggleNativeControls}
+              onToggleMuted={toggleMuted}
+              onTogglePlayback={togglePlayback}
+            />
+          ) : null}
+        </>
       )}
     </TheaterPlayerShell>
   );

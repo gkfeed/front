@@ -51,6 +51,7 @@ export function useYoutubePreviewSession(videoId: string) {
   return {
     ...player,
     isDoubleSpeed,
+    isPlaying,
     resumeProgress,
     resumePosition: resumeProgress?.position ?? null,
     handlePlaybackChange,

@@ -1,4 +1,4 @@
-export type YoutubePlayerCommand = 'playVideo' | 'pauseVideo' | 'setPlaybackRate' | 'seekTo';
+export type YoutubePlayerCommand = 'playVideo' | 'pauseVideo' | 'mute' | 'unMute' | 'setPlaybackRate' | 'seekTo';
 
 export function sendPlaybackRate(
   iframe: HTMLIFrameElement | null,

@@ -393,6 +393,18 @@ const en = {
     likes: 'Likes:',
     loading: 'Loading comments…',
   },
+  youtubeControls: {
+    play: 'Play',
+    pause: 'Pause',
+    mute: 'Mute',
+    unmute: 'Unmute',
+    seek: 'Video position',
+    position: '{{position}} of {{duration}}',
+    enterFullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    showNative: 'Show YouTube controls',
+    hideNative: 'Hide YouTube controls',
+  },
   youtubeTimecodes: {
     timecodes: 'Timecodes',
     title: 'Video timecodes',

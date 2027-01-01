@@ -29,6 +29,7 @@ export function YoutubePreview({
         title={title}
         isTheaterOpen={session.isTheaterOpen}
         isDoubleSpeed={session.isDoubleSpeed}
+        isPlaying={session.isPlaying}
         resumePosition={session.resumePosition}
         shellRef={session.playerRef}
         onPlaybackStateChange={session.handlePlaybackChange}

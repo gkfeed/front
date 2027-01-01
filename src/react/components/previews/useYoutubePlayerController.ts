@@ -9,14 +9,18 @@ import { useYoutubePlayerRate } from './useYoutubePlayerRate';
 import { sendPlayerCommand } from './youtubePlayerProtocol';
 
 export function useYoutubePlayerController({
+  hasNativeControls,
   isDoubleSpeed,
+  onApiUnavailable,
   onPlaybackStateChange,
   onPlayerUnavailable,
   resumePosition,
   shellRef,
   videoId,
 }: {
+  hasNativeControls: boolean;
   isDoubleSpeed: boolean;
+  onApiUnavailable: () => void;
   onPlaybackStateChange: (isPlaying: boolean) => void;
   onPlayerUnavailable: () => void;
   resumePosition: number | null;
@@ -28,6 +32,8 @@ export function useYoutubePlayerController({
   const isDoubleSpeedRef = useRef(isDoubleSpeed);
   const onPlaybackStateChangeRef = useRef(onPlaybackStateChange);
   const [currentTime, setCurrentTime] = useState(resumePosition ?? 0);
+  const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(false);
   isDoubleSpeedRef.current = isDoubleSpeed;
   onPlaybackStateChangeRef.current = onPlaybackStateChange;
 
@@ -42,14 +48,19 @@ export function useYoutubePlayerController({
   } = useYoutubeProgressPersistence({ playerRef, resumePosition, videoId });
   const samplePlayerProgress = useCallback((player: YoutubePlayer) => {
     const sampled = sampleProgress(player);
-    if (sampled && currentTimeRef.current !== null) setCurrentTime(currentTimeRef.current);
-  }, [currentTimeRef, sampleProgress]);
+    if (!sampled) return;
+    if (currentTimeRef.current !== null) setCurrentTime(currentTimeRef.current);
+    if (durationRef.current !== null) setDuration(durationRef.current);
+    setIsMuted(player.isMuted());
+  }, [currentTimeRef, durationRef, sampleProgress]);
 
   useYoutubePlayerRate(iframeRef, isDoubleSpeed);
   useYoutubePlayerConnection({
     canPersistRef,
+    hasNativeControls,
     iframeRef,
     isDoubleSpeedRef,
+    onApiUnavailable,
     onPlaybackStateChangeRef,
     onPlayerUnavailable,
     persistProgress,
@@ -68,8 +79,11 @@ export function useYoutubePlayerController({
 
   useEffect(() => {
     const updateCurrentTime = () => {
-      const time = playerRef.current?.getCurrentTime();
-      if (typeof time !== 'number' || !Number.isFinite(time)) return;
+      const player = playerRef.current;
+      const time = player?.getCurrentTime();
+      if (!player || typeof time !== 'number' || !Number.isFinite(time)) return;
+      setDuration(player.getDuration());
+      setIsMuted(player.isMuted());
       setCurrentTime((current) => Math.abs(current - time) < 0.25 ? current : time);
     };
     updateCurrentTime();
@@ -84,5 +98,10 @@ export function useYoutubePlayerController({
     else sendPlayerCommand(iframeRef.current, 'seekTo', [seconds, true]);
   }, [currentTimeRef]);
 
-  return { currentTime, iframeRef, seekTo };
+  const toggleMuted = useCallback(() => {
+    sendPlayerCommand(iframeRef.current, isMuted ? 'unMute' : 'mute');
+    setIsMuted(!isMuted);
+  }, [isMuted]);
+
+  return { currentTime, duration, iframeRef, isMuted, seekTo, toggleMuted };
 }
