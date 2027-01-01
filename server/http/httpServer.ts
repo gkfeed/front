@@ -82,10 +82,21 @@ export async function handleHttpRequest(
   } catch (error) {
     if (context.clientAborted || response.destroyed) return;
     const httpError = toHttpErrorResponse(error);
+    if (httpError.code === 'internal_error') logUnexpectedError(request, error);
     sendJson(response, httpError.status, {
       error: { code: httpError.code, message: httpError.message },
     });
   } finally {
     context.dispose();
   }
+}
+
+/** Error messages can embed user URLs, so log only the error name and its stack frames. */
+function logUnexpectedError(request: IncomingMessage, error: unknown): void {
+  const pathname = URL.parse(request.url ?? '/', 'http://localhost')?.pathname ?? '(invalid URL)';
+  const details = error instanceof Error
+    ? [error.name, ...(error.stack ?? '').replace(error.message, '').split('\n')
+      .filter((line) => /^\s+at /.test(line))].join('\n')
+    : `Non-error value: ${typeof error}`;
+  console.error(`Unexpected error in ${request.method} ${pathname}: ${details}`);
 }

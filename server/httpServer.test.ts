@@ -4,10 +4,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { handleHttpRequest } from './http/httpServer.js';
 import { sendJson } from './http/httpResponse.js';
+import { HttpRequestError } from './http/httpErrors.js';
 import { PreviewError } from './preview/errors.js';
 import { serveFrontend } from './http/staticServer.js';
 
@@ -119,6 +120,51 @@ describe('HTTP server composition root', () => {
     expect(response.end).toHaveBeenCalledWith(JSON.stringify({
       error: { code: 'invalid_path', message: 'Invalid path' },
     }));
+  });
+
+  describe('unexpected error logging', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    async function failWith(error: unknown, beforeFailure?: (request: IncomingMessage) => void) {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const request = createRequest('/bff/open-graph?url=https://private.example/secret', 'GET');
+      request.headers.authorization = 'Bearer header-secret';
+      const response = createResponse();
+      await handleHttpRequest(request, response, {
+        handleBffRequest: vi.fn(async () => {
+          beforeFailure?.(request);
+          throw error;
+        }),
+        serveFrontend: vi.fn(),
+      });
+      return { log, response };
+    }
+
+    it('logs the path, error name and stack once without request data', async () => {
+      const error = new TypeError('Invalid URL: https://private.example/secret\n    at https://private.example/secret');
+      const { log, response } = await failWith(Object.assign(error, { input: 'https://private.example/secret' }));
+
+      expect(response.writeHead).toHaveBeenCalledWith(500, expect.any(Object));
+      expect(log).toHaveBeenCalledOnce();
+      const output = log.mock.calls[0]!.join(' ');
+      expect(output).toContain('GET /bff/open-graph: TypeError\n');
+      expect(output).toContain('httpServer.test.ts');
+      expect(output).not.toMatch(/secret|private\.example|\?/);
+    });
+
+    it.each([
+      new PreviewError('Upstream failed', 'fetch_failed'),
+      new HttpRequestError('Missing URL', 'missing_url', 400),
+    ])('does not log expected failures: $name', async (error) => {
+      const { log } = await failWith(error);
+      expect(log).not.toHaveBeenCalled();
+    });
+
+    it('does not log client aborts', async () => {
+      const { log, response } = await failWith(new Error('Request aborted'), (request) => request.emit('aborted'));
+      expect(log).not.toHaveBeenCalled();
+      expect(response.writeHead).not.toHaveBeenCalled();
+    });
   });
 });
 

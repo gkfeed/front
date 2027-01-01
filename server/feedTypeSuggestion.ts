@@ -2,6 +2,7 @@ import { FEED_TYPE_OPTIONS, isFeedType } from '../shared/feedTypes.js';
 import type { FeedTypeSuggestion } from '../shared/feedTypeSuggestion.js';
 import type { RequestExecutionContext } from './application/requestExecutionContext.js';
 import { HttpRequestError } from './http/httpErrors.js';
+import { openRouterError, requestOpenRouterJson } from './openRouter.js';
 
 const OPENROUTER_DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions';
 const JEV_MODEL = 'typesafe/jev-1.13';
@@ -27,17 +28,14 @@ export async function suggestFeedType(
     );
   }
 
-  const timeoutMs = context.remainingMs(REQUEST_TIMEOUT_MS);
-  if (timeoutMs <= 0) throw new Error('Feed type detection timed out');
-  const signal = AbortSignal.any([context.signal, AbortSignal.timeout(timeoutMs)]);
-  const response = await fetchImplementation(OPENROUTER_DECISIONS_URL, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      'content-type': 'application/json',
-      'x-openrouter-title': 'GKFEED',
-    },
-    body: JSON.stringify({
+  const body = await requestOpenRouterJson({
+    url: OPENROUTER_DECISIONS_URL,
+    label: 'OpenRouter Decisions',
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    apiKey,
+    context,
+    fetchImplementation,
+    body: {
       model: JEV_MODEL,
       state: {
         url: input.url,
@@ -53,15 +51,11 @@ export async function suggestFeedType(
           ])),
         },
       },
-    }),
-    signal,
+    },
   });
-
-  if (!response.ok) throw new Error(`OpenRouter Decisions returned HTTP ${response.status}`);
-  const body: unknown = await response.json();
   const answer = parseChoiceAnswer(body);
   if (!answer || !isFeedType(answer.choice)) {
-    throw new Error('OpenRouter Decisions returned an invalid feed type');
+    throw openRouterError('OpenRouter Decisions returned an invalid feed type');
   }
   return { type: answer.choice, confidence: answer.confidence };
 }
