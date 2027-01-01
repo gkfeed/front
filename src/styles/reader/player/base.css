@@ -111,6 +111,7 @@
   .reader-card__timecodes-toggle,
   .reader-card__comments-toggle,
   .reader-card__speed-toggle,
+  .reader-card__youtube-controls-toggle,
   .reader-card__theater-toggle
 ) {
   display: inline-flex;
@@ -150,6 +151,7 @@
   .reader-card__timecodes-toggle,
   .reader-card__comments-toggle,
   .reader-card__speed-toggle,
+  .reader-card__youtube-controls-toggle,
   .reader-card__theater-toggle
 ):hover {
   border-color: color-mix(in oklch, var(--color-field) 42%, var(--color-page));
@@ -166,6 +168,7 @@
   .reader-card__timecodes-toggle,
   .reader-card__comments-toggle,
   .reader-card__speed-toggle,
+  .reader-card__youtube-controls-toggle,
   .reader-card__theater-toggle
 ):focus-visible {
   outline: 2px solid var(--color-focus-light);

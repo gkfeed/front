@@ -8,8 +8,10 @@ import {
 
 export function useYoutubePlayerConnection({
   canPersistRef,
+  hasNativeControls,
   iframeRef,
   isDoubleSpeedRef,
+  onApiUnavailable,
   onPlaybackStateChangeRef,
   onPlayerUnavailable,
   persistProgress,
@@ -19,8 +21,11 @@ export function useYoutubePlayerConnection({
   videoId,
 }: {
   canPersistRef: { current: boolean };
+  /** Changing the controls replaces the iframe, so the player has to reconnect. */
+  hasNativeControls: boolean;
   iframeRef: RefObject<HTMLIFrameElement | null>;
   isDoubleSpeedRef: { current: boolean };
+  onApiUnavailable: () => void;
   onPlaybackStateChangeRef: { current: (isPlaying: boolean) => void };
   onPlayerUnavailable: () => void;
   persistProgress: (force: boolean, player: YoutubePlayer) => void;
@@ -35,10 +40,13 @@ export function useYoutubePlayerConnection({
     let isDisposed = false;
     let isPlayerAttached = false;
     let readinessTimeout: number | undefined;
+    // The API adds the player methods once the iframe is ready, so playerRef stays empty until then.
+    let player: YoutubePlayer | null = null;
 
     const handleStateChange = (event: YoutubePlayerStateChangeEvent) => {
       if (isDisposed) return;
-      onPlaybackStateChangeRef.current(event.data === 1);
+      // Buffering (3) interrupts playback without changing what the viewer asked for.
+      if (event.data !== 3) onPlaybackStateChangeRef.current(event.data === 1);
       if (event.data === 1) {
         canPersistRef.current = true;
       }
@@ -58,7 +66,7 @@ export function useYoutubePlayerConnection({
           readinessTimeout = window.setTimeout(() => {
             if (!isDisposed) onPlayerUnavailable();
           }, 10_000);
-          const player = new api.Player(iframe, {
+          player = new api.Player(iframe, {
             events: {
               onError: () => {
                 if (isDisposed) return;
@@ -71,6 +79,8 @@ export function useYoutubePlayerConnection({
                 playerRef.current = target;
                 target.setPlaybackRate(isDoubleSpeedRef.current ? 2 : 1);
                 sampleProgress(target);
+                // Playback that began before the API connected sends no state change.
+                if (target.getPlayerState() === 1) handleStateChange({ data: 1, target });
                 if (resumePosition !== null) {
                   target.seekTo(resumePosition, true);
                   target.playVideo();
@@ -79,10 +89,10 @@ export function useYoutubePlayerConnection({
               onStateChange: handleStateChange,
             },
           });
-          playerRef.current = player;
         })
         .catch(() => {
-          // Keep the embedded player usable if the optional API cannot load.
+          // The custom controls need the API. YouTube's own controls work without it.
+          if (!isDisposed) onApiUnavailable();
         });
     };
 
@@ -92,13 +102,15 @@ export function useYoutubePlayerConnection({
       isDisposed = true;
       window.clearTimeout(readinessTimeout);
       iframe.removeEventListener('load', attachPlayer);
-      playerRef.current?.destroy();
+      player?.destroy();
       playerRef.current = null;
     };
   }, [
     canPersistRef,
+    hasNativeControls,
     iframeRef,
     isDoubleSpeedRef,
+    onApiUnavailable,
     onPlaybackStateChangeRef,
     onPlayerUnavailable,
     persistProgress,

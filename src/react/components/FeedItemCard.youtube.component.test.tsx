@@ -157,7 +157,7 @@ describe('FeedItemCard YouTube and general states', () => {
     const player = screen.getByTitle('Example video');
     expect(player.tagName).toBe('IFRAME');
     expect(player.getAttribute('src'))
-      .toBe('https://www.youtube-nocookie.com/embed/abc123xyz?autoplay=1&rel=0&enablejsapi=1');
+      .toBe('https://www.youtube-nocookie.com/embed/abc123xyz?autoplay=1&rel=0&enablejsapi=1&controls=0');
     expect(player.getAttribute('allow')).toContain('autoplay');
     expect(screen.queryByAltText('Preview for Story')).toBeNull();
     expect(screen.getByRole('button', { name: 'Playback speed: 2x' }).getAttribute('aria-pressed')).toBe('true');
@@ -544,6 +544,97 @@ describe('FeedItemCard YouTube and general states', () => {
     expect(document.documentElement.classList.contains('reader-theater-open')).toBe(false);
   });
 
+  it('leaves clicks to YouTube until playback starts, then shows its own controls', async () => {
+    const player = makeYoutubePlayer(() => 120);
+    const playerEvents = installYoutubePlayer(player);
+    await openYoutubeCardAndWaitForApi();
+    expect(screen.queryByRole('slider')).toBeNull();
+
+    act(() => playerEvents().onStateChange({ data: 1, target: player }));
+    const iframe = screen.getByTitle('Story') as HTMLIFrameElement;
+    const postMessage = vi.spyOn(iframe.contentWindow!, 'postMessage');
+    const seek = screen.getByRole('slider', { name: 'Video position' });
+    expect(seek.getAttribute('aria-valuetext')).toBe('2:00 of 1:00:00');
+
+    fireEvent.change(seek, { target: { value: '300' } });
+    expect(player.seekTo).toHaveBeenCalledWith(300, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Mute' }));
+    expect(postMessage).toHaveBeenLastCalledWith(expect.stringContaining('"mute"'), '*');
+    expect(screen.getByRole('button', { name: 'Unmute' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(postMessage).toHaveBeenLastCalledWith(expect.stringContaining('pauseVideo'), '*');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(postMessage).toHaveBeenLastCalledWith(expect.stringContaining('playVideo'), '*');
+  });
+
+  it('shows its controls when playback began before the API connected', async () => {
+    const player = { ...makeYoutubePlayer(() => 120), getPlayerState: () => 1 };
+    installYoutubePlayer(player);
+    await openYoutubeCardAndWaitForApi();
+
+    expect(screen.getByRole('slider', { name: 'Video position' })).toBeTruthy();
+  });
+
+  it('seeks once when a drag on the video position ends', async () => {
+    const player = makeYoutubePlayer(() => 120);
+    const playerEvents = installYoutubePlayer(player);
+    await openYoutubeCardAndWaitForApi();
+    act(() => playerEvents().onStateChange({ data: 1, target: player }));
+    const seek = screen.getByRole('slider', { name: 'Video position' });
+
+    fireEvent.pointerDown(seek);
+    fireEvent.change(seek, { target: { value: '300' } });
+    fireEvent.change(seek, { target: { value: '400' } });
+    expect(player.seekTo).not.toHaveBeenCalled();
+    fireEvent.pointerUp(seek);
+
+    expect(player.seekTo).toHaveBeenCalledTimes(1);
+    expect(player.seekTo).toHaveBeenCalledWith(400, true);
+  });
+
+  it('hides its controls after inactivity, but not while paused or buffering', async () => {
+    vi.useFakeTimers();
+    const player = makeYoutubePlayer(() => 120);
+    const playerEvents = installYoutubePlayer(player);
+    const { container } = await openYoutubeCardAndWaitForApi();
+    act(() => playerEvents().onStateChange({ data: 1, target: player }));
+    const controls = container.querySelector<HTMLElement>('.youtube-controls')!;
+    expect(controls.dataset.visible).toBeUndefined();
+
+    fireEvent.pointerMove(controls);
+    expect(controls.dataset.visible).toBe('true');
+    act(() => vi.advanceTimersByTime(2500));
+    expect(controls.dataset.visible).toBeUndefined();
+    act(() => playerEvents().onStateChange({ data: 3, target: player }));
+    expect(controls.dataset.visible).toBeUndefined();
+
+    act(() => playerEvents().onStateChange({ data: 2, target: player }));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(controls.dataset.visible).toBe('true');
+    vi.useRealTimers();
+  });
+
+  it('switches to the YouTube controls and back at the current position', async () => {
+    const player = makeYoutubePlayer(() => 120);
+    const playerEvents = installYoutubePlayer(player);
+    await openYoutubeCardAndWaitForApi();
+    act(() => playerEvents().onStateChange({ data: 1, target: player }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show YouTube controls' }));
+    let parameters = new URL((screen.getByTitle('Story') as HTMLIFrameElement).src).searchParams;
+    expect(parameters.get('controls')).toBeNull();
+    expect(parameters.get('start')).toBe('120');
+    expect(screen.queryByRole('slider')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide YouTube controls' }));
+    parameters = new URL((screen.getByTitle('Story') as HTMLIFrameElement).src).searchParams;
+    expect(parameters.get('controls')).toBe('0');
+    expect(screen.queryByRole('button', { name: 'Hide YouTube controls' })).toBeNull();
+    await act(async () => { await Promise.resolve(); });
+    act(() => playerEvents().onStateChange({ data: 1, target: player }));
+    expect(screen.getByRole('slider', { name: 'Video position' })).toBeTruthy();
+  });
+
   it('exposes the card action as a native button', () => {
     renderFeedItem({ link: 'https://youtu.be/abc123xyz' });
 
@@ -611,6 +702,8 @@ function makeYoutubePlayer(getCurrentTime: () => number, getDuration = () => 360
   return {
     getCurrentTime,
     getDuration,
+    getPlayerState: vi.fn(() => -1),
+    isMuted: vi.fn(() => false),
     setPlaybackRate: vi.fn(),
     seekTo: vi.fn(),
     playVideo: vi.fn(),

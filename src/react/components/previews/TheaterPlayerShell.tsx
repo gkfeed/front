@@ -62,7 +62,7 @@ export function TheaterPlayerShell({
 }
 
 export function PlayerToggle({ kind, label, isPressed, controls, onClick, icon, children }: {
-  kind: 'theater' | 'speed' | 'comments' | 'timecodes';
+  kind: 'theater' | 'speed' | 'comments' | 'timecodes' | 'youtube-controls';
   label: string;
   isPressed: boolean;
   controls?: string;

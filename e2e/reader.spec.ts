@@ -102,7 +102,7 @@ test.describe('Reader fullscreen with theater mode', () => {
     }]);
     await page.route('https://www.youtube.com/iframe_api', (route) => route.fulfill({
       contentType: 'application/javascript',
-      body: 'window.YT = { Player: class { getCurrentTime() { return 0 } getDuration() { return 0 } destroy() {} } }; window.onYouTubeIframeAPIReady();',
+      body: 'window.YT = { Player: class { getCurrentTime() { return 0 } getDuration() { return 0 } isMuted() { return false } destroy() {} } }; window.onYouTubeIframeAPIReady();',
     }));
     await page.route('https://www.youtube-nocookie.com/embed/**', (route) => route.fulfill({
       contentType: 'text/html',

@@ -1,6 +1,8 @@
 export type YoutubePlayer = {
   getCurrentTime: () => number;
   getDuration: () => number;
+  getPlayerState: () => number;
+  isMuted: () => boolean;
   setPlaybackRate: (playbackRate: number) => void;
   seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
   playVideo: () => void;
