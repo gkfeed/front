@@ -1,6 +1,8 @@
 import type { ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CollapseIcon, ExpandIcon } from '../Icons';
+
 type TheaterPlayerShellProps = {
   children: ReactNode;
   isTheaterOpen: boolean;
@@ -38,7 +40,7 @@ export function TheaterPlayerShell({
             label={isTheaterOpen ? t('preview.exitTheater') : t('preview.enterTheater')}
             isPressed={isTheaterOpen}
             onClick={onToggleTheater}
-            icon={isTheaterOpen ? '↙' : '↗'}
+            icon={isTheaterOpen ? <CollapseIcon /> : <ExpandIcon />}
           >
             {isTheaterOpen ? (
               <>
@@ -65,7 +67,7 @@ export function PlayerToggle({ kind, label, isPressed, controls, onClick, icon, 
   isPressed: boolean;
   controls?: string;
   onClick: () => void;
-  icon?: string;
+  icon?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -77,7 +79,7 @@ export function PlayerToggle({ kind, label, isPressed, controls, onClick, icon, 
       aria-controls={controls}
       onClick={onClick}
     >
-      {icon ? <span aria-hidden="true">{icon}</span> : null}
+      {icon}
       {children}
     </button>
   );

@@ -469,11 +469,16 @@ describe('FeedItemCard YouTube and general states', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Play video Example video' }));
     const player = screen.getByTitle('Example video');
+    const collapseIcon = screen.getByRole('button', { name: 'Exit theater mode' }).querySelector('svg[aria-hidden="true"]')?.innerHTML;
+    expect(collapseIcon).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Exit theater mode' }));
 
     expect(screen.getByTitle('Example video')).toBe(player);
     expect(screen.getByRole('button', { name: 'Enter theater mode' }).getAttribute('aria-pressed')).toBe('false');
+    const expandIcon = screen.getByRole('button', { name: 'Enter theater mode' }).querySelector('svg[aria-hidden="true"]')?.innerHTML;
+    expect(expandIcon).toBeTruthy();
+    expect(expandIcon).not.toBe(collapseIcon);
     expect(document.documentElement.classList.contains('reader-theater-open')).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'Enter theater mode' }));
