@@ -5,6 +5,31 @@ import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './moc
 test.describe('settings choices', () => {
   test.use({ locale: 'ru-RU' });
 
+  test('stacks the viewing threshold with equal controls on narrow cards', async ({ page }) => {
+    await page.goto('/__verify/vk-gallery/settings');
+    const threshold = page.locator('.settings-page__threshold');
+    const reading = page.locator('.settings-page__section').filter({ has: threshold });
+    const choices = reading.locator('.settings-menu__choices').last();
+    const help = reading.locator('.setting-label button');
+    await expect(threshold).toBeVisible();
+
+    for (const width of [320, 390, 503]) {
+      await page.setViewportSize({ width, height: 844 });
+      const control = await threshold.boundingBox();
+      const label = await help.boundingBox();
+      expect(control!.y).toBeGreaterThanOrEqual(label!.y + label!.height);
+      expect(control!.width).toBe((await choices.boundingBox())!.width);
+      const widths = await threshold.locator('button, input').evaluateAll(elements =>
+        elements.map(element => element.getBoundingClientRect().width));
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+    }
+
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const control = await threshold.boundingBox();
+    const label = await help.boundingBox();
+    expect(control!.x).toBeGreaterThanOrEqual(label!.x + label!.width);
+  });
+
   test('keeps equal columns or stacks the entire group when labels no longer fit', async ({ page }) => {
     await mockSession(page);
     await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));

@@ -67,10 +67,11 @@
   background: var(--color-on-focus);
 }
 
-@container (max-width: 300px) {
-  .settings-row:has(.settings-page__threshold) { flex-direction: column; align-items: flex-start; }
-}
 @container (max-width: 445px) {
-  .settings-menu__section { flex-direction: column; align-items: stretch; }
+  .settings-menu__section, .settings-row:has(.settings-page__threshold) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .settings-row:has(.settings-page__threshold) > .setting-label { justify-content: flex-start; }
 }
 .plugin-settings__nested .settings-menu__section { flex-direction: column; align-items: stretch; }
