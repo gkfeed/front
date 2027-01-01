@@ -33,6 +33,20 @@ a {
   text-decoration: none;
 }
 
+/* Letter spacing reserves the icon's width as text, so the link underline runs under it
+   and the icon cannot wrap alone or make the line taller. */
+.external-link-mark {
+  position: relative;
+  letter-spacing: 13px;
+}
+
+.external-link-mark > svg {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+}
+
 button {
   cursor: pointer;
 }

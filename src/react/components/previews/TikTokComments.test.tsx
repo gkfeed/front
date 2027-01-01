@@ -184,6 +184,9 @@ describe('TikTokComments', () => {
     );
 
     expect(await screen.findByText('No comments are available for this video.')).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'View comments on TikTok' });
+    expect(link.getAttribute('href')).toBe(item.link);
+    expect(link.querySelector('svg')).toBeTruthy();
   });
 
   it('announces loading and aborts an in-flight request when collapsed', async () => {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getFullscreenElement } from '../platform/readerFullscreen';
 import type { useArticleReader } from '../hooks/useArticleReader';
 import { ArticleReaderDialog } from './ArticleReaderDialog';
+import { ExternalLinkMark } from './Icons';
 
 type ArticleReaderState = ReturnType<typeof useArticleReader>;
 
@@ -21,7 +22,7 @@ export function ArticleReaderLink({
   if (!enabled) {
     return (
       <a className="reader-card__link" href={url} target="_blank" rel="noreferrer">
-        {t('reader.openOriginal')} <span aria-hidden="true">↗</span>
+        {t('reader.openOriginal')}<ExternalLinkMark />
       </a>
     );
   }

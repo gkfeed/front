@@ -102,7 +102,9 @@ describe('SpotifyPlaylistPreview', () => {
     render(<SpotifyPlaylistPreview {...props} {...album} trackIds={['11dFghVXANMlKmJXsNCbNl']} />);
     fireEvent.click(screen.getByRole('button'));
     expect(screen.getByTitle('Spotify player: Example track').getAttribute('src')).toBe(props.embedUrl);
-    expect(screen.getByRole('link').getAttribute('href')).toBe(props.spotifyUrl);
+    const link = screen.getByRole('link', { name: 'Open in Spotify' });
+    expect(link.getAttribute('href')).toBe(props.spotifyUrl);
+    expect(link.querySelector('svg')).toBeTruthy();
   });
 
   it('keeps the ordinary player on Apple mobile devices', () => {

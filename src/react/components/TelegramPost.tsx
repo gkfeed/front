@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from 'react';
 import type { FeedItem } from '../types';
+import { ExternalLinkMark } from './Icons';
 import { VkImageCarousel } from './previews/VkImageCarousel';
 
 function safeUrl(value: string | null): string | null {
@@ -40,7 +41,7 @@ export function TelegramPost({ item, sourceTitle }: { item: FeedItem; sourceTitl
       preview={{ src: images[0], imageUrls: images, alt: item.title || 'Telegram' }} onPreviewError={() => {}} /> : null}
     <div className="reader-card__copy telegram-post">
       {hasText ? <div className="telegram-post__content">{content}</div> : null}
-      {!hasText && images.length === 0 ? <a href={item.link} target="_blank" rel="noopener noreferrer">Telegram ↗</a> : null}
+      {!hasText && images.length === 0 ? <a href={item.link} target="_blank" rel="noopener noreferrer">Telegram<ExternalLinkMark /></a> : null}
       <a className="telegram-post__channel" href={`https://t.me/${channel}`} target="_blank" rel="noopener noreferrer">
         <svg className="telegram-post__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#2aabee" /><path d="M5 11.6 18.1 6.5c.6-.2 1.1.2.9 1l-2.2 10.3c-.2.7-.6.9-1.2.6l-3.4-2.5-1.6 1.6c-.2.2-.3.3-.6.3l.2-3.5 6.3-5.7c.3-.2-.1-.4-.4-.2l-7.8 4.9-3.4-1.1c-.7-.2-.7-.5.1-.8Z" fill="#fff" /></svg>
         <span>{sourceTitle?.trim() || `@${channel}`}</span>

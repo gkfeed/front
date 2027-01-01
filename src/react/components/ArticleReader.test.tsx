@@ -35,11 +35,12 @@ function mockArticle(preview: Partial<ArticlePreview> = {}) {
 }
 
 describe('ArticleReaderLink', () => {
-  it('keeps the original link and arrow for external navigation', () => {
+  it('marks the original link as external without changing its name', () => {
     render(<ArticleReaderLink url={articleUrl} enabled={false} onOpen={vi.fn()} />);
 
     const link = screen.getByRole('link', { name: 'Open original' });
-    expect(link.textContent).toBe('Open original ↗');
+    expect(link.textContent).toBe('Open original\u00a0');
+    expect(link.querySelector('[aria-hidden="true"] > svg')?.getAttribute('width')).toBe('14');
     expect(link.getAttribute('href')).toBe(articleUrl);
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noreferrer');

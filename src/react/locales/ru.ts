@@ -457,7 +457,7 @@ const ru = {
     spotifyLike: 'Нравится',
     spotifyAdd: '+ В плейлист',
     spotifyChoosePlaylist: 'Выбрать плейлист',
-    spotifyOpen: 'Открыть в Spotify ↗',
+    spotifyOpen: 'Открыть в Spotify',
     spotifyAdded: 'Добавлено в плейлист',
     spotifyError: 'Не удалось выполнить действие в Spotify. Попробуйте ещё раз.',
     spotifyPlayer: 'Плеер Spotify: {{title}}',

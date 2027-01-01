@@ -2,7 +2,7 @@ import { useCallback, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useYoutubeResource } from '../../hooks/useYoutubeResource';
-import { ClockIcon, CommentsIcon } from '../Icons';
+import { ClockIcon, CommentsIcon, ExternalLinkMark } from '../Icons';
 import { MediaError } from './MediaError';
 import { useFeatureUseCases } from '../../state/featureUseCasesContext';
 
@@ -111,7 +111,7 @@ export function YoutubePlayer({
             target="_blank"
             rel="noreferrer"
           >
-            {t('preview.watchOnYoutube')} <span aria-hidden="true">↗</span>
+            {t('preview.watchOnYoutube')}<ExternalLinkMark />
           </a>
         </MediaError>
       ) : (

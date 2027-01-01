@@ -443,7 +443,7 @@ const en = {
     spotifyLike: 'Like track',
     spotifyAdd: '+ Add to playlist',
     spotifyChoosePlaylist: 'Choose a playlist',
-    spotifyOpen: 'Open in Spotify ↗',
+    spotifyOpen: 'Open in Spotify',
     spotifyAdded: 'Added to playlist',
     spotifyError: 'Spotify action failed. Please try again.',
     spotifyPlayer: 'Spotify player: {{title}}',
