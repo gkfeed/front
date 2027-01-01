@@ -281,13 +281,16 @@ describe('FeedItemCard YouTube and general states', () => {
     );
     expect(timecode.hasAttribute('disabled')).toBe(false);
     const pastTimecode = screen.getByRole('button', { name: 'Go to 0:00, Introduction' });
-    expect(pastTimecode.hasAttribute('disabled')).toBe(true);
+    expect(pastTimecode.hasAttribute('disabled')).toBe(false);
     const currentTimecode = screen.getByRole('button', { name: 'Go to 0:30, Warmup' });
     expect(currentTimecode.hasAttribute('disabled')).toBe(false);
     expect(currentTimecode.getAttribute('aria-current')).toBe('true');
 
     fireEvent.click(timecode);
     expect(player.seekTo).toHaveBeenCalledWith(270, true);
+
+    fireEvent.click(pastTimecode);
+    expect(player.seekTo).toHaveBeenLastCalledWith(0, true);
   });
 
   it('hides the timecodes button when the video has no timecodes', async () => {
