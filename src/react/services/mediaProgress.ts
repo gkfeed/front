@@ -8,7 +8,6 @@ type MediaProvider = 'youtube' | 'sasflix';
 export type MediaProgress = {
   position: number;
   duration: number;
-  updatedAt: number;
 };
 
 export function readMediaProgress(provider: MediaProvider, mediaId: string): MediaProgress | null {
@@ -25,7 +24,7 @@ export function writeMediaProgress(
   if (!Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
   const storageKey = getProgressStorageKey(provider, mediaId);
   if (isResumable(position, duration)) {
-    writeStored(storageKey, JSON.stringify({ position, duration, updatedAt: Date.now() } satisfies MediaProgress));
+    writeStored(storageKey, JSON.stringify({ position, duration } satisfies MediaProgress));
   } else {
     removeStored(storageKey);
   }
@@ -41,9 +40,8 @@ function getProgressStorageKey(provider: MediaProvider, mediaId: string): string
 
 function isProgress(value: unknown): value is MediaProgress {
   if (!value || typeof value !== 'object') return false;
-  const { position, duration, updatedAt } = value as Record<string, unknown>;
+  const { position, duration } = value as Record<string, unknown>;
   return Number.isFinite(position)
     && Number.isFinite(duration)
-    && Number(duration) > 0
-    && Number.isFinite(updatedAt);
+    && Number(duration) > 0;
 }

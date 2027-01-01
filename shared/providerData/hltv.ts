@@ -1,6 +1,6 @@
 import { isHltvScore } from '../hltvScore.js';
 import type { ProviderDataModule } from './contracts.js';
-import { isNullableString, isRecord, isStringPair } from '../valueGuards.js';
+import { isNullable, isNullableString, isRecord, isStringPair } from '../valueGuards.js';
 
 export interface HltvMatchTeamPreview {
   name: string;
@@ -181,8 +181,4 @@ function isMatchTeamSides(value: unknown): boolean {
       (value[0] === 'ct' && value[1] === 't')
       || (value[0] === 't' && value[1] === 'ct')
     );
-}
-
-function isNullable(value: unknown, guard: (value: unknown) => boolean): boolean {
-  return value === null || guard(value);
 }

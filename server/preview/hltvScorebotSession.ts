@@ -1,6 +1,7 @@
 import type { Agent as HttpsAgent } from 'node:https';
 import * as socketIo from 'socket.io-client';
 
+import { isZeroMapScore } from '../../shared/hltvScore.js';
 import type { RequestExecutionContext } from '../application/requestExecutionContext.js';
 import {
   alignHltvRoundHistoryToScore,
@@ -139,8 +140,4 @@ export function requestHltvScorebotSnapshot({
 
 function hasPlayerStats(snapshot: HltvScorebotSnapshot): boolean {
   return snapshot.playerStats.some((team) => team.length > 0);
-}
-
-function isZeroMapScore(score: [string, string]): boolean {
-  return score[0] === '0' && score[1] === '0';
 }

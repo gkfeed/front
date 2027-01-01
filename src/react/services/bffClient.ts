@@ -35,6 +35,11 @@ export class BffTimeoutError extends Error {
   }
 }
 
+export function isTransientBffError(error: unknown): boolean {
+  return error instanceof BffTimeoutError || error instanceof TypeError
+    || (error instanceof BffHttpError && (error.status === 429 || error.status >= 500));
+}
+
 type BffJsonRequest<T> = {
   endpoint: string;
   input: string;

@@ -1,5 +1,5 @@
 import type { ProviderDataModule } from './contracts.js';
-import { isNullableString, isRecord, isStringPair } from '../valueGuards.js';
+import { isNullable, isNullableString, isRecord, isStringPair } from '../valueGuards.js';
 
 export interface OneFootballGoalPreview {
   scorer: string;
@@ -70,8 +70,4 @@ function isMatchTeams(value: unknown): value is OneFootballMatchSnapshot['teams'
   return Array.isArray(value)
     && value.length === 2
     && value.every(isMatchTeam);
-}
-
-function isNullable(value: unknown, guard: (value: unknown) => boolean): boolean {
-  return value === null || guard(value);
 }

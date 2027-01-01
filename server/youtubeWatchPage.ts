@@ -1,3 +1,4 @@
+import { getYoutubeVideoIdFromUrl } from '../shared/urlRules.js';
 import type { RequestExecutionContext } from './application/requestExecutionContext.js';
 import { PreviewError } from './preview/errors.js';
 import { REMOTE_REQUEST_TIMEOUT_MS } from './timeouts.js';
@@ -18,17 +19,8 @@ function parseYoutubeVideoId(input: string): string {
   } catch {
     throw new PreviewError('Invalid YouTube video URL', 'invalid_youtube_url');
   }
-  const hostname = url.hostname.replace(/^www\./, '').toLowerCase();
-  const videoId = hostname === 'youtu.be'
-    ? url.pathname.split('/').filter(Boolean)[0]
-    : ['youtube.com', 'm.youtube.com'].includes(hostname)
-      ? url.pathname === '/watch'
-        ? url.searchParams.get('v')
-        : url.pathname.match(/^\/(?:shorts|embed)\/([\w-]+)/)?.[1]
-      : null;
-  if (!videoId || !/^[\w-]{6,}$/.test(videoId)) {
-    throw new PreviewError('Invalid YouTube video URL', 'invalid_youtube_url');
-  }
+  const videoId = getYoutubeVideoIdFromUrl(url);
+  if (!videoId) throw new PreviewError('Invalid YouTube video URL', 'invalid_youtube_url');
   return videoId;
 }
 

@@ -72,8 +72,13 @@ describe('HTTP server composition root', () => {
     expect(serveFrontend).not.toHaveBeenCalled();
   });
 
-  it.each(['youtube-comments', 'youtube-timecodes'])('returns 400 for %s without a video ID', async (route) => {
-    const request = createRequest(`/bff/${route}?url=https://www.youtube.com/watch`, 'GET');
+  it.each([
+    ['youtube-comments', 'https://www.youtube.com/watch'],
+    ['youtube-timecodes', 'https://www.youtube.com/watch'],
+    ['youtube-comments', 'https://www.youtube.com/shorts/abcdef.ghi'],
+    ['youtube-timecodes', 'https://www.youtube.com/shorts/abcdef.ghi'],
+  ])('returns 400 for %s without a valid video ID in %s', async (route, url) => {
+    const request = createRequest(`/bff/${route}?url=${url}`, 'GET');
     const response = createResponse();
 
     await handleHttpRequest(request, response);

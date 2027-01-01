@@ -1,6 +1,6 @@
 import type { TikTokPlaybackPreview } from '../../../shared/tiktokContracts';
 import { useEffect, useState } from 'react';
-import { BffHttpError, BffTimeoutError } from '../services/bffClient';
+import { isTransientBffError } from '../services/bffClient';
 import { tikTokDiagnostic } from '../services/readerDiagnostics';
 import { fetchTikTokPlayback, getCachedTikTokPlayback } from '../services/tiktokPlayback';
 
@@ -31,9 +31,7 @@ export function useTikTokPlayback(href: string) {
       }
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      const transient = error instanceof BffTimeoutError || error instanceof TypeError
-        || (error instanceof BffHttpError && (error.status === 429 || error.status >= 500));
-      if (!retry && transient) {
+      if (!retry && isTransientBffError(error)) {
         tikTokDiagnostic('visible-metadata-retry', href);
         retryTimer = window.setTimeout(() => load(true), 500);
       } else {

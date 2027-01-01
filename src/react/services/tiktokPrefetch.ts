@@ -1,4 +1,4 @@
-import { BffHttpError, BffTimeoutError } from './bffClient';
+import { isTransientBffError } from './bffClient';
 import { tikTokDiagnostic } from './readerDiagnostics';
 import { fetchTikTokPlayback } from './tiktokPlayback';
 import { tikTokMediaProxy } from './tiktokMediaUrl';
@@ -22,9 +22,7 @@ export function prefetchTikTok(url: string, priority = 1): () => void {
   }).catch((error: unknown) => {
     if (controller.signal.aborted) return;
     tikTokDiagnostic('prefetch-error', url, error instanceof Error ? error.name : 'unknown');
-    const transient = error instanceof BffTimeoutError || error instanceof TypeError
-      || (error instanceof BffHttpError && (error.status === 429 || error.status >= 500));
-    if (!retry && transient) {
+    if (!retry && isTransientBffError(error)) {
       retryTimer = window.setTimeout(() => {
         tikTokDiagnostic('prefetch-retry', url);
         load(true);

@@ -10,3 +10,7 @@ export function isCompletedHltvMapScore(score: [string, string]): boolean {
   const second = Number(score[1]);
   return Math.max(first, second) >= 13 && Math.abs(first - second) >= 2;
 }
+
+export function isZeroMapScore(score: [string, string]): boolean {
+  return score[0] === '0' && score[1] === '0';
+}
