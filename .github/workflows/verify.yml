@@ -47,7 +47,7 @@ jobs:
           node-version: 22.22.0
           cache: npm
       - run: npm ci --prefer-offline --no-audit
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright install --only-shell chromium
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   audit:
