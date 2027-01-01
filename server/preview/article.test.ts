@@ -210,7 +210,9 @@ describe('extractBlocks', () => {
   });
 
   it('keeps the block and text limits', () => {
-    expect(parse('<div>text</div>'.repeat(300))).toHaveLength(250);
+    expect(parse('<div>text</div>'.repeat(2_100))).toHaveLength(2_000);
+    const table = `<table>${'<tr><td>a</td><td>b</td></tr>'.repeat(400)}</table>`;
+    expect(parse(`${table}<p>The end</p>`).at(-1)).toEqual({ type: 'paragraph', text: 'The end' });
     expect(parse(`<pre>${'a'.repeat(119_999)}</pre>two<div>b</div>`).map((block) => block.type)).toEqual(['code', 'paragraph']);
   });
 });

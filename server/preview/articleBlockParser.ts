@@ -3,7 +3,8 @@ import { parseHTML } from 'linkedom';
 import type { ArticleBlock } from '../../shared/articleContracts.js';
 import { resolveHttpUrl } from './html.js';
 
-const MAX_BLOCKS = 250;
+// Every table row is a block, so a long table must not push out the rest of the article.
+const MAX_BLOCKS = 2_000;
 const MAX_TEXT_LENGTH = 120_000;
 
 // Nothing here is rendered as article copy, although all of it is part of `textContent`.
