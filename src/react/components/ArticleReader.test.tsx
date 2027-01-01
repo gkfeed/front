@@ -35,6 +35,16 @@ function mockArticle(preview: Partial<ArticlePreview> = {}) {
 }
 
 describe('ArticleReaderLink', () => {
+  it('keeps the original link and arrow for external navigation', () => {
+    render(<ArticleReaderLink url={articleUrl} enabled={false} onOpen={vi.fn()} />);
+
+    const link = screen.getByRole('link', { name: 'Open original' });
+    expect(link.textContent).toBe('Open original ↗');
+    expect(link.getAttribute('href')).toBe(articleUrl);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noreferrer');
+  });
+
   it('keeps article content hidden and unloaded until the existing link is activated', async () => {
     const getArticle = mockArticle({ byline: 'Svidetel', blocks: [{ type: 'paragraph', text: 'Полный текст статьи.' }] });
     renderWithPreview(<ArticleReaderHarness />, { loadArticle: getArticle });
@@ -42,7 +52,11 @@ describe('ArticleReaderLink', () => {
     expect(screen.queryByText('Полный текст статьи.')).toBeNull();
     expect(getArticle).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('link', { name: /Open original/i }));
+    const link = screen.getByRole('link', { name: 'Read article' });
+    expect(link.textContent).toBe('Read article');
+    expect(link.getAttribute('href')).toBe(articleUrl);
+    expect(link.hasAttribute('target')).toBe(false);
+    fireEvent.click(link);
 
     expect(await screen.findByRole('heading', { name: 'Cloudflare OS' })).toBeTruthy();
     expect(screen.getByText('Полный текст статьи.')).toBeTruthy();
@@ -55,7 +69,7 @@ describe('ArticleReaderLink', () => {
   it('traps focus inside the modal and restores it to the activating link', async () => {
     renderWithPreview(<ArticleReaderHarness />, { loadArticle: mockArticle() });
 
-    const activatingLink = screen.getByRole('link', { name: /Open original/i });
+    const activatingLink = screen.getByRole('link', { name: 'Read article' });
     activatingLink.focus();
     fireEvent.click(activatingLink);
 
@@ -87,7 +101,7 @@ describe('ArticleReaderLink', () => {
     try {
       renderWithPreview(<ArticleReaderHarness />, { loadArticle: mockArticle() }, main);
 
-      fireEvent.click(screen.getByRole('link', { name: /Open original/i }));
+      fireEvent.click(screen.getByRole('link', { name: 'Read article' }));
 
       const dialog = await screen.findByRole('dialog');
       expect(dialog.parentElement).toBe(main);

@@ -9,7 +9,7 @@ const ARTICLE = {
   url: STORY.link, title: STORY.title, byline: null, excerpt: null, blocks: [{ type: 'paragraph', text: 'Article text.' }],
 };
 const openSettings = (block: string) => (page: Page) => page.locator(`${block} > summary`).click();
-const openArticle = (page: Page) => page.getByRole('link', { name: /Open original/ }).click();
+const openArticle = (page: Page) => page.getByRole('link', { name: 'Read article', exact: true }).click();
 const openSummary = async (page: Page) => {
   await openArticle(page);
   await page.getByRole('button', { name: 'Summary' }).click();

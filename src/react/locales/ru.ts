@@ -222,6 +222,7 @@ const ru = {
     remaining_few: 'Осталось {{count}} записи',
     remaining_many: 'Осталось {{count}} записей',
     remaining_other: 'Осталось записей: {{count}}',
+    readArticle: 'Читать статью',
     openOriginal: 'Открыть оригинал',
     openEpicStore: 'Открыть в Epic Games Store',
     epicGiveawayStart: 'Бесплатно с',

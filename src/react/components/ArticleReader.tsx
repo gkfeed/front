@@ -36,7 +36,7 @@ export function ArticleReaderLink({
           onOpen();
         }}
       >
-        {t('reader.openOriginal')} <span aria-hidden="true">↗</span>
+        {t('reader.readArticle')}
       </a>
     </>
   );
