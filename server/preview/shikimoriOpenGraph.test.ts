@@ -54,6 +54,13 @@ describe('Shikimori OpenGraph provider', () => {
     });
   });
 
+  it('trims decoded spaces around the Russian title', () => {
+    expect(parseOpenGraph(
+      '<meta itemprop="alternativeHeadline" content="&nbsp;&laquo;Мир&raquo; танцует&nbsp;">',
+      new URL('https://shikimori.io/animes/63347-world-is-dancing'),
+    ).title).toBe('«Мир» танцует');
+  });
+
   it('keeps the Open Graph title when no Russian title is available', () => {
     expect(parseOpenGraph(
       '<meta property="og:title" content="World Is Dancing">',
