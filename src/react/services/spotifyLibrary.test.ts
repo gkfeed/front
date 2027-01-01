@@ -42,6 +42,12 @@ it('lists own playlists from every page and adds the track to one', async () => 
   }));
 });
 
+it('skips null playlists', async () => {
+  const own = { id: 'mine', name: 'Rock', owner: { id: 'me' } };
+  stubFetch(Response.json({ id: 'me' }), Response.json({ items: [null, own], next: null }));
+  expect(await new SpotifyLibrary('token', Infinity).ownPlaylists()).toEqual([own]);
+});
+
 it('expires when Spotify rejects the token', async () => {
   stubFetch(new Response(null, { status: 401 }));
   const library = new SpotifyLibrary('token', Infinity);

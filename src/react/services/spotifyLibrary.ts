@@ -27,7 +27,7 @@ export class SpotifyLibrary {
       playlists.push(...page.items);
       url = page.next;
     }
-    return playlists.filter(({ owner }) => owner.id === user.id);
+    return playlists.filter((playlist) => playlist?.owner.id === user.id);
   }
 
   addToPlaylist(trackId: string, playlistId: string) {
