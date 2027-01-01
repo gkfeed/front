@@ -41,6 +41,9 @@
     "socket.io-client": "^2.4.0"
   },
   "overrides": {
+    "htmlparser2": {
+      "domutils": "^4.2.0"
+    },
     "parseuri": "$parseuri"
   },
   "devDependencies": {
