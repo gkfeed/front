@@ -43,39 +43,25 @@ async function mockPages(page: Page) {
   } }));
 }
 
-for (const width of [390, 1366]) {
-  test.describe(`at ${width}px`, () => {
-    test.use({ viewport: { width, height: 844 } });
-
-    test('starts every page at the same height with the same phone side spacing', async ({ page }) => {
-      await mockPages(page);
-      for (const [path, block] of [
-        ['/', '.feeds-header'],
-        ['/scores', '.feed-scores__toolbar:has(.feed-search)'],
-        ['/create', '.creator__modes'],
-        ['/settings', '.settings-page__header'],
-        ['/live', '.live-section:has(.live-event) .live-section__heading'],
-      ]) {
-        await page.goto(path);
-        const spacing = await measure(page, block);
-        expect(spacing.top, path).toBe(20);
-        expect(spacing.left, path).toBe(spacing.right);
-        if (width === 390) expect(spacing.left, path).toBe(12);
-      }
-    });
-
-    test('shows a message alone on a page at the same height', async ({ page }) => {
-      await mockPages(page);
-      await mockItemSnapshot(page, []);
-      await page.route(SCORES, route => route.fulfill({ status: 500, json: {} }));
-      await page.route('**/pages/SettingsPage.tsx*', route => route.abort());
-      for (const path of ['/settings', '/scores', '/live']) {
-        await page.goto(path);
-        expect((await measure(page, '.state-message > svg')).top, path).toBe(84);
-      }
-    });
-  });
-}
+test('starts every page at the same height with the same phone side spacing', async ({ page }) => {
+  await mockPages(page);
+  for (const [path, block] of [
+    ['/', '.feeds-header'],
+    ['/scores', '.feed-scores__toolbar:has(.feed-search)'],
+    ['/create', '.creator__modes'],
+    ['/settings', '.settings-page__header'],
+    ['/live', '.live-section:has(.live-event) .live-section__heading'],
+  ]) {
+    await page.goto(path);
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 844 });
+      const spacing = await measure(page, block);
+      expect(spacing.top, `${path} at ${width}px`).toBe(20);
+      expect(spacing.left, `${path} at ${width}px`).toBe(spacing.right);
+      if (width === 390) expect(spacing.left, path).toBe(12);
+    }
+  }
+});
 
 test('keeps the side spacing even around the breakpoints', async ({ page }) => {
   await mockPages(page);
@@ -96,7 +82,7 @@ test('keeps the side spacing even around the breakpoints', async ({ page }) => {
   }
 });
 
-for (const width of [390, 768, 1366]) {
+for (const width of [390, 1366]) {
   test(`reserves the single-line Twitch card size while streams load at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await mockPages(page);

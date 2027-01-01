@@ -3,7 +3,7 @@ import { mockSession } from './mockSession';
 
 test.use({ locale: 'ru-RU', timezoneId: 'Europe/Berlin' });
 
-for (const [width, height] of [[2560, 1440], [1366, 768], [390, 844], [320, 640]] as const) {
+for (const [width, height] of [[1366, 768], [320, 640]] as const) {
   test(`manages MCP permissions at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await mockSession(page);

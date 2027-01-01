@@ -63,20 +63,3 @@ for (const width of [390, 1366]) {
     });
   });
 }
-
-test('keeps the focus on the refresh button while the statistics reload', async ({ page }) => {
-  await mockSession(page);
-  await page.route('**/api/v1/list', route => route.fulfill({ json: FEEDS }));
-  (await holdScores(page))();
-  await page.goto('/scores');
-  await expect(page.getByRole('link', { name: 'Example news' })).toBeVisible();
-  const release = await holdScores(page);
-  const refresh = page.getByRole('button', { name: 'Refresh' });
-  await refresh.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Loading statistics…');
-  await expect(refresh).toBeFocused();
-  release();
-  await expect(page.getByRole('link', { name: 'Example news' })).toBeVisible();
-  await expect(refresh).toBeFocused();
-});

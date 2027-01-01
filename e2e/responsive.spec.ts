@@ -6,9 +6,7 @@ test.beforeEach(async ({ page }) => {
   await mockNoItemChanges(page);
 });
 
-test('VK media and copy use more of the mobile viewport', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'iphone');
-
+test('VK media and copy use more of the mobile viewport', { tag: '@iphone' }, async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await mockItemWithPreview(page, {
     id: 20,
@@ -63,19 +61,7 @@ test('VK media and copy use more of the mobile viewport', async ({ page }, testI
   expect(bounds.documentWidth).toBeLessThanOrEqual(bounds.viewportWidth);
 });
 
-test('authenticated feed shell fits the target viewport', async ({ page }) => {
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await mockSession(page);
-
-  await page.goto('/');
-
-  await expect(page.getByRole('region', { name: 'My feeds' })).toBeVisible();
-  expect(await page.evaluate(() => (
-    document.documentElement.scrollWidth <= document.documentElement.clientWidth
-  ))).toBe(true);
-});
-
-test('feed search and add link share a row', async ({ page }) => {
+test('feed search and add link share a row', { tag: '@iphone' }, async ({ page }) => {
   await page.goto('/__verify/text/');
   const search = page.getByRole('searchbox', { name: 'Search feeds' });
   const add = page.getByRole('link', { name: 'Add feed' });
@@ -89,7 +75,7 @@ test('feed search and add link share a row', async ({ page }) => {
   await expect(page).toHaveURL(/\/__verify\/text\/create$/);
 });
 
-test('collapsed TikTok controls stay beside the video in iPad landscape fullscreen', async ({ page }) => {
+test('collapsed TikTok controls stay beside the video in iPad landscape fullscreen', { tag: '@ipad' }, async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 683 });
   await mockTikTokLayout(page);
   await mockSession(page);

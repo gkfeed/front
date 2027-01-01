@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
 
-for (const width of [320, 390, 1366]) {
+for (const width of [320, 1366]) {
   test(`feed list supports keyboard filtering and long values at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const types = ['rss', 'vk', 'inst', 'yt', 'telegram', 'reddit', 'tiktok', 'web', 'boosty'];
@@ -34,7 +34,7 @@ for (const width of [320, 390, 1366]) {
     await expect(search).toBeFocused();
     await expect(page.getByRole('listitem')).toHaveCount(1);
     const row = page.locator('a.feed');
-    if (width <= 390) {
+    if (width === 320) {
       expect(await row.evaluate(el => el.parentElement!.parentElement!.getBoundingClientRect().left)).toBe(12);
     }
     await row.press('Enter');

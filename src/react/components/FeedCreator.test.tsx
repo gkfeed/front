@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createFeed, getAllFeeds } from '../services/feeds';
@@ -24,6 +24,7 @@ function renderByUrl() {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('CreateFeedPage', () => {
@@ -123,6 +124,25 @@ describe('CreateFeedPage', () => {
     expect(create).toHaveBeenLastCalledWith(input, null);
     expect(getPreview).not.toHaveBeenCalled();
     expect(getControlValue(screen.getByLabelText('Title (optional)'))).toBe('');
+  });
+
+  it.each([
+    ['denied', { readText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')) }],
+    ['unavailable', undefined],
+  ])('keeps the draft and manual entry when clipboard access is %s', async (_state, clipboard) => {
+    vi.stubGlobal('navigator', { clipboard, language: 'en' });
+    renderByUrl();
+    const link = screen.getByLabelText('Link');
+    fireEvent.change(link, { target: { value: 'draft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Paste from clipboard' }));
+    const hint = 'Could not read the clipboard. Paste the link manually.';
+    expect(await screen.findByText(hint)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(link));
+    expect(getControlValue(link)).toBe('draft');
+
+    fireEvent.change(link, { target: { value: 'https://example.com/feed.xml' } });
+    expect(screen.queryByText(hint)).toBeNull();
+    expect(getControlValue(link)).toBe('https://example.com/feed.xml');
   });
 
   it('requires an author URL when Boosty is selected', () => {

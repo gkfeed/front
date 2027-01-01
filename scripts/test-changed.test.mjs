@@ -48,7 +48,7 @@ test('discovery follows real Vitest imports and the Playwright project matrix', 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Discovery only/);
   assert.match(result.stdout, /dev\/apiProxy.test.ts/);
-  for (const project of ['chromium', 'iphone', 'ipad', 'desktop-2k', 'bff-integration']) {
+  for (const project of ['chromium', 'iphone', 'ipad', 'bff-integration']) {
     assert.ok(result.stdout.includes(`[${project}]`), result.stdout);
   }
   assert.doesNotMatch(result.stdout, /reader\.spec\.ts/);

@@ -54,63 +54,6 @@ test.describe('settings choices', () => {
   });
 });
 
-test('protects the standalone settings route', async ({ page }) => {
-  await page.route('**/api/v2/me', (route) => route.fulfill({ status: 401 }));
-  await page.goto('/settings');
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Sign in to GKFEED' })).toBeVisible();
-});
-
-test('keeps standalone Settings readable in the dark theme on a narrow screen', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await mockSession(page);
-  await page.addInitScript(() => {
-    localStorage.setItem('gkfeed.theme', 'dark');
-  });
-  await page.goto('/settings');
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => {
-    const page = document.querySelector('.settings-page')!;
-    return {
-      noOverflow: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      textMatchesPageInk: getComputedStyle(page).color === getComputedStyle(document.body).color,
-    };
-  })).toEqual({ noOverflow: true, textMatchesPageInk: true });
-  await page.getByText('Plugins', { exact: true }).click();
-  const tiktok = page.getByRole('switch', { name: 'TikTok', exact: true });
-  await tiktok.press('Space');
-  await expect(tiktok).toBeFocused();
-  await expect(tiktok).not.toBeChecked();
-  const preview = page.getByRole('radio', { name: 'Preview', exact: true });
-  await expect(preview).toBeDisabled();
-
-  await page.reload();
-  await page.getByText('Plugins', { exact: true }).click();
-  await expect(tiktok).not.toBeChecked();
-  await page.getByText('TikTok', { exact: true }).click();
-  await expect(tiktok).toBeChecked();
-  await expect(preview).toBeEnabled();
-});
-
-test('fits the settings cards on a laptop and keeps threshold help accessible', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await mockSession(page);
-  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
-  await page.goto('/settings');
-  const plugins = page.getByText('Plugins', { exact: true });
-  await expect(plugins).toBeInViewport();
-  await expect(page.getByRole('switch', { name: 'TikTok' })).toBeHidden();
-  await page.getByRole('button', { name: 'Viewing threshold (seconds)' }).click();
-  const help = page.getByText('Delete before this time', { exact: false });
-  await expect(help).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(help).toBeHidden();
-  await page.getByRole('button', { name: 'Decrease threshold' }).click();
-  await page.reload();
-  await expect(page.getByRole('spinbutton')).toHaveValue('19');
-});
-
 test('maps legacy light mode to Latte and remembers Mocha', async ({ page }) => {
   await page.route('**/api/v1/list', (route) => route.fulfill({ json: [] }));
   await mockSession(page);

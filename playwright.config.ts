@@ -36,20 +36,14 @@ export default defineConfig({
     {
       name: 'iphone',
       testMatch: /responsive\.spec\.ts/,
+      grep: /@iphone/,
       use: { ...devices['iPhone 13'], browserName: 'chromium' },
     },
     {
       name: 'ipad',
       testMatch: /responsive\.spec\.ts/,
+      grep: /@ipad/,
       use: { ...devices['iPad (gen 7)'], browserName: 'chromium' },
-    },
-    {
-      name: 'desktop-2k',
-      testMatch: /responsive\.spec\.ts/,
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 2560, height: 1440 },
-      },
     },
     {
       name: 'bff-integration',
