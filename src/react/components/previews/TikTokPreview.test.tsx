@@ -86,7 +86,15 @@ describe('TikTok preview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
     expect(currentImage()).toContain('/2.jpeg');
     vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-    fireEvent.click(screen.getByRole('button', { name: 'Pause slideshow' }));
+    const pause = screen.getByRole('button', { name: 'Pause slideshow' });
+    const pauseIcon = pause.innerHTML;
+    fireEvent.click(pause);
+    const play = screen.getByRole('button', { name: 'Play slideshow' });
+    expect(play.innerHTML).not.toBe(pauseIcon);
+    for (const button of document.querySelectorAll('.reader-card__slide-controls button')) {
+      expect(button.textContent).toBe('');
+      expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    }
     await act(async () => { vi.advanceTimersByTime(6000); });
     expect(currentImage()).toContain('/2.jpeg');
   });

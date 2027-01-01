@@ -68,6 +68,15 @@
   font-size: 0.72rem;
 }
 
+/* Keeps the hidden label inside the scrolling list. */
+.youtube-comments__likes {
+  position: relative;
+}
+
+.youtube-comments__likes svg {
+  vertical-align: -2px;
+}
+
 .youtube-comments__avatar {
   width: 36px;
   height: 36px;

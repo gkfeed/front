@@ -215,6 +215,22 @@ describe('FeedItemCard YouTube and general states', () => {
     expect(screen.getByRole('button', { name: 'Hide YouTube comments' }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('names the like count for screen readers and hides it when there are no likes', async () => {
+    const comment = { author: 'Viewer', text: 'Nice', avatarUrl: null, publishedTime: null };
+    vi.mocked(fetchYoutubeComments).mockResolvedValueOnce({ comments: [
+      { ...comment, id: '1', likeCount: '1.2K' },
+      { ...comment, id: '2', likeCount: null },
+    ] });
+    openYoutubeCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Show YouTube comments' }));
+
+    const [liked, plain] = await screen.findAllByRole('listitem');
+    const likes = liked!.querySelector('small')!;
+    expect(likes.textContent).toBe('Likes: 1.2K');
+    expect(likes.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(plain!.querySelector('small')).toBeNull();
+  });
+
   it('links to YouTube when the video has no comments', async () => {
     vi.mocked(fetchYoutubeComments).mockResolvedValueOnce({ comments: [] });
     openYoutubeCard();
