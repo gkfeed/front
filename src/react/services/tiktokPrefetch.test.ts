@@ -64,11 +64,11 @@ describe('TikTok media prefetch', () => {
   it('does not start media after the speculative request is cancelled', async () => {
     let complete!: (value: { videoUrl: string }) => void;
     vi.mocked(fetchTikTokPlayback).mockImplementation(() => new Promise((resolve) => { complete = resolve; }));
-    const create = vi.spyOn(document, 'createElement');
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false } as Response);
     const dispose = prefetchTikTok('https://www.tiktok.com/@creator/video/456');
     dispose();
     complete({ videoUrl: 'https://v.tiktokcdn.com/456.mp4' });
     await Promise.resolve();
-    expect(create).not.toHaveBeenCalledWith('video');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
