@@ -41,7 +41,6 @@ export function YoutubeTimecodes({ currentTime, onSeek, videoId, timecodes }: Yo
                   time: formatVideoTime(timecode.seconds),
                 })}
                 aria-current={isCurrent ? 'true' : undefined}
-                disabled={isPast}
                 onClick={() => onSeek(timecode.seconds)}
               >
                 <span>{timecode.title}</span>

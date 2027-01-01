@@ -12,6 +12,10 @@
   opacity: 0.68;
 }
 
+.youtube-timecodes__list li[data-past="true"]:is(:hover, :focus-within) {
+  opacity: 1;
+}
+
 .youtube-timecodes__seek {
   display: grid;
   width: 100%;
@@ -30,11 +34,7 @@
   cursor: pointer;
 }
 
-.youtube-timecodes__seek:disabled {
-  cursor: default;
-}
-
-.youtube-timecodes__seek:not(:disabled):hover {
+.youtube-timecodes__seek:hover {
   background: var(--player-surface-hover);
 }
 
