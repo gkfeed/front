@@ -225,16 +225,14 @@
   height: 19px;
 }
 
-:is(.tiktok-comments__comment, .tiktok-comments__loading) p {
+.tiktok-comments__comment p {
   margin: 0;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-.tiktok-comments__loading {
-  align-self: start;
-  padding: 12px 0;
-  color: var(--color-ink);
+.tiktok-comments__list--loading {
+  overflow: hidden;
 }
 
 /* Centers the message in the space left under the description. */

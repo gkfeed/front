@@ -92,10 +92,16 @@
   object-fit: cover;
 }
 
-.youtube-comments__loading {
-  display: grid;
-  align-content: center;
-  color: #ccc;
+/* Reserves the scrollbar that a long list brings. */
+.youtube-comments__list--loading {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* The root element lets the player's neutral colors win over the light theme. */
+:root .youtube-comments .ui-skeleton {
+  --skeleton-base: var(--player-surface-hover);
+  --skeleton-shine: var(--player-pressed);
 }
 
 .youtube-comments:focus {
@@ -151,7 +157,7 @@
   color: var(--player-ink);
 }
 
-.reader-card__player-shell--theater :is(.youtube-comments__comment small, .youtube-comments__loading) {
+.reader-card__player-shell--theater .youtube-comments__comment small {
   color: var(--player-muted);
 }
 
