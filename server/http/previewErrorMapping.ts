@@ -22,6 +22,7 @@ const PREVIEW_HTTP_MAPPINGS: Record<string, PreviewHttpMapping> = {
   unresolvable_host: { status: 422, code: 'unresolvable_host' },
   private_url: { status: 403, code: 'private_url' },
   tiktok_post_unavailable: { status: 422, code: 'tiktok_post_unavailable' },
+  tiktok_region_restricted: { status: 451, code: 'tiktok_region_restricted' },
   preview_busy: { status: 429, code: 'preview_busy' },
   preview_rate_limited: { status: 429, code: 'preview_rate_limited' },
 };

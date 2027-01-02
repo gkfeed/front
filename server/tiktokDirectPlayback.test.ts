@@ -99,6 +99,11 @@ describe('direct TikTok playback', () => {
     expect(requestPublicHttp).toHaveBeenCalledTimes(1);
   });
 
+  it('distinguishes posts hidden from the server region', async () => {
+    vi.mocked(requestPublicHttp).mockResolvedValueOnce(page(undefined, 'other=value', 10231));
+    await expect(fetchTikTokDirectPlayback(post, context)).rejects.toMatchObject({ kind: 'tiktok_region_restricted' });
+  });
+
   it('does not interpret unknown status codes as a confirmed restriction', async () => {
     vi.mocked(requestPublicHttp).mockResolvedValueOnce(page(undefined, 'other=value', 12345));
     await expect(fetchTikTokDirectPlayback(post, context)).resolves.toBeNull();

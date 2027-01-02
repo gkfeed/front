@@ -13,10 +13,15 @@ export async function fetchTikTokPlayback(
     const direct = await fetchDirectPlaybackWithRecovery(post, context);
     if (direct) return direct;
   } catch (error) {
-    if (error instanceof PreviewError && error.kind === 'tiktok_post_unavailable') throw error;
+    if (isExplicitRestriction(error)) throw error;
     if (context?.signal.aborted) throw new PreviewError('TikTok playback request aborted', 'tiktok_upstream_unavailable');
   }
   throw new PreviewError('TikTok did not provide playable media', 'tiktok_upstream_unavailable');
+}
+
+function isExplicitRestriction(error: unknown): boolean {
+  return error instanceof PreviewError
+    && (error.kind === 'tiktok_post_unavailable' || error.kind === 'tiktok_region_restricted');
 }
 
 // Recover transient TikTok page/probe failures using at most two direct attempts.
@@ -64,7 +69,7 @@ function fetchDirectPlaybackWithRecovery(
         if (value) finish(value);
         else unsuccessful();
       }, (error: unknown) => {
-        if (error instanceof PreviewError && error.kind === 'tiktok_post_unavailable') finish(null, error);
+        if (isExplicitRestriction(error)) finish(null, error);
         else unsuccessful();
       });
     };

@@ -54,6 +54,19 @@ describe('TikTok preview', () => {
     expect(document.querySelector('.reader-card__tiktok-author-name')?.textContent).toBe('creator');
   });
 
+  it('explains a region block and opens the TikTok player only on request', async () => {
+    vi.mocked(fetchTikTokPlayback).mockRejectedValue(new BffHttpError('region', 451, '/bff/tiktok-playback'));
+    render(<TikTokPreview {...props} />);
+    const watch = await screen.findByRole('button', { name: 'Watch in TikTok player' });
+    expect(screen.getByText('This TikTok is blocked in the server’s country.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open original' }).getAttribute('href')).toBe(props.href);
+    expect(document.querySelector('iframe')).toBeNull();
+    fireEvent.click(watch);
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(props.src);
+    expect(fetchTikTokPlayback).toHaveBeenCalledOnce();
+    expect(screen.queryByText('This TikTok is unavailable in the preview.')).toBeNull();
+  });
+
   it('reports a slow load while allowing a later successful result', async () => {
     vi.useFakeTimers();
     let resolve!: (value: { videoUrl: string }) => void;

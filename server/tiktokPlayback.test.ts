@@ -127,9 +127,10 @@ describe('TikTok playback resolver', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('stops immediately when TikTok explicitly restricts a post', async () => {
-    vi.mocked(fetchTikTokDirectPlayback).mockRejectedValueOnce(new PreviewError('not accessible', 'tiktok_post_unavailable'));
-    await expect(fetchTikTokPlayback(post)).rejects.toMatchObject({ kind: 'tiktok_post_unavailable' });
+  it.each(['tiktok_post_unavailable', 'tiktok_region_restricted'])('stops immediately on an explicit restriction: %s', async (kind) => {
+    vi.mocked(fetchTikTokDirectPlayback).mockRejectedValueOnce(new PreviewError('not accessible', kind));
+    await expect(fetchTikTokPlayback(post)).rejects.toMatchObject({ kind });
+    expect(fetchTikTokDirectPlayback).toHaveBeenCalledOnce();
     expect(requestPublicHttp).not.toHaveBeenCalled();
   });
 
