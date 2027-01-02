@@ -1,4 +1,47 @@
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
+
+const IPV4_SUBNETS: ReadonlyArray<readonly [network: string, prefix: number]> = [
+  ['0.0.0.0', 8], // this network
+  ['10.0.0.0', 8], // private
+  ['100.64.0.0', 10], // carrier-grade NAT
+  ['127.0.0.0', 8], // loopback
+  ['169.254.0.0', 16], // link-local
+  ['172.16.0.0', 12], // private
+  ['192.0.0.0', 24], // protocol assignments
+  ['192.0.2.0', 24], // documentation
+  ['192.168.0.0', 16], // private
+  ['198.18.0.0', 15], // benchmarking
+  ['198.51.100.0', 24], // documentation
+  ['203.0.113.0', 24], // documentation
+  ['224.0.0.0', 3], // multicast, reserved and broadcast
+];
+
+const IPV6_SUBNETS: ReadonlyArray<readonly [network: string, prefix: number]> = [
+  ['::', 96], // unspecified, loopback and IPv4-compatible
+  ['::ffff:0:0:0', 96], // IPv4-translated
+  ['64:ff9b:1::', 48], // local-use NAT64
+  ['100::', 64], // discard-only
+  ['2001::', 23], // protocol assignments, including Teredo
+  ['2001:db8::', 32], // documentation
+  ['2002::', 16], // 6to4
+  ['3fff::', 20], // documentation
+  ['5f00::', 16], // segment routing
+  ['fc00::', 7], // unique local
+  ['fe80::', 10], // link-local
+  ['fec0::', 10], // deprecated site-local
+  ['ff00::', 8], // multicast
+];
+
+// BlockList also applies the IPv4 rules to IPv4-mapped IPv6 addresses.
+const blockedAddresses = new BlockList();
+for (const [network, prefix] of IPV4_SUBNETS) {
+  blockedAddresses.addSubnet(network, prefix, 'ipv4');
+  // NAT64 to public IPv4 must keep working on DNS64 networks.
+  blockedAddresses.addSubnet(`64:ff9b::${network}`, 96 + prefix, 'ipv6');
+}
+for (const [network, prefix] of IPV6_SUBNETS) {
+  blockedAddresses.addSubnet(network, prefix, 'ipv6');
+}
 
 /**
  * Returns true for addresses that must never be used by a public fetcher.
@@ -9,77 +52,5 @@ import { isIP } from 'node:net';
  */
 export function isPrivateAddress(address: string): boolean {
   const family = isIP(address);
-  if (family === 4) return isPrivateIpv4(address);
-  if (family !== 6) return true;
-
-  const groups = parseIpv6(address);
-  if (!groups) return true;
-
-  // IPv4-mapped IPv6 addresses can be returned in compressed hexadecimal or
-  // dotted-decimal form. Apply the IPv4 policy to the embedded address.
-  const isMapped = groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
-  if (isMapped) {
-    const ipv4 = `${groups[6]! >> 8}.${groups[6]! & 0xff}.${groups[7]! >> 8}.${groups[7]! & 0xff}`;
-    return isPrivateIpv4(ipv4);
-  }
-
-  const first = groups[0]!;
-  return groups.slice(0, 6).every((group) => group === 0)
-    || (first & 0xfe00) === 0xfc00 // unique local addresses, fc00::/7
-    || (first & 0xffc0) === 0xfe80 // link-local addresses, fe80::/10
-    || (first & 0xff00) === 0xff00 // multicast and ff00::/8
-    || (first === 0x2001 && groups[1] === 0x0db8); // documentation, 2001:db8::/32
-}
-
-function isPrivateIpv4(address: string): boolean {
-  const [a = 0, b = 0, c = 0] = address.split('.').map(Number);
-  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127)
-    || (a === 169 && b === 254)
-    || (a === 172 && b >= 16 && b <= 31)
-    || (a === 192 && (
-      (b === 0 && c === 0) // this host / protocol assignments
-      || (b === 0 && c === 2) // TEST-NET-1
-      || b === 168
-    ))
-    || (a === 198 && b >= 18 && b <= 19)
-    || (a === 198 && b === 51 && c === 100) // TEST-NET-2
-    || (a === 203 && b === 0 && c === 113) // TEST-NET-3
-    || a >= 224;
-}
-
-function parseIpv6(address: string): number[] | null {
-  const normalized = address.toLowerCase().split('%')[0] ?? '';
-  const halves = normalized.split('::');
-  if (halves.length > 2) return null;
-
-  const parseHalf = (half: string): number[] | null => {
-    if (!half) return [];
-    const parts = half.split(':');
-    const last = parts.at(-1) ?? '';
-    if (last.includes('.')) {
-      if (isIP(last) !== 4 || parts.slice(0, -1).some((part) => !/^[\da-f]{1,4}$/i.test(part))) {
-        return null;
-      }
-      const octets = last.split('.').map(Number);
-      return [
-        ...parts.slice(0, -1).map((part) => Number.parseInt(part, 16)),
-        (octets[0]! << 8) | octets[1]!,
-        (octets[2]! << 8) | octets[3]!,
-      ];
-    }
-    if (parts.some((part) => !/^[\da-f]{1,4}$/i.test(part))) return null;
-    return parts.map((part) => Number.parseInt(part, 16));
-  };
-
-  const left = parseHalf(halves[0] ?? '');
-  const right = parseHalf(halves[1] ?? '');
-  if (!left || !right) return null;
-  if (halves.length === 1 && left.length !== 8) return null;
-  if (halves.length === 2 && left.length + right.length >= 8) return null;
-
-  return [
-    ...left,
-    ...Array.from({ length: 8 - left.length - right.length }, () => 0),
-    ...right,
-  ];
+  return !family || blockedAddresses.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
