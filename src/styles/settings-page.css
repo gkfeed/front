@@ -72,6 +72,11 @@
 .settings-page details[open] summary::after { transform: rotate(135deg); }
 .settings-page summary:hover::after { border-color: var(--color-focus); }
 
+/* Plugins span the Security and MCP rows; the last row takes the extra height so MCP stays under Security. */
+@media (width > 960px) {
+  .settings-page { grid-template-rows: repeat(4, auto) 1fr; }
+  .settings-page__plugins { grid-area: 4 / 2 / span 2; }
+}
 @media (max-width: 960px) {
   .settings-page { grid-template-columns: minmax(0, 1fr); width: min(680px, calc(100% - 24px)); }
 }

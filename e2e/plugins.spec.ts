@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { mockSession } from './mockSession';
 import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './mockReader';
 
@@ -51,6 +51,31 @@ test.describe('settings choices', () => {
         return 'partial row';
       }))).toEqual(['row', width === 320 ? 'column' : 'row', 'row', 'row']);
     }
+  });
+
+  test('keeps MCP directly under Security while plugins are open', async ({ page }) => {
+    await mockSession(page);
+    await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }));
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/settings');
+    const security = page.locator('#security');
+    const plugins = page.locator('.settings-page__plugins');
+    const mcp = page.locator('.mcp');
+    await expect(mcp).toBeVisible();
+    const gap = async (above: Locator, below: Locator) => {
+      const box = (await above.boundingBox())!;
+      return (await below.boundingBox())!.y - box.y - box.height;
+    };
+    const closed = await gap(security, mcp);
+    expect(closed).toBeCloseTo(18, 0);
+
+    await plugins.locator('summary').click();
+    await expect(plugins.getByRole('switch').first()).toBeVisible();
+    expect(await gap(security, mcp)).toBeCloseTo(closed, 0);
+
+    await page.setViewportSize({ width: 960, height: 768 });
+    expect(await gap(security, plugins)).toBeCloseTo(closed, 0);
+    expect(await gap(plugins, mcp)).toBeCloseTo(closed, 0);
   });
 });
 
