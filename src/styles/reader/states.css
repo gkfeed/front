@@ -1,11 +1,5 @@
 .reader__state {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
   padding-block: 12px;
-  color: var(--color-muted);
-  font-size: 14px;
-  text-align: center;
 }
 
 /* A state alone on the page starts level with the empty state in Live. */
@@ -14,26 +8,7 @@
 }
 
 .reader__state .state-message {
-  width: 100%;
   padding: 0;
-}
-
-.reader__state h2,
-.reader__state p {
-  margin: 0;
-}
-
-.reader__state h2 {
-  color: var(--color-ink);
-  font-size: 18px;
-}
-
-.reader__state--done > svg {
-  color: var(--color-accent);
-}
-
-:root[data-theme="latte"] .reader__state--done > svg {
-  color: var(--color-accent-border);
 }
 
 .reader__state-actions {

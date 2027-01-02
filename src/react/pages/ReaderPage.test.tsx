@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { syncFeedItems, getFeedItemChanges } from '../services/feedItems';
@@ -85,7 +85,13 @@ describe('ReaderPage', () => {
 
     expect(await screen.findByText('You’ve reviewed everything')).toBeTruthy();
     expect(screen.getByText('You can go through your kept items again.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Read again' })).toBeTruthy();
+    const panel = within(screen.getByRole('region', { name: 'Review view' }));
+    expect(panel.getByRole('heading', { name: 'You’ve reviewed everything', level: 2 }).closest('.state-message--done')).toBeTruthy();
+    expect(panel.getAllByRole('button').map(button => button.textContent)).toEqual(['Read again', 'Check again']);
+
+    fireEvent.click(panel.getByRole('button', { name: 'Read again' }));
+    expect(await screen.findByText('First story')).toBeTruthy();
+    expect(screen.getByText('3 remaining')).toBeTruthy();
   });
 
   it('waits for synchronization before declaring a partial review complete', async () => {
@@ -440,7 +446,11 @@ describe('ReaderPage', () => {
     vi.mocked(getFeedItemChanges).mockResolvedValueOnce(changes()).mockResolvedValueOnce(changes([ITEMS[0]]));
     renderReader();
 
-    expect(await screen.findByText('You’re all caught up')).toBeTruthy();
+    const heading = await screen.findByRole('heading', { name: 'You’re all caught up', level: 2 });
+    expect(heading.closest('.state-message--done')).toBeTruthy();
+    expect(screen.getByText('No new items yet.')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Review view' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Read again' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
 
     await waitFor(() => expect(getFeedItemChanges).toHaveBeenCalledTimes(2));

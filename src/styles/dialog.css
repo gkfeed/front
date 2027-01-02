@@ -1,0 +1,45 @@
+/* The surface shared by every modal dialog. Width and placement belong to the dialog. */
+.ui-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid var(--color-card-border);
+  border-radius: 22px;
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+
+/* Plain values: older browsers do not pass custom properties to ::backdrop. */
+.ui-dialog::backdrop,
+.ui-dialog__backdrop {
+  background: rgb(0 0 0 / 62%);
+  backdrop-filter: blur(8px);
+}
+
+.ui-dialog .ui-dialog__title {
+  margin: 0;
+  color: var(--color-ink-strong);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.ui-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  /* A label may use the button padding but must not break inside a word. */
+  overflow-wrap: normal;
+}
+
+/* Equal padding too, otherwise the buttons differ in width. */
+.ui-dialog__actions > button:not(:only-child) {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 16px;
+}
+
+@media (max-width: 640px) {
+  .ui-dialog__actions > button:only-child {
+    flex: 1;
+  }
+}

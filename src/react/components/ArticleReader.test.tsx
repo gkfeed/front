@@ -83,6 +83,23 @@ describe('ArticleReaderLink', () => {
     expect(pre.tabIndex).toBe(0);
   });
 
+  it('announces loading and hides the placeholder from screen readers', async () => {
+    let finish!: (article: ArticlePreview) => void;
+    renderWithPreview(<ArticleReaderHarness />, {
+      loadArticle: () => new Promise((resolve) => { finish = resolve; }),
+    });
+    fireEvent.click(screen.getByRole('link', { name: 'Read article' }));
+
+    expect((await screen.findByRole('status')).textContent).toBe('Parsing article…');
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(document.querySelector('.ui-skeleton')).toBeTruthy();
+
+    finish({ url: articleUrl, title: 'Cloudflare OS', byline: null, excerpt: null, blocks: [] });
+    expect(await screen.findByRole('heading', { name: 'Cloudflare OS' })).toBeTruthy();
+    expect(document.querySelector('.ui-skeleton')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('traps focus inside the modal and restores it to the activating link', async () => {
     renderWithPreview(<ArticleReaderHarness />, { loadArticle: mockArticle() });
 

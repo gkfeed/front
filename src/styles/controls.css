@@ -118,13 +118,6 @@
   outline-offset: 3px;
 }
 
-.ui-actions__confirm {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
-  gap: 10px;
-}
-
 .copy-label {
   position: relative;
   display: inline-block;
@@ -175,6 +168,13 @@
   display: inline-block;
   max-width: 100%;
   clip-path: inset(12% 0 round 6px);
+}
+
+.ui-skeleton--avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
 }
 
 /* Mute disabled actions without fading their labels into the surrounding surface. */

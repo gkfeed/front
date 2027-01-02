@@ -76,6 +76,12 @@
   padding: clamp(24px, 3vw, 32px) clamp(20px, 8vw, 88px) 80px;
 }
 
+/* Reserves the scrollbar that a long article brings. */
+.article-reader__content--loading {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 .article-reader__content:focus {
   outline: none;
 }

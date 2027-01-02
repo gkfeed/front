@@ -224,7 +224,10 @@ describe('TikTokComments', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show comments' }));
 
-    expect(await screen.findByText('Loading comments…')).toBeTruthy();
+    const status = (await screen.findByText('Loading comments…')).closest('[role="status"]');
+    expect(status?.id).toBe('tiktok-comments-list-12');
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(document.querySelector('.ui-skeleton')?.closest('[aria-hidden="true"]')).toBeTruthy();
     const signal = vi.mocked(fetchTikTokComments).mock.calls[0]?.[1];
     expect(signal?.aborted).toBe(false);
 

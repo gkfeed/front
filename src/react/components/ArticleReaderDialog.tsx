@@ -8,6 +8,7 @@ import { getErrorStatus } from '../domain/requestError';
 import { trapFocus } from '../platform/focusTrap';
 import { ArticleContent } from './ArticleReaderContent';
 import { BackIcon, ExternalLinkIcon } from './Icons';
+import { SkeletonText } from './Skeleton';
 import { StateMessage } from './StateMessage';
 
 export function ArticleReaderDialog({
@@ -35,6 +36,7 @@ export function ArticleReaderDialog({
     timeoutMs: 35_000,
   });
   const summaryUnavailable = getErrorStatus(summary.error) === 503;
+  const isLoading = status === 'loading' || status === 'idle';
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -97,9 +99,12 @@ export function ArticleReaderDialog({
             <ExternalLinkIcon />
           </a>
         </header>
-        <div className="article-reader__content" tabIndex={-1}>
-          {status === 'loading' || status === 'idle' ? (
-            <p className="article-reader__status" role="status">{t('article.loading')}</p>
+        <div className={`article-reader__content${isLoading ? ' article-reader__content--loading' : ''}`} tabIndex={-1}>
+          {isLoading ? (
+            <>
+              <p className="sr-only" role="status">{t('article.loading')}</p>
+              <ArticleSkeleton />
+            </>
           ) : null}
           {status === 'error' ? (
             <div className="article-reader__status">
@@ -127,6 +132,21 @@ export function ArticleReaderDialog({
           {article ? <ArticleContent article={article} /> : null}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Uses the markup of ArticleContent so that the loaded title takes the same place. */
+function ArticleSkeleton() {
+  return (
+    <div className="article-reader__article" aria-hidden="true">
+      <h1><SkeletonText width="78%" /></h1>
+      <p className="article-reader__byline"><SkeletonText width="30%" /></p>
+      {Array.from({ length: 3 }, (_, index) => (
+        <p key={index}>
+          {['100%', '96%', '99%', '62%'].map(width => <SkeletonText key={width} width={width} />)}
+        </p>
+      ))}
     </div>
   );
 }
