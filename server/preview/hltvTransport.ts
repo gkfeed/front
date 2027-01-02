@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 
 import { REMOTE_REQUEST_TIMEOUT_MS } from '../timeouts.js';
 import { responseTooLarge } from './bodyAdapters.js';
+import { startGuardedProxy, type GuardedProxy } from './guardedProxy.js';
 import { fetchPublicResponse } from './remoteHttp.js';
 import { readHtmlBody } from './previewBodyReaders.js';
 import { TWITTERBOT_USER_AGENT } from './previewFetchers.js';
@@ -15,6 +16,13 @@ import type { RequestExecutionContext } from '../application/requestExecutionCon
 // HLTV match pages include a long history/stats section and are commonly
 // larger than the generic preview limit.
 export const MAX_HLTV_RESPONSE_BYTES = 8_000_000;
+
+// Leaves room for TLS overhead and redirects; the page size is checked exactly afterwards.
+const MAX_HLTV_DOWNLOAD_BYTES = MAX_HLTV_RESPONSE_BYTES + 500_000;
+
+// aria2c unpacks gzip responses even if it did not ask for them, so the proxy limit
+// alone does not bound the file. Ignoring XFSZ turns the limit into a write error.
+const RUN_ARIA2C = `trap '' XFSZ; ulimit -f ${Math.ceil(MAX_HLTV_DOWNLOAD_BYTES / 512)} && exec aria2c "$@"`;
 
 const execFileAsync = promisify(execFile);
 
@@ -63,13 +71,29 @@ export async function fetchHltvPageViaAria2c(
   const output = join(directory, 'response');
   const cookies = join(directory, 'cookies.txt');
   let keepDirectory = false;
+  let proxy: GuardedProxy | undefined;
 
   try {
     const timeoutMs = context?.remainingMs(REMOTE_REQUEST_TIMEOUT_MS) ?? REMOTE_REQUEST_TIMEOUT_MS;
     if (timeoutMs <= 0 || context?.signal.aborted) {
       throw new PreviewError('The HLTV page took too long to respond', 'fetch_failed');
     }
-    await execFileAsync('aria2c', [
+    proxy = await startGuardedProxy(MAX_HLTV_DOWNLOAD_BYTES, context);
+    let downloadError: unknown;
+    await execFileAsync('sh', [
+      '-c',
+      RUN_ARIA2C,
+      'aria2c',
+      '--no-conf=true',
+      '--no-netrc=true',
+      // aria2c follows redirects itself, so every connection has to pass the guard.
+      `--all-proxy=${proxy.url}`,
+      '--proxy-method=tunnel',
+      '--no-proxy=',
+      // Torrent and metalink responses would otherwise start further downloads.
+      '--follow-torrent=false',
+      '--follow-metalink=false',
+      '--file-allocation=none',
       '--quiet=true',
       '--allow-overwrite=true',
       '--auto-file-renaming=false',
@@ -86,11 +110,17 @@ export async function fetchHltvPageViaAria2c(
       'response',
       url.href,
     ], {
+      env: environmentWithoutProxies(),
       timeout: timeoutMs,
       signal: context?.signal,
+    }).catch((error: unknown) => {
+      downloadError = error;
     });
 
-    if ((await stat(output)).size > MAX_HLTV_RESPONSE_BYTES) throw responseTooLarge();
+    if (proxy.limitExceeded || (await stat(output)).size > MAX_HLTV_RESPONSE_BYTES) {
+      throw responseTooLarge();
+    }
+    if (downloadError) throw downloadError;
     const html = (await readFile(output)).toString('utf8');
     keepDirectory = true;
     return {
@@ -105,8 +135,16 @@ export async function fetchHltvPageViaAria2c(
     if (error instanceof PreviewError) throw error;
     throw new PreviewError('The HLTV page could not be fetched', 'fetch_failed');
   } finally {
+    await proxy?.close();
     if (!keepDirectory) await rm(directory, { recursive: true, force: true });
   }
+}
+
+// aria2c prefers variables such as https_proxy over --all-proxy.
+function environmentWithoutProxies(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !/_proxy$/i.test(name)),
+  );
 }
 
 function getCookieHeader(setCookie: string[] | undefined): string | undefined {
