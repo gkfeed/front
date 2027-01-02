@@ -35,6 +35,7 @@
   --color-on-focus: #ffffff;
   --color-focus-light: #1e66f5;
   --color-control-well: #dce0e8;
+  --color-choice-selected: var(--color-field-focus);
   --color-control-border: #9ca0b0;
   --color-input-surface: #f9fafc;
   --color-input-border: #9ca0b0;
@@ -70,6 +71,7 @@
   --color-on-focus: #1e1e2e;
   --color-focus-light: #cba6f7;
   --color-control-well: #181825;
+  --color-choice-selected: var(--color-surface);
   --color-control-border: #585b70;
   --color-input-surface: #313244;
   --color-input-border: #585b70;
