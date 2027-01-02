@@ -15,6 +15,7 @@ export type FeedItemProviderIdentity =
   | { provider: 'generic'; simpleImage: boolean }
   | { provider: 'hltv' }
   | { provider: 'instagram'; media: 'photo' | 'video' }
+  | { provider: 'kick'; channel: string }
   | { provider: 'liquipedia' }
   | { provider: 'liveball' }
   | { provider: 'matreshka'; videoId: string }

@@ -30,6 +30,7 @@ export const FEED_TYPE_OPTIONS = [
   { value: 'tiktok', label: 'TikTok', display: 'icon', description: 'A TikTok creator or feed.' },
   { value: 'kinogo', label: 'Kinogo', display: 'initials', description: 'A Kinogo movie or TV source.' },
   { value: 'twitch', label: 'Twitch', display: 'initials', description: 'A Twitch channel.' },
+  { value: 'kick', label: 'Kick', display: 'initials', description: 'Live streams from a channel at kick.com/<channel>.' },
   { value: 'yummyanime', label: 'YummyAnime', display: 'initials', description: 'A YummyAnime source.' },
   { value: 'shiki', label: 'Shiki', display: 'initials', description: 'A Shikimori anime or manga source.' },
   { value: 'reddit', label: 'Reddit', display: 'initials', description: 'A Reddit community or user feed.' },

@@ -13,6 +13,7 @@ export type LiveCandidate = {
 
 export type LiveEventData =
   | { kind: 'twitch'; channel: string; title: string }
+  | { kind: 'kick'; channel: string; title: string }
   | { kind: 'hltv'; snapshot: HltvMatchSnapshot }
   | { kind: 'onefootball'; snapshot: OneFootballMatchSnapshot };
 

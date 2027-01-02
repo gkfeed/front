@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mockSession } from './mockSession';
-import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview } from './mockReader';
+import { mockItemSnapshot, mockNoItemChanges, mockOpenGraphPreview, mockSolidImage } from './mockReader';
 
 test.beforeEach(async ({ page }) => {
   await mockNoItemChanges(page);
@@ -94,4 +94,33 @@ test('shows Twitch and HLTV events from the signed-in feed history', async ({ pa
   await page.getByRole('button', { name: 'Show Twitch chat' }).click();
   await expect(page.getByTitle('some_channel Twitch chat')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Hide Twitch chat' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('plays a live Kick stream and hides an offline channel', async ({ page }) => {
+  await page.route('**/api/v1/list', (route) => route.fulfill({ json: [
+    { id: 4, title: 'Kick', type: 'kick', url: 'https://kick.com/some_channel' },
+  ] }));
+  await mockItemSnapshot(page, ['some_channel', 'offline_channel'].map((channel, index) => ({
+    id: 20 - index,
+    feed_id: 4,
+    link: `https://kick.com/${channel}`,
+    title: `${channel}: Old title`,
+    text: '<img src="https://web.kick.com/api/v1/channels/1/thumbnail.jpeg?height=720"><br>Old title',
+  })));
+  await page.route('https://kick.com/api/v2/channels/*/livestream', (route) => route.fulfill({
+    json: { data: route.request().url().includes('/some_channel/') ? { session_title: 'Tournament final' } : null },
+  }));
+  await mockSolidImage(page, 'https://web.kick.com/api/v1/channels/**', 1280, 720, '#53fc18');
+  await page.route('https://player.kick.com/**', (route) => route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><title>Kick player</title>',
+  }));
+  await mockSession(page);
+
+  await page.goto('/live');
+
+  await expect(page.getByRole('heading', { name: 'Tournament final' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /on Kick$/ })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Play some_channel on Kick' }).click();
+  await expect(page.getByRole('dialog', { name: 'some_channel Kick player' })).toBeVisible();
 });

@@ -37,6 +37,7 @@ function getProviderClassNames(facts: FeedItemCardModel): readonly (string | fal
     case 'tiktok': return ['reader-card--short-video reader-card--tiktok'];
     case 'vk': return ['reader-card--vk', facts.vkStatus === 'deleted' && 'reader-card--vk-deleted'];
     case 'onefootball': return ['reader-card--onefootball'];
+    case 'kick':
     case 'matreshka':
     case 'sasflix':
     case 'twitch':

@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 
-import { checkHltv, checkOneFootball, checkTwitch } from '../../adapters/live/liveChecks';
+import { checkHltv, checkKick, checkOneFootball, checkTwitch } from '../../adapters/live/liveChecks';
 import { parseUrl } from '../../domain/feedItemUrls';
 import { isHltvMatchUrl, isOneFootballMatchUrl } from '../../../../shared/urlRules';
 import { OneFootballMatch } from '../previews/OneFootballMatch';
 import { HltvMatchup } from '../previews/HltvMatchup';
+import { KickPreview } from '../previews/KickPreview';
 import { TwitchPreview } from '../previews/TwitchPreview';
 import { TwitchTitle } from '../TwitchTitle';
 import { getFeedItemPreview } from '../../domain/feedItemLocalPreview';
+import { getKickChannel } from '../../domain/kickStream';
 import { getTwitchChannel } from '../../domain/twitchPreview';
 import type { FeedItem } from '../../types';
 import type {
@@ -62,6 +64,37 @@ const twitchAdapter: BuiltInLiveAdapter = {
           onPlayerOpenChange={onPlaybackChange}
         />
         <h3><TwitchTitle text={event.data.title} /></h3>
+      </article>
+    );
+  },
+};
+
+const kickAdapter: BuiltInLiveAdapter = {
+  id: 'kick',
+  category: STREAMS,
+  strategy: 'round-robin',
+  refreshIntervalMs: 60_000,
+  dormantSweepCycles: 5,
+  preserveEndedPlayback: true,
+  recognize(item, feedOrder) {
+    const url = parseUrl(item.link);
+    const channel = url && getKickChannel(url)?.toLowerCase();
+    return channel ? candidateFor('kick', channel, `kick:${channel}`, item, feedOrder) : null;
+  },
+  check: checkKick,
+  render({ event, onPlaybackChange }) {
+    if (event.data.kind !== 'kick') return null;
+    const preview = getFeedItemPreview(event.candidate.item);
+    return (
+      <article className="live-event live-event--kick">
+        <KickPreview
+          channel={event.data.channel}
+          preview={preview ? { ...preview, alt: event.candidate.item.title } : null}
+          onPreviewError={() => {}}
+          isLive={!event.ended}
+          onPlayerOpenChange={onPlaybackChange}
+        />
+        <h3>{event.data.title}</h3>
       </article>
     );
   },
@@ -126,6 +159,7 @@ const oneFootballAdapter: BuiltInLiveAdapter = {
 
 const liveAdapters: Partial<Record<FeedPluginId, BuiltInLiveAdapter>> = {
   twitch: twitchAdapter,
+  kick: kickAdapter,
   hltv: hltvAdapter,
   onefootball: oneFootballAdapter,
 };

@@ -73,7 +73,7 @@ describe('SettingsPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByText('Plugins'));
-    expect(within(screen.getByText('Plugins').closest('details')!).getAllByRole('switch')).toHaveLength(14);
+    expect(within(screen.getByText('Plugins').closest('details')!).getAllByRole('switch')).toHaveLength(15);
 
     fireEvent.click(screen.getByRole('switch', { name: 'Twitch' }));
 

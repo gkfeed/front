@@ -56,6 +56,10 @@ export const feedPluginUiCatalog = {
     const { InstagramPreview } = await import('./providerRenderers/instagram');
     return { renderCard: (props) => ({ preview: <InstagramPreview {...props} /> }) };
   }),
+  kick: definePluginUi('kick', async () => {
+    const { KickVideoPreview, KickCopy } = await import('./providerRenderers/kick');
+    return { renderCard: (props) => ({ preview: <KickVideoPreview {...props} />, copy: <KickCopy {...props} /> }) };
+  }),
   liquipedia: definePluginUi('liquipedia', async () => {
     const { LiquipediaPreview } = await import('./providerRenderers/liquipedia');
     return { renderCard: (props) => ({ preview: <LiquipediaPreview {...props} />, copy: props.facts.liquipediaMatch ? null : <StandardCopy {...props} /> }) };

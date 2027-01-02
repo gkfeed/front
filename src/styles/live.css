@@ -52,11 +52,14 @@
 }
 
 .live-event--twitch .reader-card__preview-trigger-wrap,
-.live-event--twitch .reader-card__player-shell {
+.live-event--twitch .reader-card__player-shell,
+.live-event--kick .reader-card__preview-trigger-wrap,
+.live-event--kick .reader-card__player-shell {
   min-height: 0;
 }
 
 .live-event--twitch h3,
+.live-event--kick h3,
 .live-event-skeleton--stream::after {
   margin: 0;
   padding: 14px 16px 17px;

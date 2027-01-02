@@ -123,8 +123,8 @@ test('prunes disabled Live candidates for every account from Settings without sc
       const transaction = database.transaction('catalogs', 'readwrite');
       for (const username of ['automation', 'other-account']) {
         transaction.objectStore('catalogs').put({
-          username, lastReconciledAt: Date.now(), newestItemId: 100, providerIds: ['twitch', 'hltv', 'onefootball'],
-          candidates: ['twitch', 'hltv', 'onefootball'].map((providerId) => ({
+          username, lastReconciledAt: Date.now(), newestItemId: 100, providerIds: ['twitch', 'kick', 'hltv', 'onefootball'],
+          candidates: ['twitch', 'kick', 'hltv', 'onefootball'].map((providerId) => ({
             key: `${providerId}:1`, providerId, eventId: '1', deduplicationKey: `${providerId}:1`, feedOrder: 0,
             item: { id: 1, feedId: 1, link: 'https://example.com/event', title: 'Fixture', text: '' },
           })),
@@ -136,7 +136,7 @@ test('prunes disabled Live candidates for every account from Settings without sc
     localStorage.setItem('gkfeed.youtube.playbackProgress', 'fixture-preserved');
   });
   await page.getByText('Plugins', { exact: true }).click();
-  for (const provider of ['Twitch', 'HLTV', 'OneFootball']) {
+  for (const provider of ['Twitch', 'Kick', 'HLTV', 'OneFootball']) {
     await page.getByRole('switch', { name: provider, exact: true }).uncheck();
   }
   await expect.poll(() => page.evaluate(async () => {
