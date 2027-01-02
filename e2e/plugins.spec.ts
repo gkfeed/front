@@ -184,3 +184,23 @@ test('prunes disabled Live candidates for every account from Settings without sc
   await expect(page.getByRole('link', { name: 'Open settings' })).toBeVisible();
   expect(discoveries).toBe(0);
 });
+
+for (const [theme, selected] of [['mocha', 'rgb(49, 50, 68)'], ['latte', 'rgb(255, 255, 255)']]) {
+  test(`uses the same selected background in Settings and Add Feed in ${theme}`, async ({ page }) => {
+    await mockSession(page);
+    await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }));
+    await page.addInitScript((value) => localStorage.setItem('gkfeed.theme', value), theme);
+    await page.goto('/settings');
+    const choice = page.locator('.settings-menu__choice[data-selected]').first();
+    await expect(choice).toHaveCSS('background-color', selected);
+    await choice.hover();
+    await expect(choice).toHaveCSS('background-color', selected);
+    await page.locator('.settings-page__plugins summary').click();
+    await page.getByRole('switch', { name: 'TikTok', exact: true }).uncheck();
+    await expect(page.locator('.settings-menu__choice[data-selected]:disabled').first())
+      .toHaveCSS('background-color', selected);
+
+    await page.goto('/create');
+    await expect(page.locator('.creator__mode input:checked + span')).toHaveCSS('background-color', selected);
+  });
+}

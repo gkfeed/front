@@ -3,11 +3,19 @@
 }
 
 .creator__mode input:enabled:not(:checked) + span:hover {
-  background: color-mix(in srgb, var(--color-surface) 35%, transparent);
+  background: color-mix(in srgb, var(--color-choice-selected) 35%, transparent);
 }
 
 .creator__mode input:checked + span {
-  background: var(--color-surface);
+  background: var(--color-choice-selected);
+}
+
+@media (forced-colors: active) {
+  .creator__mode input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText !important;
+  }
 }
 
 .creator {
