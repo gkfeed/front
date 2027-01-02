@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { TikTokComment } from '../../../../shared/tiktokContracts';
 import { UserIcon } from '../Icons';
+import { SkeletonText } from '../Skeleton';
 import { CommentsEmpty, CommentsError } from './CommentsState';
 
 export function TikTokCommentsContent({
@@ -27,9 +28,10 @@ export function TikTokCommentsContent({
 
   if (isLoading) {
     return (
-      <div id={commentsId} className="tiktok-comments__loading" role="status">
-        <p>{t('comments.loading')}</p>
-      </div>
+      <>
+        <p id={commentsId} className="sr-only" role="status">{t('comments.loading')}</p>
+        <TikTokCommentsSkeleton />
+      </>
     );
   }
 
@@ -69,6 +71,26 @@ export function TikTokCommentsContent({
   if (loadFailed) return <CommentsError id={commentsId} onRetry={onRetry} />;
 
   return comments ? <CommentsEmpty id={commentsId} link={itemLink} linkLabel={t('comments.openOnTikTok')} /> : null;
+}
+
+/** Has enough cards to fill the tallest panel, which cuts off the rest. */
+function TikTokCommentsSkeleton() {
+  return (
+    <div className="tiktok-comments__list tiktok-comments__list--loading" aria-hidden="true">
+      {Array.from({ length: 10 }, (_, index) => (
+        <div key={index} className="tiktok-comments__comment">
+          <div className="tiktok-comments__identity">
+            <span className="ui-skeleton ui-skeleton--avatar" />
+            <strong><SkeletonText width="120px" /></strong>
+          </div>
+          <p>
+            <SkeletonText width="96%" />
+            <SkeletonText width={['64%', '82%', '48%'][index % 3]!} />
+          </p>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function TikTokAvatar({ className, url }: { className: string; url: string | null }) {

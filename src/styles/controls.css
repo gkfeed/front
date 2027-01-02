@@ -170,6 +170,13 @@
   clip-path: inset(12% 0 round 6px);
 }
 
+.ui-skeleton--avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
 /* Mute disabled actions without fading their labels into the surrounding surface. */
 :root[data-theme="latte"] :is(.ui-button--secondary, .ui-button--danger):is(:disabled, [aria-disabled="true"]) {
   opacity: 1;
