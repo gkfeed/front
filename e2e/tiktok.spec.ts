@@ -94,7 +94,7 @@ test.describe('Russian TikTok reader', () => {
     await page.getByRole('button', { name: 'Показать комментарии' }).click();
     const dialog = page.getByRole('dialog', { name: 'Комментарии' });
     const close = dialog.getByRole('button', { name: 'Скрыть комментарии' });
-    const comment = dialog.locator('.tiktok-comments__comment');
+    const comment = dialog.locator('.tiktok-comments__comment', { hasText: 'т'.repeat(200) });
     await expect(comment).toBeVisible();
     const panel = await measureBox(dialog);
     const card = await measureBox(comment);
