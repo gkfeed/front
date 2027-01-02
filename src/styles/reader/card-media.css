@@ -128,6 +128,10 @@
   text-underline-offset: 3px;
 }
 
+.reader-card__media-error > .ui-button--secondary {
+  justify-self: center;
+}
+
 .reader-card__media-error-url {
   max-width: min(70vw, 42ch);
   overflow-wrap: anywhere;

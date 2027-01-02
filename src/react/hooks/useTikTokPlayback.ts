@@ -1,6 +1,6 @@
 import type { TikTokPlaybackPreview } from '../../../shared/tiktokContracts';
 import { useEffect, useState } from 'react';
-import { isTransientBffError } from '../services/bffClient';
+import { BffHttpError, isTransientBffError } from '../services/bffClient';
 import { tikTokDiagnostic } from '../services/readerDiagnostics';
 import { fetchTikTokPlayback, getCachedTikTokPlayback } from '../services/tiktokPlayback';
 
@@ -9,6 +9,7 @@ export function useTikTokPlayback(href: string) {
   const [initialPlayback] = useState(() => getCachedTikTokPlayback(href) ?? null);
   const [playback, setPlayback] = useState<TikTokPlaybackPreview | null>(initialPlayback);
   const [unavailable, setUnavailable] = useState(false);
+  const [regionRestricted, setRegionRestricted] = useState(false);
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
@@ -37,7 +38,8 @@ export function useTikTokPlayback(href: string) {
       } else {
         window.clearTimeout(slowTimer);
         tikTokDiagnostic('visible-metadata-error', href);
-        setUnavailable(true);
+        if (error instanceof BffHttpError && error.status === 451) setRegionRestricted(true);
+        else setUnavailable(true);
       }
     });
     load(false);
@@ -48,5 +50,5 @@ export function useTikTokPlayback(href: string) {
     };
   }, [href, initialPlayback]);
 
-  return { playback, unavailable, slow, onPlaybackError: () => setUnavailable(true) };
+  return { playback, unavailable, regionRestricted, slow, onPlaybackError: () => setUnavailable(true) };
 }

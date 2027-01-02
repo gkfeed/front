@@ -25,6 +25,10 @@ export async function fetchTikTokDirectPlayback(post: URL, context?: RequestExec
   if ([10204, 10216, 10222].includes(Number(preview.data.statusCode))) {
     throw new PreviewError('TikTok post is not accessible', 'tiktok_post_unavailable');
   }
+  // cross_border_violation: the post is hidden from the server's region, not removed.
+  if (Number(preview.data.statusCode) === 10231) {
+    throw new PreviewError('TikTok post is not available in the server region', 'tiktok_region_restricted');
+  }
   const item = readTikTokPostItem(preview.data, post);
   if (!item) return null;
   const author = isRecord(item.author) ? item.author : null;

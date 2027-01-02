@@ -434,6 +434,8 @@ const ru = {
     loadingVideo: 'Загрузка видео…',
     videoLoadingSlow: 'Видео загружается дольше обычного. Подождите ещё немного.',
     tiktokUnavailable: 'Предпросмотр этого видео TikTok недоступен.',
+    tiktokRegionBlocked: 'Это видео TikTok заблокировано в стране сервера.',
+    watchInTikTokPlayer: 'Смотреть в плеере TikTok',
     loading: 'Загружаем предпросмотр…',
     mediaUnavailable: 'Медиафайл недоступен',
     mediaError: 'Не удалось загрузить изображение или видео.',

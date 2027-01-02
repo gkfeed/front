@@ -81,6 +81,22 @@ test('mobile comments open and close while the unavailable preview shows the cre
   await expect(page.getByRole('button', { name: 'Show comments' })).toBeVisible();
 });
 
+test('a post blocked in the server region offers the TikTok player', async ({ page }) => {
+  await mockTikTokLayout(page);
+  await mockTikTokComments(page);
+  await page.route('**/bff/tiktok-playback?**', (route) => route.fulfill({ status: 451, json: { error: { code: 'tiktok_region_restricted' } } }));
+  await page.route('https://www.tiktok.com/player/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>TikTok embed</p>' }));
+  await mockSession(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('gkfeed.pluginSettings.tiktok.v1', JSON.stringify({ playbackMode: 'preview' }));
+  });
+  await page.goto('/reader');
+  await expect(page.getByText('This TikTok is blocked in the server’s country.')).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Watch in TikTok player' }).click();
+  await expect(page.frameLocator('iframe[src*="tiktok.com/player"]').getByText('TikTok embed')).toBeVisible();
+});
+
 test.describe('Russian TikTok reader', () => {
   test.use({ locale: 'ru-RU', viewport: { width: 320, height: 568 }, permissions: ['clipboard-read', 'clipboard-write'] });
 
