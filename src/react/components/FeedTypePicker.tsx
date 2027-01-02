@@ -198,6 +198,7 @@ const gamepad = 'M7 6h10q3 0 4 5l1 6q-1 5-6-1H8q-5 6-6 1l1-6q1-5 4-5Zm0 3v4m-2-2
 const platformPaths: Record<string, string> = {
   kinogo: video,
   twitch: 'M3 3h18v12l-5 5h-5l-4 3v-3H3Zm7 5v5m5-5v5',
+  kick: 'M4 3h6v5h2V5h3V3h6v6h-3v2h-2v2h2v2h3v6h-6v-2h-3v-3h-2v5H4Z',
   yummyanime: video,
   shiki: book,
   'shiki:ongoing': video,

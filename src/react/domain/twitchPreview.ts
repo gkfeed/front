@@ -9,12 +9,6 @@ export function getTwitchChannel(url: URL): string | null {
   return url.pathname.split('/').filter(Boolean)[0] ?? null;
 }
 
-export function getTwitchStreamTitle(title: string, channel: string): string {
-  const normalizedTitle = title.trim();
-  const prefix = new RegExp(`^${escapeRegExp(channel)}\\s*:\\s*`, 'i');
-  return normalizedTitle.replace(prefix, '').trim() || normalizedTitle;
-}
-
 export function getTwitchPreview(url: URL): FeedItemPreview | null {
   const channel = getTwitchChannel(url);
   if (!channel) return null;
@@ -31,8 +25,4 @@ export function getTwitchThumbnailUrl(src: string, version: number): string {
   const url = new URL(src);
   url.searchParams.set('gkfeed-preview', String(version));
   return url.href;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

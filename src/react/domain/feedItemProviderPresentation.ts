@@ -21,6 +21,7 @@ import {
   isRezkaUrl,
   parseUrl,
 } from './feedItemUrls';
+import { getKickChannel } from './kickStream';
 import { getSpotifyEmbed } from './spotifyPreview';
 import { getTwitchChannel } from './twitchPreview';
 
@@ -83,6 +84,12 @@ export const feedItemProviderResources = {
     analyze: () => ({ provider: 'instagram', media: 'video' }),
     matches: (_item, url) => Boolean(url && isInstagramMediaUrl(url)),
     matchesLegacy: (item) => /^inst:\s*/i.test(item.title),
+  }),
+  kick: defineFeedPlugin('kick', 'Kick', {
+    analyze: (_item, url) => ({ provider: 'kick', channel: requirePayload(url && getKickChannel(url), 'kick') }),
+    matches: (_item, url) => Boolean(url && getKickChannel(url)),
+    loading: { remotePreview: 'none' },
+    live: true,
   }),
   liquipedia: defineFeedPlugin('liquipedia', 'Liquipedia', {
     analyze: () => ({ provider: 'liquipedia' }),
@@ -171,6 +178,7 @@ const detectedProviders: readonly FeedPluginId[] = [
   'sasflix',
   'youtube',
   'twitch',
+  'kick',
   'tiktok',
   'instagram',
   'vk',

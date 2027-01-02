@@ -1,7 +1,8 @@
 import type { LiveCheckUpdate, LiveProviderRuntime } from '../../domain/liveEvents';
-import { getTwitchStreamTitle } from '../../domain/twitchPreview';
+import { getStreamTitle } from '../../domain/streamTitle';
 import { getOneFootballSnapshot } from '../../../../shared/providerData/oneFootball';
 import { getHltvLiveIndex } from '../../services/hltvLive';
+import { probeKickStream } from '../../services/kickLiveProbe';
 import { getOpenGraphPreview } from '../../services/openGraph';
 import { probeTwitchStreamLive } from '../../services/twitchLiveProbe';
 
@@ -25,11 +26,24 @@ export const checkTwitch: LiveProviderRuntime['check'] = async (candidates, sign
       data: {
         kind: 'twitch',
         channel,
-        title: getTwitchStreamTitle(candidate.item.title, channel),
+        title: getStreamTitle(candidate.item.title, channel),
       },
     } : { key: candidate.key, status: 'offline' });
   }
   return { updates, failures };
+};
+
+export const checkKick: LiveProviderRuntime['check'] = async (candidates, signal) => {
+  const settled = await settleInBatches(candidates, 4, async ({ key, eventId: channel }): Promise<LiveCheckUpdate> => {
+    const stream = await probeKickStream(channel, signal);
+    return stream
+      ? { key, status: 'live', data: { kind: 'kick', channel, title: stream.title } }
+      : { key, status: 'offline' };
+  }, signal);
+  return {
+    updates: settled.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []),
+    failures: settled.filter((result) => result.status === 'rejected').length,
+  };
 };
 
 export const checkHltv: LiveProviderRuntime['check'] = async (candidates, signal) => {
