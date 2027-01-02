@@ -97,8 +97,12 @@ describe('fetchHltvHtml', () => {
     await expect(fetchHltvHtml(requestedUrl)).resolves.toMatchObject({ html });
 
     expect(execFile).toHaveBeenCalledWith(
-      'aria2c',
+      'sh',
       expect.arrayContaining([
+        'aria2c',
+        expect.stringMatching(/^--all-proxy=http:\/\/127\.0\.0\.1:\d+$/),
+        '--proxy-method=tunnel',
+        '--no-proxy=',
         '--save-cookies',
         '/tmp/gkfeed-hltv-test/cookies.txt',
         requestedUrl.href,
@@ -130,8 +134,8 @@ describe('fetchHltvHtml', () => {
     await expect(fetchHltvLiveIndex(context)).resolves.toEqual({ eventIds: ['2398717'] });
 
     expect(execFile).toHaveBeenCalledWith(
-      'aria2c',
-      expect.arrayContaining(['https://www.hltv.org/matches']),
+      'sh',
+      expect.arrayContaining(['aria2c', 'https://www.hltv.org/matches']),
       expect.objectContaining({ timeout: 8_000, signal: context.signal }),
       expect.any(Function),
     );
